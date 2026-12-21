@@ -40,12 +40,30 @@ public class GradingWindowController {
     @PostMapping("/api/academic/sections/{sectionId}/grading-periods/{periodId}/lock")
     public Map<String,Object> lock(@PathVariable long sectionId,@PathVariable long periodId,
             @Valid @RequestBody ChangeInput input){
-        return service.change(sectionId,periodId,input,false);
+        return service.change(sectionId,periodId,input,false,false);
+    }
+
+    @PostMapping("/api/academic/sections/{sectionId}/grading-periods/{periodId}/reopen")
+    public Map<String,Object> reopen(@PathVariable long sectionId,@PathVariable long periodId,
+            @Valid @RequestBody ChangeInput input){
+        return service.reopen(sectionId,periodId,input);
+    }
+
+    @PostMapping("/api/academic/sections/{sectionId}/grading-periods/{periodId}/classes/{classId}/approve")
+    public Map<String,Object> approve(@PathVariable long sectionId,@PathVariable long periodId,@PathVariable long classId,
+            @Valid @RequestBody ChangeInput input){
+        return service.approve(sectionId,periodId,classId,input);
+    }
+
+    @PostMapping("/api/academic/sections/{sectionId}/grading-periods/{periodId}/finalize-approved")
+    public Map<String,Object> finalizeApproved(@PathVariable long sectionId,@PathVariable long periodId,
+            @Valid @RequestBody ChangeInput input){
+        return service.change(sectionId,periodId,input,true,true);
     }
 
     @PostMapping("/api/academic/sections/{sectionId}/grading-periods/{periodId}/finalize")
     public Map<String,Object> finalizeGrades(@PathVariable long sectionId,@PathVariable long periodId,
             @Valid @RequestBody ChangeInput input){
-        return service.change(sectionId,periodId,input,true);
+        return service.change(sectionId,periodId,input,true,false);
     }
 }

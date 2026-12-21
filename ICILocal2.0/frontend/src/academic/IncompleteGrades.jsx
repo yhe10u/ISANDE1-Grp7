@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../auth/AuthContext.jsx';
-import { addFollowUp, finalizeCompletion, getIncompleteCase, listIncompleteCases, proposeCompletion, statusLabel } from './incompleteGradesApi.js';
+import { addFollowUp, finalizeCompletion, getIncompleteCase, listIncompleteCases, proposeCompletion, rejectProposal, statusLabel } from './incompleteGradesApi.js';
 import './incomplete-grades.css';
 
 const filterFields = [
@@ -105,13 +105,23 @@ export default function IncompleteGrades() {
 
   async function finalize(event) {
     event.preventDefault();
-    const grade = completion.grade === '' ? undefined : Number(completion.grade);
-    if (grade !== undefined && (!Number.isFinite(grade) || grade < 0 || grade > 100)) { setDetailError('Enter a final grade between 0 and 100.'); return; }
     setBusy(true); setNotice(''); setDetailError('');
     try {
-      const updated = await finalizeCompletion(selected.id, { grade, note: completion.note, version: selected.version, gradeVersion: selected.gradeVersion });
+      const updated = await finalizeCompletion(selected.id, { note: completion.note, version: selected.version, gradeVersion: selected.gradeVersion });
       setSelected(updated); setCompletion({ grade: '', note: '' });
-      setNotice('Final mark and case closure saved.');
+      setNotice('Proposed grade approved and case closed.');
+      await reload();
+    } catch (requestError) { setDetailError(requestError.message); }
+    finally { setBusy(false); }
+  }
+
+  async function reject() {
+    if (!completion.note.trim()) { setDetailError('Enter a remark explaining why the proposal is rejected.'); return; }
+    setBusy(true); setNotice(''); setDetailError('');
+    try {
+      const updated = await rejectProposal(selected.id, { note: completion.note, version: selected.version });
+      setSelected(updated); setCompletion({ grade: '', note: '' });
+      setNotice('Proposal rejected and returned to the teacher.');
       await reload();
     } catch (requestError) { setDetailError(requestError.message); }
     finally { setBusy(false); }
@@ -176,7 +186,7 @@ export default function IncompleteGrades() {
 
         {selected?.canPropose && selected?.status !== 'completed' && <form className="incomplete-action-form" onSubmit={submitCompletion}><h3>Propose completed grade</h3><label>Proposed grade<input required type="number" min="0" max="100" step="0.01" value={completion.grade} onChange={event => setCompletion(value => ({ ...value, grade: event.target.value }))} disabled={busy}/></label><label>Completion note<textarea required maxLength="2000" value={completion.note} onChange={event => setCompletion(value => ({ ...value, note: event.target.value }))} placeholder="Summarize the completed work and verification." disabled={busy}/></label><button className="button" disabled={busy}>{busy ? 'Submitting…' : 'Submit proposal'}</button><p className="field-help">The proposal is saved for review and does not directly change the grade record.</p></form>}
 
-        {selected?.canComplete && selected?.status !== 'completed' && !selected?.periodLocked && <form className="incomplete-action-form" onSubmit={finalize}><h3>Finalize completion</h3><label>Final grade<input type="number" min="0" max="100" step="0.01" value={completion.grade} onChange={event => setCompletion(value => ({ ...value, grade: event.target.value }))} placeholder={selected?.proposedGrade == null ? 'Enter final grade' : String(selected.proposedGrade)} disabled={busy}/></label><label>Resolution note<textarea required maxLength="2000" value={completion.note} onChange={event => setCompletion(value => ({ ...value, note: event.target.value }))} placeholder="Record the verification and resolution." disabled={busy}/></label><button className="button" disabled={busy}>{busy ? 'Finalizing…' : 'Record final mark and close'}</button><p className="field-help">Available only for editable periods. This action saves the verified final mark and closes the case.</p></form>}
+        {selected?.canComplete && selected?.status !== 'completed' && !selected?.periodLocked && <form className="incomplete-action-form" onSubmit={finalize}><h3>Review teacher proposal</h3>{selected?.proposedGrade == null ? <p className="field-help">The teacher has not proposed a completion grade yet. The Registrar cannot enter a grade.</p> : <label>Proposed grade (set by the teacher, read-only)<input type="number" value={selected.proposedGrade} readOnly aria-readonly="true"/></label>}<label>Resolution remark<textarea required maxLength="2000" value={completion.note} onChange={event => setCompletion(value => ({ ...value, note: event.target.value }))} placeholder="Record the verification and resolution." disabled={busy}/></label><div className="incomplete-action-buttons"><button className="button" disabled={busy || selected?.proposedGrade == null}>{busy ? 'Saving…' : 'Approve proposed grade and close'}</button><button type="button" className="button button-outline" onClick={reject} disabled={busy || selected?.proposedGrade == null}>Reject and return to teacher</button></div><p className="field-help">The Registrar verifies the teacher's proposal. The grade value cannot be changed here. Available only for editable periods.</p></form>}
       </div></section>
     </section>}
   </div>;

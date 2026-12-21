@@ -28,7 +28,7 @@ class ReadQueryBudgetTest {
             }
             assertThat(sql).contains("g.user_id IN (:ids)");assertThat((List<?>)params.get("ids")).hasSize(25);return grants;
         });
-        var page=new StaffAccountController(db,mock(PasswordEncoder.class),policy).list("",0);
+        var page=new StaffAccountController(db,mock(PasswordEncoder.class),policy,mock(ph.edu.ici.auth.LoginThrottle.class)).list("",0);
         assertThat(page.get("total")).isEqualTo(25L);
         for(var row:rows){assertThat(row).containsEntry("version","2026-01-01T00:00:00Z").doesNotContainKey("updated_at");assertThat((List<?>)row.get("grants")).hasSize(1);}
         verify(db,times(2)).queryForList(anyString(),anyMap());verify(db,times(1)).queryForObject(anyString(),anyMap(),eq(Long.class));

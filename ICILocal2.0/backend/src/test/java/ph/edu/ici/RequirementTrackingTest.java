@@ -45,7 +45,7 @@ class RequirementTrackingTest {
     int auditCount(){return ((Number)call(HttpMethod.GET,path(application)+"/audit",null,token).getBody().get("total")).intValue();}
 
     @Test void unrecordedChecklistIsPendingAndReadsDoNotManufactureHistory(){
-        Map result=checklist();assertThat((List)result.get("items")).hasSize(4);assertThat(overall(result)).isEqualTo("Pending");
+        Map result=checklist();assertThat((List)result.get("items")).hasSize(5);assertThat(overall(result)).isEqualTo("Pending");
         for(Object value:(List)result.get("items")){Map item=(Map)value;assertThat(item).containsEntry("status","pending").containsEntry("recorded",false).containsEntry("version",0);}
         assertThat(((Map)result.get("summary")).get("credentialsComplete")).isEqualTo(false);
         assertThat(db.queryForObject("SELECT count(*) FROM application_requirements WHERE application_id=?",Integer.class,application)).isZero();
@@ -121,6 +121,34 @@ class RequirementTrackingTest {
             assertThat(statuses).containsExactlyInAnyOrder(200,409);
         }
         assertThat(item(checklist(),"PSA").get("version")).isEqualTo(1);assertThat(auditCount()).isEqualTo(1);
+    }
+    @Test void voucherRequirementSupportsSubmittedAndVerifiedWithAuditTrail(){
+        db.update("UPDATE applications SET voucher_code='QVR' WHERE id=?",application);
+        Map initial=checklist();
+        assertThat(initial).containsEntry("voucher","QVR").containsEntry("voucherStatus","pending");
+        Map voucherItem=item(initial,"VOUCHER");
+        assertThat(voucherItem).containsEntry("mandatory",false).containsEntry("status","pending").containsEntry("recorded",false);
+
+        var submitted=call(HttpMethod.PUT,path(application)+"/VOUCHER",Map.of("status","submitted","version",0,"notes","QVR certificate received"),token);
+        assertThat(submitted.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(submitted.getBody()).containsEntry("voucherStatus","submitted");
+        assertThat(item(submitted.getBody(),"VOUCHER").get("verifiedAt")).isNotNull();
+
+        var verified=call(HttpMethod.PUT,path(application)+"/VOUCHER",Map.of("status","verified","version",1,"notes","Verified against DepEd QVR list"),token);
+        assertThat(verified.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(verified.getBody()).containsEntry("voucherStatus","verified");
+        Map savedVoucher=item(verified.getBody(),"VOUCHER");
+        assertThat(((Number)savedVoucher.get("verifiedBy")).longValue()).isEqualTo(actor);
+        assertThat(savedVoucher.get("verifiedAt")).isNotNull();
+        assertThat(savedVoucher.get("version")).isEqualTo(2);
+
+        var history=call(HttpMethod.GET,path(application)+"/audit?code=VOUCHER",null,token).getBody();
+        assertThat(history.get("total")).isEqualTo(2);
+        Map latestEvent=(Map)((List)history.get("items")).getFirst();
+        assertThat(latestEvent).containsEntry("requirementCode","VOUCHER")
+            .containsEntry("oldStatus","submitted").containsEntry("newStatus","verified")
+            .containsEntry("newNotes","Verified against DepEd QVR list")
+            .containsEntry("actorName","Test Requirements Registrar");
     }
     @Test void unrelatedApplicationsDoNotLeakIntoAuditPages(){
         update("PSA","submitted",0);update("PSA","invalid",1);

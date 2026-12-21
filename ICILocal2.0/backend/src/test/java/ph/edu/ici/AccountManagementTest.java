@@ -47,6 +47,23 @@ class AccountManagementTest {
         return rest.exchange(path,method,new HttpEntity<>(body,headers),Map.class);
     }
     Map<String,Object> input(String name,long location,String role) {return Map.of("username",name,"email",name+"@example.invalid","fullName","Staff Name","password",password,"grants",List.of(Map.of("campusId",location,"role",role)));}
+    @Test void settingsAuditFiltersChangesToTheSelectedTerm(){
+        String recordType="enrollment_attendance_windows";
+        for(int termId:List.of(101,102)){
+            jdbc.update("""
+                INSERT INTO audit_logs(table_name,record_id,operation,new_data,actor_id)
+                VALUES (?,?,'UPDATE',jsonb_build_object('campus_id',?,'term_id',?),?)
+                """,recordType,"setting-"+termId,campus,termId,admin);
+        }
+        String path="/api/admin/audit-log?recordType="+recordType+"&campusId="+campus;
+        var audit=call(HttpMethod.GET,path+"&termId=101",null,token);
+        assertThat(audit.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(((Number)audit.getBody().get("total")).intValue()).isEqualTo(1);
+        assertThat((List<Map>)audit.getBody().get("items"))
+            .extracting(row->row.get("recordId")).containsExactly("setting-101");
+        assertThat(((Number)call(HttpMethod.GET,path+"&termId=103",null,token)
+            .getBody().get("total")).intValue()).isZero();
+    }
     @Test void createEditAndScopeEnforcement() {
         String name="staff"+UUID.randomUUID().toString().substring(0,8);
         assertThat(call(HttpMethod.GET,"/api/admin/users",null,null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);

@@ -73,7 +73,7 @@ test('migrations apply and preserve institutional data integrity', async t => {
       await db.exec('UPDATE grades SET value=90');
       const audit=(await query("SELECT * FROM audit_logs WHERE table_name='grades' AND operation='UPDATE'"))[0];
       assert.equal(audit.old_data.value,89); assert.equal(audit.new_data.value,90); assert.equal(Number(audit.actor_id),1);
-      assert.equal((await query("SELECT count(*)::int n FROM audit_logs WHERE table_name='application_requirements'"))[0].n,4);
+      assert.equal((await query("SELECT count(*)::int n FROM audit_logs WHERE table_name='application_requirements'"))[0].n,5);
     });
     await t.test('audit update, deletion and truncation are rejected', async () => {
       for (const sql of ["UPDATE audit_logs SET operation='EDIT'",'DELETE FROM audit_logs','TRUNCATE audit_logs']) await assert.rejects(db.exec(sql), /append-only/i);

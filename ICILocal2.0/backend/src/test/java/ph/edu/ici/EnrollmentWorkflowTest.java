@@ -58,9 +58,86 @@ class EnrollmentWorkflowTest {
         Map page=call(HttpMethod.GET,base+"&requirementsStatus=Complete&district=Tibanga&transportRoute=North&size=1",null).getBody();
         assertThat(page.get("total")).isEqualTo(1);assertThat((List)page.get("items")).hasSize(1);
         Map row=(Map)((List)page.get("items")).getFirst();assertThat(((Number)row.get("id")).longValue()).isEqualTo(app);assertThat(row.get("requirementsStatus")).isEqualTo("Complete");
+        assertThat(((Number)row.get("requirementsMandatory")).longValue()).as("documents meter total").isPositive();assertThat(row.get("requirementsSubmitted")).as("a complete checklist has every mandatory credential submitted").isEqualTo(row.get("requirementsMandatory"));
         assertThat(call(HttpMethod.GET,base+"&campusId="+other,null).getBody().get("total")).isEqualTo(0);
         assertThat((List)call(HttpMethod.GET,base+"&size=1&page=1",null).getBody().get("items")).isEmpty();
-        for(String suffix:List.of("&size=101","&page=-1","&requirementsStatus=unknown","&status=unknown"))assertThat(call(HttpMethod.GET,base+suffix,null).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        for(String suffix:List.of("&size=101","&page=-1","&requirementsStatus=unknown","&status=unknown","&voucherStatus=unknown"))assertThat(call(HttpMethod.GET,base+suffix,null).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+    @Test void missingVoucherBlocksConfirmationButPendingAndSubmittedDoNot(){
+        // ICI2-114 rule: missing or invalid blocks; pending and submitted do not; a REGULAR (paying) student is never affected.
+        long qvr=application(campus),regular=application(campus);
+        db.update("UPDATE applications SET voucher_code='QVR' WHERE id=?",qvr);
+        db.update("UPDATE applications SET voucher_code='REGULAR' WHERE id=?",regular);
+        db.update("UPDATE students SET voucher_code='QVR' WHERE id=(SELECT student_id FROM applications WHERE id=?)",qvr);
+        ready(qvr);ready(regular);
+
+        Map pending=detail(qvr);
+        assertThat(((Map)pending.get("voucherState"))).containsEntry("status","pending");
+        assertThat(pending.get("canConfirm")).isEqualTo(true);
+        assertThat(((Map)pending.get("voucherState")).get("confirmationNote").toString()).contains("can still be confirmed");
+
+        assertThat(call(HttpMethod.PUT,path(qvr)+"/requirements/VOUCHER",Map.of("status","missing","version",0,"notes","Not yet received")).getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map missing=detail(qvr);
+        assertThat(missing.get("canConfirm")).isEqualTo(false);
+        assertThat((List<String>)missing.get("blockers")).anyMatch(msg->msg.contains("missing voucher certificate"));
+        var refused=confirm(qvr,0);
+        assertThat(refused.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(refused.getBody().get("detail").toString()).contains("missing voucher certificate");
+
+        assertThat(call(HttpMethod.PUT,path(qvr)+"/requirements/VOUCHER",Map.of("status","submitted","version",1,"notes","Certificate received")).getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map submitted=detail(qvr);
+        assertThat(((Map)submitted.get("voucherState"))).containsEntry("status","submitted");
+        assertThat(submitted.get("canConfirm")).isEqualTo(true);
+        assertThat(confirm(qvr,0).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(detail(regular).get("canConfirm")).isEqualTo(true);
+    }
+    @Test void voucherStatusFilteringConfirmationRuleAndStudentRecordReflectVoucherState(){
+        long voucherApp=application(campus);
+        long regularApp=application(campus);
+        db.update("UPDATE applications SET voucher_code='QVR' WHERE id=?",voucherApp);
+        db.update("UPDATE applications SET voucher_code='REGULAR' WHERE id=?",regularApp);
+        db.update("UPDATE students SET voucher_code='QVR' WHERE id=(SELECT student_id FROM applications WHERE id=?)",voucherApp);
+        ready(voucherApp);
+        ready(regularApp);
+
+        String base="/api/enrollment/applications?termId="+term;
+        var pendingPage=call(HttpMethod.GET,base+"&voucherStatus=pending",null).getBody();
+        assertThat((List<Map>)pendingPage.get("items")).anyMatch(row->((Number)row.get("id")).longValue()==voucherApp&&"QVR".equals(row.get("voucher"))&&"pending".equals(row.get("voucherStatus")));
+        var regularPage=call(HttpMethod.GET,base+"&voucherStatus=not_applicable",null).getBody();
+        assertThat((List<Map>)regularPage.get("items")).anyMatch(row->((Number)row.get("id")).longValue()==regularApp&&"REGULAR".equals(row.get("voucher"))&&"not_applicable".equals(row.get("voucherStatus")));
+
+        // An explicitly invalid voucher blocks enrollment confirmation until corrected.
+        assertThat(call(HttpMethod.PUT,path(voucherApp)+"/requirements/VOUCHER",Map.of("status","invalid","version",0,"notes","Expired certificate")).getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map blockedDetail=detail(voucherApp);
+        assertThat(blockedDetail.get("canConfirm")).isEqualTo(false);
+        assertThat((List<String>)blockedDetail.get("blockers")).anyMatch(msg->msg.contains("invalid voucher"));
+        assertThat(((Map)blockedDetail.get("voucherState"))).containsEntry("code","QVR").containsEntry("status","invalid").containsEntry("verified",false);
+        assertThat(confirm(voucherApp,0).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+
+        // Marking VOUCHER as submitted then verified unblocks confirmation and shows up in queue & student record.
+        assertThat(call(HttpMethod.PUT,path(voucherApp)+"/requirements/VOUCHER",Map.of("status","submitted","version",1,"notes","Replacement submitted")).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(call(HttpMethod.PUT,path(voucherApp)+"/requirements/VOUCHER",Map.of("status","verified","version",2,"notes","Verified QVR certificate")).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        var verifiedPage=call(HttpMethod.GET,base+"&voucherStatus=verified",null).getBody();
+        assertThat((List<Map>)verifiedPage.get("items")).hasSize(1).first().satisfies(row->{
+            assertThat(((Number)row.get("id")).longValue()).isEqualTo(voucherApp);
+            assertThat(row.get("voucher")).isEqualTo("QVR");
+            assertThat(row.get("voucherStatus")).isEqualTo("verified");
+        });
+
+        Map readyDetail=detail(voucherApp);
+        assertThat(readyDetail.get("canConfirm")).isEqualTo(true);
+        assertThat(((Map)readyDetail.get("voucherState"))).containsEntry("code","QVR").containsEntry("status","verified").containsEntry("verified",true);
+        assertThat(confirm(voucherApp,0).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        long studentId=db.queryForObject("SELECT student_id FROM applications WHERE id=?",Long.class,voucherApp);
+        Map studentRecord=call(HttpMethod.GET,"/api/students/"+studentId,null).getBody();
+        assertThat(studentRecord).containsEntry("voucher_code","QVR").containsEntry("voucher_status","verified");
+
+        Map history=call(HttpMethod.GET,"/api/academic/history/students/"+studentId,null).getBody();
+        assertThat((Map)history.get("student")).containsEntry("voucherCode","QVR").containsEntry("voucherStatus","verified");
+        assertThat((Map)history.get("credentials")).containsEntry("voucher","QVR").containsEntry("voucherStatus","verified");
     }
     @Test void confirmationChecksEveryGateAndDoesNotWriteOnFailure(){
         assertThat(detail(app).get("canConfirm")).isEqualTo(false);
@@ -74,7 +151,9 @@ class EnrollmentWorkflowTest {
         db.update("UPDATE applications SET status='pre_enlisted' WHERE id=?",app);
         db.update("UPDATE students SET active=false WHERE id=(SELECT student_id FROM applications WHERE id=?)",app);assertThat(confirm(app,0).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         db.update("UPDATE students SET active=true WHERE id=(SELECT student_id FROM applications WHERE id=?)",app);
+        assertThat(detail(app).get("duplicateOpen")).isEqualTo(false);
         long matched=application(campus);db.update("INSERT INTO duplicate_cases(application_id,matched_application_id) VALUES (?,?)",matched,app);
+        assertThat(detail(app).get("duplicateOpen")).as("an open case flags the confirmation dialog").isEqualTo(true);
         assertThat(confirm(app,0).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         db.update("DELETE FROM duplicate_cases WHERE matched_application_id=?",app);
         db.update("UPDATE applications SET student_id=null WHERE id=?",app);assertThat(confirm(app,0).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
@@ -109,6 +188,19 @@ class EnrollmentWorkflowTest {
         for(String url:List.of("/api/enrollment/reference-data","/api/enrollment/applications","/api/sections",path(app)+"/enrollment"))assertThat(call(HttpMethod.GET,url,null).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(confirm(app,0).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(call(HttpMethod.POST,"/api/sections",sectionInput("Blocked",10,0)).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+    @Test void directoryFiltersEnrolledRecordsBySection(){
+        long s=section("STEM A",2),e=enrolled(app);
+        assertThat(assign(e,s,0).getStatusCode()).isEqualTo(HttpStatus.OK);
+        long unplaced=application(campus);enrolled(unplaced);
+        Map placed=call(HttpMethod.GET,"/api/enrollment/applications?termId="+term+"&sectionId="+s,null).getBody();
+        assertThat(placed.get("total")).isEqualTo(1);
+        assertThat(((Number)((Map)((List)placed.get("items")).getFirst()).get("id")).longValue()).isEqualTo(app);
+        assertThat(call(HttpMethod.GET,"/api/enrollment/applications?termId="+term+"&sectionId=999999",null).getBody().get("total")).isEqualTo(0);
+        java.util.function.Function<String,List<Long>> ids=placement->((List<Map>)call(HttpMethod.GET,"/api/enrollment/applications?size=100&termId="+term+"&placement="+placement,null).getBody().get("items")).stream().map(row->((Number)row.get("id")).longValue()).toList();
+        assertThat(ids.apply("placed")).as("placement tabs: placed").contains(app).doesNotContain(unplaced);
+        assertThat(ids.apply("unplaced")).as("placement tabs: needs a section").contains(unplaced).doesNotContain(app);
+        assertThat(call(HttpMethod.GET,"/api/enrollment/applications?placement=somewhere",null).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
     @Test void sectionCrudPreservesParentsVersionsAndOccupiedCapacity(){
         long s=section("STEM A",2);var input=sectionInput("STEM A renamed",3,0);
@@ -205,6 +297,59 @@ class EnrollmentWorkflowTest {
         input.put("guardians",List.of(Map.of("fullName","Integration Guardian","relationship","mother","phone","09123456789","primaryContact",true),Map.of("fullName","Second Guardian","relationship","father","primaryContact",false)));
         return input;
     }
+    @Test void portalUploadMustBeRetrievableByRegistrar() throws Exception {
+        var input=intakeInput();
+        input.putAll(Map.of("sex","female","phone","09120000000","email","fictional@example.invalid",
+                "streetAddress","QA Street","province","QA Province","cityMunicipality","QA City","barangay","QA Barangay"));
+        byte[] bytes;
+        try (var pdf=new org.apache.pdfbox.pdmodel.PDDocument(); var output=new java.io.ByteArrayOutputStream()) {
+            pdf.addPage(new org.apache.pdfbox.pdmodel.PDPage());
+            pdf.save(output);
+            bytes=output.toByteArray();
+        }
+        var file=new org.springframework.core.io.ByteArrayResource(bytes){
+            @Override public String getFilename(){return "fictional-qa.pdf";}
+        };
+        var captcha=rest.getForObject("/api/public/enrollment/captcha",Map.class);
+        String[] expr=captcha.get("prompt").toString().replace("What is ","").replace("?","").trim().split(" ");
+        int solved=expr[1].equals("+")?Integer.parseInt(expr[0])+Integer.parseInt(expr[2]):Integer.parseInt(expr[0])-Integer.parseInt(expr[2]);
+        input.put("captchaToken",captcha.get("token"));
+        input.put("captchaAnswer",Integer.toString(solved));
+        var json=new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(input);
+        var parts=new org.springframework.util.LinkedMultiValueMap<String,Object>();
+        parts.add("application",json);
+        parts.add("documentCodes","PSA");
+        parts.add("files",file);
+        var header=new HttpHeaders();
+        header.setContentType(MediaType.MULTIPART_FORM_DATA);
+        var response=rest.postForEntity("/api/public/enrollment/submissions",new HttpEntity<>(parts,header),Map.class);
+        assertThat(response.getStatusCode()).as(response.toString()).isEqualTo(HttpStatus.CREATED);
+        long id=((Number)response.getBody().get("id")).longValue();
+        assertThat(call(HttpMethod.GET,"/api/intake/applications/"+id,null).getBody()).containsEntry("status","submitted");
+        assertThat(db.queryForObject("SELECT original_filename FROM application_requirements WHERE application_id=? AND requirement_code='PSA'",String.class,id))
+            .isEqualTo("fictional-qa.pdf");
+        header=new HttpHeaders();
+        header.setBearerAuth(token);
+        var download=rest.exchange("/api/applications/"+id+"/requirements/PSA/attachment",HttpMethod.GET,new HttpEntity<>(header),byte[].class);
+        assertThat(download.getStatusCode()).as("Registrar can retrieve submitted attachment").isEqualTo(HttpStatus.OK);
+        assertThat(download.getBody()).containsExactly(bytes);
+        assertThat(download.getHeaders().getContentDisposition().getFilename()).isEqualTo("fictional-qa.pdf");
+        assertThat(download.getHeaders().getCacheControl()).contains("no-store");
+        var checklist=call(HttpMethod.GET,"/api/applications/"+id+"/requirements",null);
+        assertThat((List<Map>)checklist.getBody().get("items"))
+            .anyMatch(item->"PSA".equals(item.get("code"))&&Boolean.TRUE.equals(item.get("attachmentAvailable")));
+
+        String foreign="foreign-"+UUID.randomUUID();
+        long foreignId=db.queryForObject("""
+            INSERT INTO users(username,email,full_name,password_hash) VALUES (?,?,?,?) RETURNING id
+            """,Long.class,foreign,foreign+"@example.invalid","Other Campus Registrar",encoder.encode("Test-password-123!"));
+        db.update("INSERT INTO user_role_grants(user_id,role_code,campus_id) VALUES (?,'ROLE_REGISTRAR',?)",foreignId,other);
+        String foreignToken=(String)rest.postForObject("/api/auth/login",Map.of("username",foreign,"password","Test-password-123!"),Map.class).get("accessToken");
+        String attachmentPath="/api/applications/"+id+"/requirements/PSA/attachment";
+        assertThat(call(HttpMethod.GET,attachmentPath,null,foreignToken).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(call(HttpMethod.GET,attachmentPath,null,null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(call(HttpMethod.GET,"/api/applications/"+app+"/requirements/PSA/attachment",null).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
     long intake(Map<String,Object> input){var r=call(HttpMethod.POST,"/api/intake/applications",input);assertThat(r.getStatusCode()).isEqualTo(HttpStatus.CREATED);return ((Number)r.getBody().get("id")).longValue();}
     @Test void intakePersistsGuardiansAndExplicitReviewFeedsEnrollmentGates(){
         var input=intakeInput();long id=intake(input);
@@ -253,6 +398,20 @@ class EnrollmentWorkflowTest {
         db.update("UPDATE user_role_grants SET role_code='ROLE_REGISTRAR' WHERE user_id=?",actor);
         long before=((Number)call(HttpMethod.GET,"/api/intake/statistics",null).getBody().get("total")).longValue();
         application(other);assertThat(((Number)call(HttpMethod.GET,"/api/intake/statistics",null).getBody().get("total")).longValue()).isEqualTo(before);
+    }
+
+    @Test void pendingRequirementsCardCountMatchesTheOpenDirectoryFilter(){
+        long id=intake(intakeInput());
+        var stats=call(HttpMethod.GET,"/api/intake/statistics",null).getBody();
+        long pending=((Number)stats.get("pendingRequirements")).longValue();
+        // A new application has collected nothing yet, so it counts as pending.
+        assertThat(pending).isGreaterThanOrEqualTo(1);
+        var open=call(HttpMethod.GET,"/api/enrollment/applications?requirementsStatus=Open&size=100",null).getBody();
+        assertThat(((Number)open.get("total")).longValue()).isEqualTo(pending);
+        assertThat(((java.util.List<Map<String,Object>>)open.get("items")).stream().map(item->((Number)item.get("id")).longValue())).contains(id);
+        // Another campus's application never changes this campus's count.
+        application(other);
+        assertThat(((Number)call(HttpMethod.GET,"/api/intake/statistics",null).getBody().get("pendingRequirements")).longValue()).isEqualTo(pending);
     }
 
     @Test void concurrentIntakeReviewCreatesOnlyOneStudentIdentity() throws Exception {

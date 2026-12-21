@@ -20,7 +20,7 @@ export async function downloadHistoryPdf(data){
   doc.setTextColor(0);
   autoTable(doc,{startY:92,theme:'plain',styles:{fontSize:10,cellPadding:2},columnStyles:{0:{fontStyle:'bold',cellWidth:110}},body:[
     ['Student',student.name],['Student number',student.studentNumber],['LRN',student.lrn??'Not recorded'],
-    ['Program',`${student.program} / ${student.programName}`],['Campus',student.campus],['Record status',student.active?'Active':'Archived'],
+    ['Program',[student.program, student.programName].filter(Boolean).join(' / ') || 'Not recorded'],['Campus',student.campus || 'Not recorded'],['Record status',student.active?'Active':'Archived'],
   ]});
 
   function heading(text){

@@ -25,6 +25,7 @@ public class AcademicHistoryService {
     private List<Long> scope(){
         var allowed=new TreeSet<Long>(accessPolicy.campuses("enrollment.manage"));
         allowed.addAll(accessPolicy.campuses("reports.read"));
+        allowed.addAll(accessPolicy.campuses("guidance.manage"));
         if(allowed.isEmpty())throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Academic history access is required.");
         return List.copyOf(allowed);
     }
@@ -51,11 +52,12 @@ public class AcademicHistoryService {
         var students=scope.isEmpty()?List.<Map<String,Object>>of():db.queryForList("""
             SELECT st.id,st.student_number AS "studentNumber",
                    concat_ws(' ',st.first_name,st.middle_name,st.last_name,st.suffix) AS name,
-                   st.lrn,st.birth_date AS "birthDate",st.active,c.name AS campus,
+                   st.lrn,st.birth_date AS "birthDate",st.active,st.voucher_code AS "voucherCode",c.name AS campus,
                    p.code AS program,p.name AS "programName"
-            FROM students st JOIN campuses c ON c.id=st.campus_id JOIN programs p ON p.id=st.program_id
+            FROM students st LEFT JOIN campuses c ON c.id=st.campus_id LEFT JOIN programs p ON p.id=st.program_id
             WHERE st.id=:id AND\s"""+STUDENT_IN_SCOPE,Map.of("id",studentId,"scope",scope));
         if(students.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Student not found.");
+        var studentRecord=new LinkedHashMap<String,Object>(students.getFirst());
         var params=Map.<String,Object>of("student",studentId,"scope",scope);
 
         // One row per enrolled term, newest first.
@@ -128,27 +130,36 @@ public class AcademicHistoryService {
             """,Map.of("ids",enrollmentIds));
 
         Map<String,Object> credentials=null;
+        String studentVoucher=(String)studentRecord.get("voucherCode");
+        String voucherStatus=studentVoucher!=null&&Set.of("QVR","ESC","ALS").contains(studentVoucher)?"pending":"not_applicable";
         var applications=db.queryForList("""
-            SELECT id,application_number,campus_id,student_id FROM applications
+            SELECT id,application_number,campus_id,student_id,voucher_code FROM applications
             WHERE student_id=:student AND campus_id IN (:scope)
             ORDER BY submitted_at DESC NULLS LAST,id DESC LIMIT 1
             """,params);
         if(!applications.isEmpty()){
             var application=applications.getFirst();
+            if(studentVoucher==null)studentVoucher=(String)application.get("voucher_code");
             var items=db.queryForList("""
-                SELECT rt.code,rt.name,rt.mandatory,coalesce(ar.status,'pending') AS status
+                SELECT rt.code,rt.name,rt.mandatory,coalesce(ar.status,'pending') AS status,ar.application_id IS NOT NULL AS recorded
                 FROM requirement_types rt LEFT JOIN application_requirements ar
                   ON ar.requirement_code=rt.code AND ar.application_id=:application
-                ORDER BY rt.code
+                ORDER BY rt.mandatory DESC,rt.code
                 """,Map.of("application",application.get("id")));
+            var voucherItem=items.stream().filter(item->"VOUCHER".equals(item.get("code"))).findFirst().orElse(null);
+            if(voucherItem!=null&&Boolean.TRUE.equals(voucherItem.get("recorded")))voucherStatus=(String)voucherItem.get("status");
+            else voucherStatus=studentVoucher!=null&&Set.of("QVR","ESC","ALS").contains(studentVoucher)?"pending":"not_applicable";
             long mandatory=items.stream().filter(item->Boolean.TRUE.equals(item.get("mandatory"))).count();
-            long submitted=items.stream().filter(item->Boolean.TRUE.equals(item.get("mandatory"))&&"submitted".equals(item.get("status"))).count();
+            long submitted=items.stream().filter(item->Boolean.TRUE.equals(item.get("mandatory"))&&Set.of("submitted","verified").contains(item.get("status"))).count();
             boolean incomplete=items.stream().anyMatch(item->Boolean.TRUE.equals(item.get("mandatory"))&&Set.of("missing","invalid").contains(item.get("status")));
             boolean complete=mandatory>0&&mandatory==submitted;
             credentials=new LinkedHashMap<>();credentials.put("applicationNumber",application.get("application_number"));
+            credentials.put("voucher",studentVoucher);credentials.put("voucherStatus",voucherStatus);
             credentials.put("overallStatus",complete?"Complete":incomplete?"Incomplete":"Pending");
             credentials.put("mandatoryTotal",mandatory);credentials.put("submitted",submitted);credentials.put("complete",complete);credentials.put("items",items);
         }
+        studentRecord.put("voucherCode",studentVoucher);
+        studentRecord.put("voucherStatus",voucherStatus);
         var incompleteCases=db.queryForList("""
             SELECT ic.id,ic.status,ic.resolved_at AS "resolvedAt",g.id AS "gradeId",g.mark,g.value,g.state,
                    sub.code AS "subjectCode",gp.code AS period,e.id AS "enrollmentId"
@@ -182,7 +193,7 @@ public class AcademicHistoryService {
             """,params);
 
         var result=new LinkedHashMap<String,Object>();
-        result.put("student",students.getFirst());result.put("terms",terms);
+        result.put("student",studentRecord);result.put("terms",terms);
         result.put("sectionChanges",sectionChanges);result.put("credentials",credentials);
         result.put("adviserChanges",adviserChanges);result.put("incompleteCases",incompleteCases);result.put("withdrawals",withdrawals);
         result.put("withdrawalReleaseEligible",withdrawalReleaseEligible);

@@ -92,11 +92,12 @@ public class OfficialDocumentService {
      */
     private List<Map<String,Object>> policyChecks(Map<String,Object> enrollment,String number){
         var checks=new ArrayList<Map<String,Object>>();
-        for(var p:db.queryForList("SELECT document_type,so_required,so_prefix,so_max_length FROM official_document_policies WHERE campus_id=? AND program_id=? ORDER BY document_type",num(enrollment,"campus_id"),num(enrollment,"program_id"))){
+        for(var p:db.queryForList("SELECT document_type,so_required,so_prefix,so_max_length,approved_at FROM official_document_policies WHERE campus_id=? AND program_id=? ORDER BY document_type",num(enrollment,"campus_id"),num(enrollment,"program_id"))){
             var check=new LinkedHashMap<String,Object>();check.put("documentType",p.get("document_type"));check.put("required",p.get("so_required"));
             String prefix=p.get("so_prefix").toString();long max=num(p,"so_max_length");
             String rule="The SO number must start with \""+prefix+"\" and be at most "+max+" characters.";
-            if(!Boolean.TRUE.equals(p.get("so_required"))){check.put("status","NOT_REQUIRED");check.put("message","An SO is not required for this document type.");}
+            if(p.get("approved_at")==null){check.put("status","POLICY_UNAPPROVED");check.put("message","Registrar approval is pending for this document policy.");}
+            else if(!Boolean.TRUE.equals(p.get("so_required"))){check.put("status","NOT_REQUIRED");check.put("message","An SO is not required for this document type.");}
             else if(number==null){check.put("status","MISSING");check.put("message","An SO is required before this document can be issued. "+rule);}
             else if(soMatchesPolicy(number,prefix,max)){check.put("status","OK");check.put("message","The SO number matches the document policy.");}
             else{check.put("status","FORMAT_MISMATCH");check.put("message","The SO number does not match the document policy. "+rule);}
@@ -135,7 +136,7 @@ public class OfficialDocumentService {
                     db.queryForObject("SELECT grade_level FROM sections WHERE id=?",String.class,e.get("section_id")));
             if("provisional".equals(e.get("status")))reasons.add("ENROLLMENT_NOT_CONFIRMED: Enrollment "+id+" is provisional.");
             var credentials=db.queryForList("SELECT rt.code,rt.name,coalesce(ar.status,'missing') AS status FROM requirement_types rt LEFT JOIN application_requirements ar ON ar.requirement_code=rt.code AND ar.application_id=? WHERE rt.mandatory ORDER BY rt.code",e.get("application_id"));
-            if(credentials.isEmpty()||credentials.stream().anyMatch(r->!"submitted".equals(r.get("status"))))reasons.add("MISSING_CREDENTIALS: All mandatory credentials must be verified for enrollment "+id+".");
+            if(credentials.isEmpty()||credentials.stream().anyMatch(r->!Set.of("submitted","verified").contains(r.get("status"))))reasons.add("MISSING_CREDENTIALS: All mandatory credentials must be verified for enrollment "+id+".");
             term.put("credentials",credentials);
             long classes=db.queryForObject("SELECT count(*) FROM class_memberships WHERE enrollment_id=?",Long.class,id);
             long periods=db.queryForObject("SELECT count(*) FROM grading_periods WHERE term_id=?",Long.class,e.get("term_id"));

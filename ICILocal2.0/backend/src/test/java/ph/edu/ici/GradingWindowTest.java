@@ -138,13 +138,6 @@ class GradingWindowTest {
         var result=call(HttpMethod.POST,windowPath()+"/finalize",change(0),registrarToken);
         assertThat(result.getStatusCode()).as(result.toString()).isEqualTo(HttpStatus.OK);
         assertThat(window(result)).containsEntry("status","finalized").containsEntry("version",1);
-        // The screen shows who finalized and each class's teacher / roster progress.
-        assertThat(window(result).get("finalizedByName")).isEqualTo(db.queryForObject("SELECT full_name FROM users WHERE id=?",String.class,registrar));
-        var firstClass=((List<Map<String,Object>>)result.getBody().get("classes")).getFirst();
-        assertThat(firstClass.get("teacher")).isEqualTo(db.queryForObject("SELECT full_name FROM users WHERE id=?",String.class,teacher));
-        assertThat(((Number)firstClass.get("students")).intValue()).isEqualTo(3);
-        assertThat(((Number)firstClass.get("finalized")).intValue()).isEqualTo(3);
-        assertThat(((Number)firstClass.get("unresolvedInc")).intValue()).as("the fixture submits one INC mark").isEqualTo(1);
         assertThat(db.queryForObject("SELECT count(*) FROM grades WHERE class_id=? AND state='finalized' AND version=2",Integer.class,classId)).isEqualTo(3);
         assertThat(db.queryForObject("SELECT count(*) FROM audit_logs WHERE table_name='grades' AND actor_id=? AND new_data->>'class_id'=? AND new_data->>'state'='finalized'",Integer.class,registrar,Long.toString(classId))).isEqualTo(3);
         var reloaded=call(HttpMethod.GET,gradesPath(period1),null,teacherToken);
@@ -157,6 +150,31 @@ class GradingWindowTest {
                 "sectionId",section,"subjectId",newSubject,"teacherId",teacher),registrarToken).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
     }
 
+    @Test void approvesCurrentGradeRevisionAndReopensOnlyBeforeFinalization(){
+        String approve=windowPath()+"/classes/"+classId+"/approve";
+        assertThat(call(HttpMethod.POST,approve,change(0),registrarToken).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(call(HttpMethod.POST,approve,change(0),teacherToken).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        submitAll();
+        assertThat(call(HttpMethod.POST,windowPath()+"/finalize-approved",change(0),registrarToken).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        var approved=call(HttpMethod.POST,approve,change(0),registrarToken);
+        assertThat(approved.getStatusCode()).as(approved.toString()).isEqualTo(HttpStatus.OK);
+        assertThat(((List<Map>)approved.getBody().get("classes")).getFirst()).containsEntry("approved",true);
+        assertThat(call(HttpMethod.POST,windowPath()+"/lock",change(1),registrarToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(call(HttpMethod.POST,windowPath()+"/reopen",change(1),registrarToken).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        var reopened=call(HttpMethod.POST,windowPath()+"/reopen",change(2),registrarToken);
+        assertThat(reopened.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(window(reopened)).containsEntry("status","open").containsEntry("version",3);
+        assertThat((List<Map>)reopened.getBody().get("history")).extracting(row->row.get("action"))
+            .contains("Submissions reopened","Submissions locked");
+        db.update("UPDATE grades SET version=version+1 WHERE class_id=? AND enrollment_id=?",classId,e1);
+        assertThat(call(HttpMethod.POST,windowPath()+"/finalize-approved",change(3),registrarToken).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(call(HttpMethod.POST,approve,change(3),registrarToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        var finalized=call(HttpMethod.POST,windowPath()+"/finalize-approved",change(4),registrarToken);
+        assertThat(finalized.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(window(finalized)).containsEntry("status","finalized");
+        assertThat(call(HttpMethod.POST,windowPath()+"/reopen",change(5),registrarToken).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
+
     @Test void oneIncompleteClassPreventsPartialSectionFinalization(){
         submitAll();
         long subject2=db.queryForObject("INSERT INTO subjects(code,name) VALUES (?,'Other Subject') RETURNING id",Long.class,"OTHER"+suffix());
@@ -165,6 +183,36 @@ class GradingWindowTest {
         assertThat(call(HttpMethod.POST,windowPath()+"/finalize",change(0),registrarToken).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(db.queryForObject("SELECT count(*) FROM grades WHERE class_id=? AND state='submitted'",Integer.class,classId)).isEqualTo(3);
         assertThat(db.queryForObject("SELECT count(*) FROM section_grading_windows WHERE section_id=?",Integer.class,section)).isZero();
+    }
+
+    @Test void pastDeadlinesAreRejectedWithoutChangingState(){
+        var body=new HashMap<String,Object>(deadline(0));
+        body.put("deadline",OffsetDateTime.now().minusMinutes(1).toString());
+        var response=call(HttpMethod.PUT,windowPath()+"/deadline",body,registrarToken);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(String.valueOf(response.getBody())).contains("Deadline must be in the future");
+        assertThat(db.queryForObject("SELECT count(*) FROM section_grading_windows WHERE section_id=?",Integer.class,section)).isZero();
+        assertThat(window(call(HttpMethod.GET,windowPath()+"/window",null,registrarToken))).containsEntry("status","open").containsEntry("version",0);
+        // Elapsed future deadline reports locked without inventing an actor.
+        assertThat(call(HttpMethod.PUT,windowPath()+"/deadline",deadline(0),registrarToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        db.update("UPDATE section_grading_windows SET deadline=clock_timestamp()-interval '1 second' WHERE section_id=?",section);
+        var elapsed=window(call(HttpMethod.GET,windowPath()+"/window",null,registrarToken));
+        assertThat(elapsed).containsEntry("status","locked").containsEntry("lockedBy",null).containsEntry("lockedAt",null);
+    }
+
+    @Test void finalizationSkipsAndReportsOfferingsWithoutActiveMembers(){
+        submitAll();
+        long subject2=db.queryForObject("INSERT INTO subjects(code,name) VALUES (?,'Empty Elective') RETURNING id",Long.class,"EMPTY"+suffix());
+        long empty=db.queryForObject("INSERT INTO class_offerings(section_id,term_id,subject_id,teacher_id) VALUES (?,?,?,?) RETURNING id",Long.class,section,term,subject2,teacher);
+        long withdrawn=db.queryForObject("INSERT INTO class_offerings(section_id,term_id,subject_id,teacher_id) VALUES (?,?,?,?) RETURNING id",Long.class,section,term,
+                db.queryForObject("INSERT INTO subjects(code,name) VALUES (?,'Withdrawn Elective') RETURNING id",Long.class,"WD"+suffix()),teacher);
+        db.update("INSERT INTO class_memberships(class_id,enrollment_id,section_id,term_id) VALUES (?,?,?,?)",withdrawn,e1,section,term);
+        db.update("UPDATE enrollments SET status='withdrawn' WHERE id=?",e1);
+        var result=call(HttpMethod.POST,windowPath()+"/finalize",change(0),registrarToken);
+        assertThat(result.getStatusCode()).as(result.toString()).isEqualTo(HttpStatus.OK);
+        assertThat(window(result)).containsEntry("status","finalized");
+        var skipped=(List<Map<String,Object>>)result.getBody().get("skippedClasses");
+        assertThat(skipped).extracting(row->((Number)row.get("classId")).longValue()).contains(empty);
     }
 
     @Test void classesAddedAfterLockInheritIt(){

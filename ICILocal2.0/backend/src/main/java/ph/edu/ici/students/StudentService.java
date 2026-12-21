@@ -53,7 +53,20 @@ public class StudentService {
         List<Long> scope=campuses();if(scope.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Student not found.");
         var rows=db.queryForList("SELECT * FROM students WHERE id=:id AND campus_id IN (:campuses)",Map.of("id",id,"campuses",scope));
         if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Student not found.");
-        Map<String,Object> row=decode(rows.getFirst());row.put("guardians",db.queryForList("SELECT id,full_name,relationship,phone,address,is_primary FROM guardians WHERE student_id=:id ORDER BY is_primary DESC,id",Map.of("id",id)));return row;
+        Map<String,Object> row=decode(rows.getFirst());
+        var latestVoucher=db.queryForList("""
+            SELECT a.voucher_code, ar.status AS voucher_status
+            FROM applications a
+            LEFT JOIN application_requirements ar ON ar.application_id=a.id AND ar.requirement_code='VOUCHER'
+            WHERE a.student_id=:id
+            ORDER BY a.submitted_at DESC NULLS LAST, a.id DESC LIMIT 1
+            """,Map.of("id",id));
+        String voucherCode=(String)row.get("voucher_code");
+        String recordedStatus=latestVoucher.isEmpty()?null:(String)latestVoucher.getFirst().get("voucher_status");
+        if(voucherCode==null&&!latestVoucher.isEmpty())voucherCode=(String)latestVoucher.getFirst().get("voucher_code");
+        String voucherStatus=recordedStatus!=null?recordedStatus:(voucherCode!=null&&Set.of("QVR","ESC","ALS").contains(voucherCode)?"pending":"not_applicable");
+        row.put("voucher_status",voucherStatus);
+        row.put("guardians",db.queryForList("SELECT id,full_name,relationship,phone,address,is_primary FROM guardians WHERE student_id=:id ORDER BY is_primary DESC,id",Map.of("id",id)));return row;
     }
     public Map<String,Object> list(String search,Long campusId,Long programId,String voucher,Boolean active,int page,int size){
         if(page<0||size<1||size>100||page>1000000||search.length()>150)throw invalid("Use a nonnegative page, a size of 1 to 100 and a search of at most 150 characters.");

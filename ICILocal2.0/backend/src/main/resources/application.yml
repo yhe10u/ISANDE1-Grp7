@@ -26,6 +26,43 @@ ici:
     max-rows: 20000
     max-columns: 64
     max-cell-chars: 1000
+    xlsx:
+      max-entries: 200
+      max-entry-bytes: 10000000
+      min-inflate-ratio: 0.01
+      max-text-chars: 10000000
+      max-cells: 250000
+  public-apply:
+    rate-limit:
+      enabled: ${PUBLIC_APPLY_RATE_LIMIT_ENABLED:true}
+      max-requests: ${PUBLIC_APPLY_RATE_LIMIT_MAX_REQUESTS:5}
+      window-seconds: ${PUBLIC_APPLY_RATE_LIMIT_WINDOW_SECONDS:60}
+      trust-forwarded-for: ${PUBLIC_APPLY_TRUST_FORWARDED_FOR:false}
+    captcha:
+      provider: ${PUBLIC_APPLY_CAPTCHA_PROVIDER:self-hosted}
+      ttl-seconds: ${PUBLIC_APPLY_CAPTCHA_TTL_SECONDS:300}
+      turnstile-site-key: ${PUBLIC_APPLY_TURNSTILE_SITE_KEY:}
+      turnstile-secret-key: ${PUBLIC_APPLY_TURNSTILE_SECRET_KEY:}
+  public-upload:
+    max-file-bytes: 2097152
+    max-request-bytes: 5242880
+    max-files: 5
+    storage-dir: ${PUBLIC_UPLOAD_STORAGE_DIR:}
+    malware-scan:
+      mode: ${UPLOAD_MALWARE_SCAN_MODE:builtin}
+      clamav-host: ${CLAMAV_HOST:127.0.0.1}
+      clamav-port: ${CLAMAV_PORT:3310}
+      timeout-ms: ${CLAMAV_TIMEOUT_MS:5000}
+  notifications:
+    email:
+      mode: ${NOTIFICATIONS_EMAIL_MODE:log}
+      smtp-host: ${SMTP_HOST:127.0.0.1}
+      smtp-port: ${SMTP_PORT:25}
+      smtp-username: ${SMTP_USERNAME:}
+      smtp-password: ${SMTP_PASSWORD:}
+      from: ${SMTP_FROM:noreply@ici.edu.ph}
+      starttls: ${SMTP_STARTTLS:false}
+      timeout-ms: ${SMTP_TIMEOUT_MS:5000}
   bootstrap:
     enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
     username: ${BOOTSTRAP_ADMIN_USERNAME:}
@@ -35,3 +72,10 @@ ici:
     secret: ${JWT_SECRET}
     issuer: ici-local
     ttl-minutes: ${JWT_TTL_MINUTES:15}
+    lockout:
+      max-failures: ${LOGIN_MAX_FAILURES:5}
+      window-minutes: ${LOGIN_FAILURE_WINDOW_MINUTES:15}
+      lock-minutes: ${LOGIN_LOCK_MINUTES:15}
+      ip-max-failures: ${LOGIN_IP_MAX_FAILURES:30}
+      ip-window-minutes: ${LOGIN_IP_WINDOW_MINUTES:15}
+      trust-forwarded-for: ${LOGIN_TRUST_FORWARDED_FOR:false}

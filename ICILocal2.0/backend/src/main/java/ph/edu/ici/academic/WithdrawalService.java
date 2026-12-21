@@ -11,13 +11,14 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import ph.edu.ici.auth.AccessPolicy;
 import ph.edu.ici.auth.StaffIdentity;
+import ph.edu.ici.notifications.NotificationService;
 import static ph.edu.ici.academic.WithdrawalController.*;
 
 /** Clearance affects the term enrollment, never archives the permanent student identity. */
 @Service
 public class WithdrawalService {
-    private final NamedParameterJdbcTemplate db;private final AccessPolicy access;
-    public WithdrawalService(NamedParameterJdbcTemplate db,AccessPolicy access){this.db=db;this.access=access;}
+    private final NamedParameterJdbcTemplate db;private final AccessPolicy access;private final NotificationService notifications;
+    public WithdrawalService(NamedParameterJdbcTemplate db,AccessPolicy access,NotificationService notifications){this.db=db;this.access=access;this.notifications=notifications;}
     private long actor(){return ((StaffIdentity)SecurityContextHolder.getContext().getAuthentication().getPrincipal()).userId();}
     private ResponseStatusException error(HttpStatus status,String message){return new ResponseStatusException(status,message);}
     private long number(Map<String,Object> row,String key){return ((Number)row.get(key)).longValue();}
@@ -151,6 +152,7 @@ public class WithdrawalService {
             db.update("UPDATE enrollments SET status='withdrawn',version=version+1 WHERE id=:id",Map.of("id",enrollment.get("id")));
             db.update("UPDATE applications SET status='withdrawn',version=version+1 WHERE id=:id",Map.of("id",enrollment.get("application_id")));
         }
+        notifications.notifyWithdrawalDecision(id,number(enrollment,"campus_id"),office,input.decision(),state);
         return detail(id);
     }
 }

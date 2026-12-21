@@ -75,6 +75,27 @@ class OfficialDocumentTest {
         db.update("UPDATE grades SET value=96,version=version+1 WHERE id=?",grade);
         assertThat(pdf("/generations/"+id+"/pdf",null,HttpMethod.GET).getBody()).isEqualTo(pdf.getBody());
     }
+    @Test void form137NeedsValidSpecialOrderBeforeIssuingPdf() throws Exception {
+        var policy = approve(create("FORM137", true));
+        var input = selection(policy);
+        assertThat(call(HttpMethod.POST, "/issue", input, token).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+
+        var specialOrder = Map.of("version", -1, "number", "SO-137-QA", "issuedOn", "2026-01-01",
+                "issuingAuthority", "Fictional issuing authority");
+        assertThat(call(HttpMethod.PUT, "/special-orders/" + enrollment, specialOrder, token).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+
+        var issue = call(HttpMethod.POST, "/issue", input, token);
+        assertThat(issue.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        var download = pdf("/generations/" + issue.getBody().get("id") + "/pdf", null, HttpMethod.GET);
+        assertThat(download.getStatusCode()).isEqualTo(HttpStatus.OK);
+        try (var document = Loader.loadPDF(download.getBody())) {
+            assertThat(new PDFTextStripper().getText(document))
+                    .contains("FORM137 - Academic Record", "SO-137-QA", "Mathematics", "95.00")
+                    .doesNotContain("DRAFT - NOT FOR OFFICIAL RELEASE");
+        }
+    }
+
     @Test void requiredSpecialOrdersRespectPolicyAndVersionAndPolicyEditRevokesApproval(){
         var policy=approve(create("FORM137",true));var input=selection(policy);
         assertThat(call(HttpMethod.POST,"/verify",input,token).getBody().get("reasons").toString()).contains("SPECIAL_ORDER_REQUIRED");
@@ -93,6 +114,8 @@ class OfficialDocumentTest {
         assertThat(call(HttpMethod.POST,"/verify",input,token).getBody()).containsEntry("eligible",true);
         var change=policyInput("FORM137",true);change.put("version",policy.get("version"));
         var updated=call(HttpMethod.PUT,"/policies/"+policy.get("id"),change,token);assertThat(updated.getBody().get("approved_at")).isNull();
+        assertThat(call(HttpMethod.GET,so,null,token).getBody().get("policyChecks").toString())
+            .contains("status=POLICY_UNAPPROVED").doesNotContain("status=OK");
         assertThat(call(HttpMethod.POST,"/verify",input,token).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
     }
     @Test void unresolvedMarksMissingCredentialsAndWithdrawalBlockIssuance(){

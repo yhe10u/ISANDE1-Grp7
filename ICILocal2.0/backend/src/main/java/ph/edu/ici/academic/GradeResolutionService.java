@@ -12,13 +12,15 @@ import org.springframework.transaction.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import ph.edu.ici.auth.*;
+import ph.edu.ici.notifications.NotificationService;
 import static ph.edu.ici.academic.GradeResolutionController.*;
 
 @Service
 public class GradeResolutionService {
     private final NamedParameterJdbcTemplate db;
     private final AccessPolicy access;
-    public GradeResolutionService(NamedParameterJdbcTemplate db,AccessPolicy access){this.db=db;this.access=access;}
+    private final NotificationService notifications;
+    public GradeResolutionService(NamedParameterJdbcTemplate db,AccessPolicy access,NotificationService notifications){this.db=db;this.access=access;this.notifications=notifications;}
     private ResponseStatusException error(HttpStatus s,String message){return new ResponseStatusException(s,message);}
     private long actor(){return ((StaffIdentity)SecurityContextHolder.getContext().getAuthentication().getPrincipal()).userId();}
     private long number(Map<String,Object> row,String key){return ((Number)row.get(key)).longValue();}
@@ -103,12 +105,12 @@ public class GradeResolutionService {
             SELECT c.id,c.grade_id AS "gradeId",c.original_value AS "originalValue",c.original_mark AS "originalMark",
                    c.proposed_value AS "proposedValue",c.grade_version AS "requestedGradeVersion",c.version,c.justification,c.status,
                    c.requested_by AS "requestedBy",u.full_name AS "requestedByName",c.requested_at AS "requestedAt",
-                   c.reviewed_by AS "reviewedBy",rv.full_name AS "reviewedByName",c.reviewed_at AS "reviewedAt",c.review_reason AS "reviewReason",
-                   (SELECT ev.filename FROM grade_correction_evidence ev WHERE ev.correction_id=c.id) AS "evidenceFilename",
-                   (SELECT octet_length(ev.content) FROM grade_correction_evidence ev WHERE ev.correction_id=c.id) AS "evidenceSize"
-            FROM grade_corrections c JOIN users u ON u.id=c.requested_by LEFT JOIN users rv ON rv.id=c.reviewed_by WHERE c.id=:id
+                   c.reviewed_by AS "reviewedBy",c.reviewed_at AS "reviewedAt",c.review_reason AS "reviewReason"
+            FROM grade_corrections c JOIN users u ON u.id=c.requested_by WHERE c.id=:id
             """,Map.of("id",id)));
-        result.put("grade",grade);result.put("evidenceUrl","/api/academic/grade-corrections/"+id+"/evidence");return result;
+        result.put("grade",grade);result.put("evidenceUrl","/api/academic/grade-corrections/"+id+"/evidence");
+        var files=db.queryForList("SELECT filename,media_type AS \"mediaType\",octet_length(content) AS \"byteLength\" FROM grade_correction_evidence WHERE correction_id=:id",Map.of("id",id));
+        result.put("evidence",files.isEmpty()?null:files.getFirst());return result;
     }
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
     public Map<String,Object> corrections(String status,int page,int size){
@@ -116,7 +118,7 @@ public class GradeResolutionService {
         var p=params().addValue("status",status).addValue("size",size).addValue("offset",(long)page*size);
         String from=FROM+" JOIN grade_corrections c ON c.grade_id=g.id WHERE "+SCOPE+(status.equals("all")?"":" AND c.status=:status");
         long total=db.queryForObject("SELECT count(*) "+from,p,Long.class);
-        var items=db.queryForList("SELECT "+FIELDS+",c.id,c.status,c.version,c.proposed_value AS \"proposedValue\",c.justification,c.requested_at AS \"requestedAt\" "+from+" ORDER BY c.requested_at DESC,c.id DESC LIMIT :size OFFSET :offset",p);
+        var items=db.queryForList("SELECT "+FIELDS+",c.id,c.status,c.version,c.original_value AS \"originalValue\",c.original_mark AS \"originalMark\",c.proposed_value AS \"proposedValue\",c.justification,c.requested_at AS \"requestedAt\",c.review_reason AS \"reviewReason\",c.reviewed_at AS \"reviewedAt\" "+from+" ORDER BY c.requested_at DESC,c.id DESC LIMIT :size OFFSET :offset",p);
         return Map.of("items",items,"total",total,"page",page,"size",size);
     }
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
@@ -139,6 +141,7 @@ public class GradeResolutionService {
             closeCases(number(grade,"gradeId"));
         }
         db.update("UPDATE grade_corrections SET status=:status,reviewed_by=:actor,reviewed_at=clock_timestamp(),review_reason=:reason,version=version+1 WHERE id=:id",Map.of("status",input.decision().equals("approve")?"applied":"rejected","actor",actor(),"reason",input.reason().trim(),"id",id));
+        notifications.notifyGradeCorrectionReviewed(id,number(request,"requested_by"),number(grade,"campusId"),input.decision(),input.reason());
         return correction(id);
     }
     private void closeCases(long gradeId){db.update("UPDATE incomplete_cases SET status='resolved',resolved_at=clock_timestamp(),resolved_by=:actor,version=version+1 WHERE grade_id=:grade AND status<>'resolved'",Map.of("actor",actor(),"grade",gradeId));}
@@ -147,11 +150,16 @@ public class GradeResolutionService {
     private static final String CASE_FIELDS=FIELDS+",ic.id,ic.version,ic.status AS \"caseState\",ic.proposed_value AS \"proposedGrade\",ic.proposed_grade_version AS \"proposedGradeVersion\",ic.updated_at AS \"updatedAt\",coalesce("+LOCKED+",false) AS \"periodLocked\","+CASE_STATUS+" AS status";
     private Map<String,Object> displayCase(Map<String,Object> source){var row=new LinkedHashMap<String,Object>(source);row.put("id",row.get("id").toString());row.put("canComplete",access.campuses("grades.review").contains(number(row,"campusId")));row.put("canPropose",access.campuses("grades.encode").contains(number(row,"campusId"))&&number(row,"teacherId")==actor());row.put("currentMark",row.get("mark")!=null?row.get("mark"):row.get("value")!=null?row.get("value").toString():"Not recorded");return row;}
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
-    public Map<String,Object> cases(int page,int size,String search,String status){
+    public Map<String,Object> cases(int page,int size,String search,String status,Long academicYearId,Long gradingPeriodId,Long sectionId,Long subjectId,Long teacherId){
         bounds(page,size);var p=params().addValue("size",size).addValue("offset",(long)page*size);
         String from=FROM+" JOIN incomplete_cases ic ON ic.grade_id=g.id WHERE "+SCOPE;
         if(search!=null&&!search.isBlank()){from+=" AND (concat_ws(' ',st.first_name,st.last_name,st.student_number,sub.code,sub.name) ILIKE :search)";p.addValue("search","%"+search.trim()+"%");}
         if(status!=null&&!status.isBlank()){if(!Set.of("pending_teacher_submission","registrar_review","grade_correction","completed").contains(status))throw error(HttpStatus.BAD_REQUEST,"Unknown incomplete-case status.");from+=" AND ("+CASE_STATUS+")=:status";p.addValue("status",status);}
+        if(academicYearId!=null){from+=" AND y.id=:academicYearId";p.addValue("academicYearId",academicYearId);}
+        if(gradingPeriodId!=null){from+=" AND gp.id=:gradingPeriodId";p.addValue("gradingPeriodId",gradingPeriodId);}
+        if(sectionId!=null){from+=" AND s.id=:sectionId";p.addValue("sectionId",sectionId);}
+        if(subjectId!=null){from+=" AND sub.id=:subjectId";p.addValue("subjectId",subjectId);}
+        if(teacherId!=null){from+=" AND co.teacher_id=:teacherId";p.addValue("teacherId",teacherId);}
         long total=db.queryForObject("SELECT count(*) "+from,p,Long.class);
         var items=db.queryForList("SELECT "+CASE_FIELDS+" "+from+" ORDER BY ic.id LIMIT :size OFFSET :offset",p).stream().map(this::displayCase).toList();
         var filterRows=db.queryForList("SELECT DISTINCT "+"s.grade_level AS \"gradeLevel\",s.name AS section,sub.name AS subject,teacher.full_name AS teacher,y.label AS \"academicYear\",gp.code AS \"gradingPeriod\","+CASE_STATUS+" AS status "+FROM+" JOIN incomplete_cases ic ON ic.grade_id=g.id WHERE "+SCOPE,p);
@@ -182,13 +190,29 @@ public class GradeResolutionService {
         db.update("UPDATE incomplete_cases SET proposed_value=:value,proposed_by=:actor,proposed_at=clock_timestamp(),proposed_grade_version=:version,version=version+1 WHERE id=:id",Map.of("value",input.grade(),"actor",actor(),"version",input.gradeVersion(),"id",id));
         note(id,input.note(),"System note");return incomplete(id);
     }
+    /** Registrar rejects the teacher's proposal with a remark; the proposal is cleared and the case returns to the teacher. The grade is never touched. */
+    @Transactional
+    public Map<String,Object> reject(long id,RejectInput input){
+        var grade=grade(caseGrade(id),true,true,false);var current=lockCase(id,input.version());requireInc(grade);
+        if(Boolean.TRUE.equals(grade.get("periodLocked")))throw error(HttpStatus.FORBIDDEN,"Locked periods require formal correction evidence and approval.");
+        var proposed=(BigDecimal)current.get("proposed_value");
+        if(proposed==null)throw error(HttpStatus.CONFLICT,"There is no teacher proposal to reject.");
+        audit();
+        db.update("UPDATE incomplete_cases SET proposed_value=NULL,proposed_by=NULL,proposed_at=NULL,proposed_grade_version=NULL,version=version+1 WHERE id=:id",Map.of("id",id));
+        note(id,"Registrar rejected the proposed grade "+proposed.toPlainString()+": "+input.note().trim(),"System note");
+        return incomplete(id);
+    }
     @Transactional
     public Map<String,Object> complete(long id,CompletionInput input){
         long gradeId=caseGrade(id);var grade=grade(gradeId,true,true,false);var current=lockCase(id,input.version());requireInc(grade);expected(grade,"gradeVersion",input.gradeVersion());
         if(Boolean.TRUE.equals(grade.get("periodLocked")))throw error(HttpStatus.FORBIDDEN,"Locked periods require formal correction evidence and approval.");
         if(Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM grade_corrections WHERE grade_id=:grade AND status='pending')",Map.of("grade",gradeId),Boolean.class)))throw error(HttpStatus.CONFLICT,"Resolve the pending formal correction first.");
-        BigDecimal value=input.grade()!=null?input.grade():(BigDecimal)current.get("proposed_value");checkRange(value);
-        if(input.grade()==null&&(current.get("proposed_grade_version")==null||((Number)current.get("proposed_grade_version")).intValue()!=input.gradeVersion()))throw error(HttpStatus.CONFLICT,"The proposal references an older grade version.");
+        // Integrity rule (ICI2-106): the teacher proposes, the Registrar verifies. The Registrar may approve or reject the proposal but never changes its value.
+        BigDecimal value=(BigDecimal)current.get("proposed_value");
+        if(value==null)throw error(HttpStatus.CONFLICT,"The teacher must propose a completion grade before the Registrar can approve it.");
+        if(input.grade()!=null&&input.grade().compareTo(value)!=0)throw error(HttpStatus.FORBIDDEN,"The Registrar cannot change the teacher-proposed grade. Approve it as proposed or reject it with a remark.");
+        checkRange(value);
+        if(current.get("proposed_grade_version")==null||((Number)current.get("proposed_grade_version")).intValue()!=input.gradeVersion())throw error(HttpStatus.CONFLICT,"The proposal references an older grade version.");
         audit();db.update("UPDATE grades SET value=:value,mark=NULL,version=version+1 WHERE id=:grade",Map.of("value",value,"grade",gradeId));closeCases(gradeId);note(id,input.note(),"System note");
         if(Boolean.TRUE.equals(grade(gradeId,false,true,false).get("periodLocked")))throw error(HttpStatus.FORBIDDEN,"The submission deadline passed; use formal correction approval.");
         return incomplete(id);

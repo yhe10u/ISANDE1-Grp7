@@ -15,6 +15,8 @@ public class AcademicController {
     public record CreateClassOffering(@NotNull @Positive Long academicYearId,
             @NotNull @Positive Long termId,@NotNull @Positive Long sectionId,
             @NotNull @Positive Long subjectId,@NotNull @Positive Long teacherId) {}
+    public record AddClassMember(@NotNull @Positive Long academicYearId,
+            @NotNull @Positive Long termId,@NotNull @Positive Long enrollmentId) {}
     public record TeacherAssignment(@NotNull @Positive Long academicYearId,
             @NotNull @Positive Long termId,@NotNull @Positive Long teacherId,
             @NotNull @PositiveOrZero Integer version) {}
@@ -50,6 +52,20 @@ public class AcademicController {
         return service.syncClassMembers(id,academicYearId,termId);
     }
 
+    @PostMapping("/api/academic/class-offerings/{id}/members")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("@accessPolicy.hasPermission('enrollment.manage')")
+    public Map<String,Object> addClassMember(@PathVariable long id,@Valid @RequestBody AddClassMember input){
+        return service.addClassMember(id,input);
+    }
+
+    @DeleteMapping("/api/academic/class-offerings/{id}/members/{enrollmentId}")
+    @PreAuthorize("@accessPolicy.hasPermission('enrollment.manage')")
+    public Map<String,Object> removeClassMember(@PathVariable long id,@PathVariable long enrollmentId,
+            @RequestParam long academicYearId,@RequestParam long termId,@RequestParam(defaultValue="false") boolean discardDrafts){
+        return service.removeClassMember(id,enrollmentId,academicYearId,termId,discardDrafts);
+    }
+
     @PutMapping("/api/academic/class-offerings/{id}/teacher")
     @PreAuthorize("@accessPolicy.hasPermission('enrollment.manage')")
     public Map<String,Object> assignTeacher(@PathVariable long id,@Valid @RequestBody TeacherAssignment input){
@@ -79,6 +95,13 @@ public class AcademicController {
     @PreAuthorize("@accessPolicy.hasPermission('advisory.read')")
     public Map<String,Object> advisoryRosters(@RequestParam long academicYearId,@RequestParam long termId){
         return service.advisoryRosters(academicYearId,termId);
+    }
+
+    @GetMapping("/api/academic/advisory/class-records")
+    @PreAuthorize("@accessPolicy.hasPermission('advisory.read')")
+    public Map<String,Object> advisoryClassRecords(@RequestParam long academicYearId,@RequestParam long termId,
+            @RequestParam long sectionId,@RequestParam(required=false) Long gradingPeriodId){
+        return service.advisoryClassRecords(academicYearId,termId,sectionId,gradingPeriodId);
     }
 
     @GetMapping("/api/academic/withdrawal-endorsements")

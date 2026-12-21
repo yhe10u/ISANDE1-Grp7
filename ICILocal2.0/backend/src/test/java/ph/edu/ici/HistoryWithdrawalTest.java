@@ -218,4 +218,27 @@ class HistoryWithdrawalTest {
         assertThat(call(HttpMethod.GET,"/api/academic/history/students?search=Withdrawal",null,foreign).getBody().get("items")).asList().isEmpty();
         assertThat(call(HttpMethod.GET,"/api/academic/history/students/"+student,null,teacherToken).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
+
+    @Test void historyOpensStudentsWhoseScopeComesFromEnrollment(){
+        long enrollment=enroll();
+        long student=db.queryForObject("SELECT student_id FROM enrollments WHERE id=?",Long.class,enrollment);
+        db.update("UPDATE students SET campus_id=NULL,program_id=NULL WHERE id=?",student);
+        String principal=principalToken();
+        String detailPath="/api/academic/history/students/"+student;
+        var directory=call(HttpMethod.GET,"/api/academic/history/students?search=Withdrawal",null,principal);
+        assertThat(directory.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat((List<Map>)directory.getBody().get("items"))
+            .extracting(row->((Number)row.get("id")).longValue()).contains(student);
+
+        String guidance=login(staff("ROLE_GUIDANCE",campus));
+        for(String viewer:List.of(principal,registrarToken,guidance)){
+            var history=call(HttpMethod.GET,detailPath,null,viewer);
+            assertThat(history.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat((Map)history.getBody().get("student")).containsEntry("campus",null).containsEntry("program",null);
+            assertThat((List)history.getBody().get("terms")).hasSize(1);
+        }
+
+        String foreign=login(staff("ROLE_PRINCIPAL",otherCampus));
+        assertThat(call(HttpMethod.GET,detailPath,null,foreign).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
 }

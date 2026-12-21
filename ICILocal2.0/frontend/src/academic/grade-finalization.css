@@ -1,3 +1,366 @@
-.grade-finalization-workspace{max-width:1500px}.finalization-mock-banner{display:flex;align-items:center;gap:12px;padding:12px 16px;margin:0 0 18px;border:1px solid #dec98f;border-radius:4px;background:#fff8df;color:#634e12}.finalization-mock-banner strong{font-size:12px;letter-spacing:.08em}.finalization-mock-banner span{line-height:1.5}.finalization-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px;border-bottom:1px solid var(--border)}.finalization-panel-heading h2{margin:0 0 5px}.finalization-panel-heading p{margin:0;color:var(--muted);line-height:1.5}.finalization-scope-filters{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:14px;padding:20px 22px 8px}.finalization-scope-filters label,.finalization-deadline-form label{display:grid;gap:6px;font-size:14px;font-weight:600}.finalization-scope-filters select,.finalization-deadline-form input{width:100%;min-width:0}.finalization-scope-meta{display:flex;flex-wrap:wrap;gap:26px;padding:12px 22px 20px;margin:0}.finalization-scope-meta dt{font-size:12px;color:var(--muted);font-weight:600}.finalization-scope-meta dd{margin:5px 0 0;font-weight:600}.finalization-deadline-form{display:flex;align-items:end;gap:14px;flex-wrap:wrap;padding:20px 22px}.finalization-deadline-form label{width:min(360px,100%)}.finalization-deadline-form .button{margin-bottom:18px}.finalization-deadline-form .field-help{margin:0 0 20px}.finalization-warning{margin:0 22px 16px;padding:13px 15px;border-left:4px solid #b17a16;background:#fff7e4;line-height:1.5}.finalization-table-wrap{overflow-x:auto;padding:0 22px 18px}.finalization-table{width:100%;min-width:1050px;border-collapse:collapse}.finalization-table th,.finalization-table td{padding:12px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle}.finalization-table th{background:#f4f7f9;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}.finalization-table td small{display:block;color:var(--muted);margin-top:4px}.finalization-table progress{display:block;width:110px;height:10px;accent-color:var(--action)}.finalization-table .incomplete-submission-row{background:#fffcf4}.finalization-rule-note{margin:0;padding:0 22px 20px;color:var(--muted);line-height:1.5}.finalization-history{list-style:none;padding:0 22px;margin:0}.finalization-history li{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--border);line-height:1.45}.finalization-history li span{color:var(--muted);text-align:right}.finalization-lock-action{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 22px;margin:20px 0;background:white;border:1px solid var(--border);border-radius:4px}.finalization-lock-action p{margin:5px 0 0;color:var(--muted);line-height:1.5}
-@media(max-width:900px){.finalization-scope-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.finalization-panel-heading{align-items:flex-start}.finalization-lock-action{align-items:flex-start;flex-direction:column}}
-@media(max-width:600px){.finalization-scope-filters{grid-template-columns:1fr;padding-inline:14px}.finalization-panel-heading{align-items:stretch;flex-direction:column;padding-inline:14px}.finalization-scope-meta{display:grid;padding-inline:14px}.finalization-deadline-form{align-items:stretch;padding-inline:14px;flex-direction:column}.finalization-deadline-form label{width:100%}.finalization-deadline-form .button{align-self:flex-start;margin:0}.finalization-warning{margin-inline:14px}.finalization-table-wrap{padding-inline:14px}.finalization-rule-note{padding-inline:14px}.finalization-history{padding-inline:14px}.finalization-history li{flex-direction:column}.finalization-history li span{text-align:left}.finalization-lock-action{margin-inline:0;padding-inline:14px}.finalization-mock-banner{align-items:flex-start;flex-direction:column}}
+/* ICI2-102 Grade Finalization revamp (board 6): compact scope row, summary tiles,
+   readiness-by-subject table, and 3 numbered step cards. Uses ICI2-96 tokens. */
+
+.gf-screen {
+  display: grid;
+  gap: 16px;
+  max-width: 1320px;
+}
+
+.gf-heading {
+  margin: 0;
+}
+
+.gf-heading h1 {
+  margin: 2px 0 4px;
+  font-size: 26px;
+  line-height: 32px;
+  color: var(--ink);
+}
+
+.gf-heading p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+/* Compact scope row */
+.gf-scope-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: 0 1px 3px rgba(27, 42, 51, 0.05);
+}
+
+.gf-field {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.gf-field select,
+.gf-field input,
+.gf-field textarea {
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid #b9ceda;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.gf-field select {
+  width: auto;
+  min-width: 130px;
+  max-width: 240px;
+}
+
+.gf-field textarea {
+  width: 100%;
+  min-height: 80px;
+  resize: vertical;
+}
+
+.gf-scope-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  min-height: 36px;
+}
+
+/* Summary tiles */
+.gf-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.gf-tiles .ui-stat-value {
+  font-size: 22px;
+  line-height: 28px;
+}
+
+/* Surface card */
+.gf-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.gf-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.gf-card-head h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--ink);
+}
+
+.gf-card-head p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* Readiness by subject table */
+.gf-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.gf-table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gf-table th,
+.gf-table td {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.gf-table thead th {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  background: var(--canvas);
+}
+
+.gf-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.gf-table tbody tr.is-blocking {
+  background: #fffcf5;
+}
+
+.gf-subject-name {
+  display: block;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.gf-subject-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.gf-meter-cell {
+  min-width: 180px;
+  max-width: 260px;
+}
+
+.gf-state-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gf-inline-approve {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+/* Three numbered step cards */
+.gf-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.gf-step-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.gf-step-card.is-complete {
+  border-color: #a9d9c2;
+  background: #fafdfb;
+}
+
+.gf-step-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gf-step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--blue-100);
+  color: var(--ici-blue);
+  font-size: 13px;
+  font-weight: 700;
+  flex: none;
+}
+
+.gf-step-card.is-complete .gf-step-num {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.gf-step-header h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ink);
+}
+
+.gf-step-copy {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+.gf-step-meta {
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--ink-2);
+}
+
+.gf-step-meta strong {
+  color: var(--ink);
+}
+
+.gf-step-blocker {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  background: var(--attention-bg);
+  color: var(--attention);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.gf-step-form {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.gf-step-form input[type='datetime-local'] {
+  width: 100%;
+}
+
+.gf-step-actions {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gf-step-actions .ui-btn {
+  width: 100%;
+}
+
+/* History list */
+.gf-history {
+  list-style: none;
+  margin: 0;
+  padding: 0 18px;
+}
+
+.gf-history li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.gf-history li:last-child {
+  border-bottom: 0;
+}
+
+.gf-history-meta {
+  color: var(--ink-2);
+}
+
+.gf-empty-history {
+  margin: 0;
+  padding: 14px 18px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.gf-dialog-field {
+  margin-top: 14px;
+}
+
+@media (max-width: 1020px) {
+  .gf-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gf-steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .gf-field,
+  .gf-field select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .gf-scope-chips {
+    margin-left: 0;
+  }
+
+  .gf-tiles {
+    grid-template-columns: 1fr;
+  }
+}

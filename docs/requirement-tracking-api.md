@@ -65,3 +65,21 @@ V6 adds per-item version, notes, verified_at and an application-history index. I
 Verification: all 26 PostgreSQL 17.6 HTTP/backend tests pass (9 new requirement tests + 17 regressions), the backend package builds, and 15 archive/PGlite checks pass with V6. Coverage includes all summary states, optional documents, read-only GETs, persisted verifier/history values, no-ops, stale writes, malformed requests, campus/role checks, audit paging/immutability and simultaneous saves.
 
 The archive regression now validates frozen checksums independently of the evolving prototype directory. This allows collaborators to improve the working prototype while preserving the original snapshot.
+
+## Voucher certificate and enrollment confirmation (ICI2-114)
+
+Applicants with a voucher classification of `QVR`, `ESC` or `ALS` have an optional `VOUCHER` checklist item (statuses `pending`, `submitted`, `verified`, `missing`, `invalid`). `REGULAR` (paying) applicants and applicants with no classification are never affected. Payment verification stays with Cashiering.
+
+**Confirmation rule** (decided with the team, enforced by `POST /api/applications/{id}/confirm-enrollment` and shown as blockers on `GET .../enrollment`):
+
+| Voucher status | Can the registrar confirm enrollment? |
+|---|---|
+| `verified` | Yes |
+| `submitted` | Yes. The certificate is received and awaits verification; the confirmation screen says so |
+| `pending` (never looked at) | Yes. The screen notes that it is not yet submitted or verified and should be followed up before voucher claims are filed |
+| `missing` | **No.** 409 "Resolve the missing voucher certificate before confirming enrollment." |
+| `invalid` | **No.** 409 "Resolve the invalid voucher certificate before confirming enrollment." |
+
+Why `pending` and `submitted` do not block: voucher certificates are often issued after a student has started, so blocking would keep legitimate students from being enrolled. The registrar still sees the status in the queue (filter `voucherStatus`) and on the student record, so unverified vouchers can be followed up. If the school later wants the stricter rule (require `submitted` or `verified`, or only `verified`), change the single condition in `EnrollmentService.blockers`.
+
+The rule is enforced in the service, not in the database trigger, so a direct database write can still create a confirmed enrollment; no migration was added for it.

@@ -23,8 +23,9 @@ public class StaffAccountController {
     private final NamedParameterJdbcTemplate db;
     private final PasswordEncoder passwords;
     private final AccessPolicy accessPolicy;
+    private final LoginThrottle throttle;
     private static final List<String> ROLES=List.of("ROLE_ADMIN","ROLE_REGISTRAR","ROLE_PRINCIPAL","ROLE_ADVISER","ROLE_TEACHER","ROLE_GUIDANCE","ROLE_CASHIER_REF");
-    public StaffAccountController(NamedParameterJdbcTemplate db,PasswordEncoder passwords,AccessPolicy accessPolicy){this.db=db;this.passwords=passwords;this.accessPolicy=accessPolicy;}
+    public StaffAccountController(NamedParameterJdbcTemplate db,PasswordEncoder passwords,AccessPolicy accessPolicy,LoginThrottle throttle){this.db=db;this.passwords=passwords;this.accessPolicy=accessPolicy;this.throttle=throttle;}
     public record Create(@NotBlank @Size(max=100) @Pattern(regexp="[A-Za-z0-9._-]+") String username,
         @NotBlank @Email @Size(max=254) String email,@NotBlank @Size(max=250) String fullName,
         @NotBlank @Size(min=12,max=72) String password,String role,
@@ -56,6 +57,18 @@ public class StaffAccountController {
     private Map<String,Object> account(long id,boolean lock){
         var rows=db.queryForList("SELECT u.id,u.username,u.email,u.full_name AS \"fullName\",u.active,u.password_change_required AS \"passwordChangeRequired\",u.updated_at FROM users u WHERE u.id=:id AND "+VISIBLE+(lock?" FOR UPDATE":""),Map.of("id",id,"scope",scope()));
         if(rows.isEmpty())throw error(HttpStatus.NOT_FOUND,"Account not found.");return rows.getFirst();
+    }
+    /** Accounts currently locked after repeated failed sign-ins (ICI2-123), limited to accounts in the administrator's campus scope. */
+    @GetMapping("/locked") @Transactional(readOnly=true)
+    public List<Map<String,Object>> locked(){
+        return db.queryForList("SELECT u.id,u.username,u.full_name AS \"fullName\",l.failed_count AS \"failedCount\",l.locked_at AS \"lockedAt\",l.locked_until AS \"lockedUntil\" FROM login_lockouts l JOIN users u ON lower(u.username)=l.username_key WHERE l.locked_until>clock_timestamp() AND "+VISIBLE+" ORDER BY l.locked_until DESC",Map.of("scope",scope()));
+    }
+    /** Clears a lockout and the failure counter before it expires. Recorded in audit_logs with the administrator as actor. */
+    @PostMapping("/{id}/unlock") @Transactional
+    public Map<String,Object> unlock(@PathVariable long id){
+        lock();var row=account(id,false);
+        boolean cleared=throttle.unlock(LoginThrottle.key((String)row.get("username")),identity().userId());
+        return Map.of("id",id,"unlocked",cleared);
     }
     @GetMapping @Transactional(readOnly=true)
     public Map<String,Object> list(@RequestParam(defaultValue="") String search,@RequestParam(defaultValue="0") int page){
@@ -127,7 +140,8 @@ public class StaffAccountController {
         lock();var row=account(id,true);expected(row,input.version());
         if(id==identity().userId())throw error(HttpStatus.CONFLICT,"Use Account Security to change your own password.");
         if(input.password().getBytes(StandardCharsets.UTF_8).length>72)throw error(HttpStatus.BAD_REQUEST,"Password must be at most 72 UTF-8 bytes.");
-        actor();db.update("UPDATE users SET password_hash=:hash,password_change_required=true,password_reset_reason=:reason,token_version=token_version+1 WHERE id=:id",Map.of("id",id,"hash",passwords.encode(input.password()),"reason",input.reason().trim()));return view(account(id,false));
+        actor();db.update("UPDATE users SET password_hash=:hash,password_change_required=true,password_reset_reason=:reason,token_version=token_version+1 WHERE id=:id",Map.of("id",id,"hash",passwords.encode(input.password()),"reason",input.reason().trim()));
+        throttle.unlock(LoginThrottle.key((String)row.get("username")),identity().userId());return view(account(id,false));
     }
     @PutMapping("/{id}/password") @ResponseStatus(HttpStatus.NO_CONTENT) @Transactional
     public void password(@PathVariable long id,@Valid @RequestBody Reset input){reset(id,input);}

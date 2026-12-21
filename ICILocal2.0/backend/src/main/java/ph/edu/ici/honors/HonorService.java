@@ -30,9 +30,22 @@ public class HonorService {
     }
     private Map<String,Object> exposed(Map<String,Object> row){var result=new LinkedHashMap<>(row);result.put("rules",rules(row));return result;}
     private void version(Map<String,Object> row,int version){if(((Number)row.get("version")).intValue()!=version)throw error(HttpStatus.CONFLICT,"Policy changed. Reload before saving.");}
-    private BigDecimal average(List<BigDecimal> values,Rules rule){BigDecimal sum=BigDecimal.ZERO,weights=BigDecimal.ZERO;for(int i=0;i<values.size();i++){var weight=rule.subjects().get(i).weight();sum=sum.add(values.get(i).multiply(weight));weights=weights.add(weight);}return sum.divide(weights,rule.decimalPlaces(),RoundingMode.valueOf(rule.rounding()));}
-    private String category(BigDecimal avg,List<BigDecimal> values,Rules rules){
-        if(values.stream().anyMatch(v->v.compareTo(rules.minimumSubjectGrade())<0))return null;
+    private BigDecimal average(List<BigDecimal> values, Rules rules) {
+        BigDecimal sum = BigDecimal.ZERO;
+        BigDecimal weights = BigDecimal.ZERO;
+        for (int i = 0; i < values.size(); i++) {
+            var value = values.get(i);
+            if (value == null) continue;
+            var weight = rules.subjects().get(i).weight();
+            sum = sum.add(value.multiply(weight));
+            weights = weights.add(weight);
+        }
+        return weights.signum() == 0 ? null : sum.divide(weights, rules.decimalPlaces(), RoundingMode.valueOf(rules.rounding()));
+    }
+
+    private String category(BigDecimal avg, List<BigDecimal> values, Rules rules) {
+        if (!rules.eligibility().allowBelowMinimum()
+                && values.stream().filter(Objects::nonNull).anyMatch(v -> v.compareTo(rules.minimumSubjectGrade()) < 0)) return null;
         return rules.categories().stream().sorted(Comparator.comparing(Category::minimumAverage).reversed()).filter(c->avg.compareTo(c.minimumAverage())>=0).map(Category::name).findFirst().orElse(null);
     }
     private void validate(Rules rules){
@@ -96,6 +109,31 @@ public class HonorService {
         db.update("UPDATE honor_policies SET status='superseded',version=version+1 WHERE campus_id=:campus AND program_id=:program AND grade_level=:grade AND grading_period_id=:period AND status='approved'",p);
         db.update("UPDATE honor_policies SET status='approved',approval_reference=:reference,approved_by=current_setting('app.actor_id')::bigint,approved_at=current_timestamp,version=version+1 WHERE id=:id",p);return exposed(row(id,false,"honors.approve"));
     }
+    @Transactional(readOnly = true)
+    public Map<String, Object> referenceData() {
+        var scope = new TreeSet<>(access.campuses("honors.configure"));
+        scope.addAll(access.campuses("honors.approve"));
+        scope.addAll(access.campuses("reports.read"));
+        if (scope.isEmpty()) throw error(HttpStatus.FORBIDDEN, "Honor policy access is required.");
+
+        var params = Map.of("scope", scope);
+        return Map.of(
+                "campuses", db.queryForList("SELECT id,name FROM campuses WHERE id IN (:scope) ORDER BY name", params),
+                "academicYears", db.queryForList("SELECT id,label FROM academic_years ORDER BY label DESC", Map.of()),
+                "terms", db.queryForList("""
+                    SELECT id,name,academic_year_id AS "academicYearId" FROM academic_terms ORDER BY starts_on DESC,id
+                    """, Map.of()),
+                "gradingPeriods", db.queryForList("""
+                    SELECT id,code,term_id AS "termId" FROM grading_periods ORDER BY term_id,sequence
+                    """, Map.of()),
+                "gradeLevels", db.queryForList("""
+                    SELECT DISTINCT grade_level FROM sections
+                    WHERE campus_id IN (:scope) AND btrim(grade_level) <> '' ORDER BY grade_level
+                    """, params, String.class),
+                "programs", db.queryForList("SELECT id,code,name FROM programs ORDER BY name,id", Map.of()),
+                "subjects", db.queryForList("SELECT id,code,name FROM subjects WHERE active ORDER BY code,id", Map.of()));
+    }
+
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
     public Map<String,Object> roll(long campus,long program,String grade,long period){
         allowed(campus,"reports.read");var p=new MapSqlParameterSource("campus",campus).addValue("program",program).addValue("grade",grade).addValue("period",period);
@@ -110,17 +148,58 @@ public class HonorService {
             var gradeRows=db.queryForList("SELECT cm.enrollment_id,co.subject_id,g.value,g.mark,g.state,EXISTS(SELECT 1 FROM grade_corrections gc WHERE gc.grade_id=g.id AND gc.status IN ('pending','approved')) AS disputed FROM class_memberships cm JOIN class_offerings co ON co.id=cm.class_id LEFT JOIN grades g ON g.class_id=cm.class_id AND g.enrollment_id=cm.enrollment_id AND g.grading_period_id=:period WHERE cm.enrollment_id IN (:ids) AND co.subject_id IN (:subjects) AND cm.term_id=:term",p);
             var byStudent=new HashMap<Long,Map<Long,List<Map<String,Object>>>>();for(var g:gradeRows)byStudent.computeIfAbsent(((Number)g.get("enrollment_id")).longValue(),k->new HashMap<>()).computeIfAbsent(((Number)g.get("subject_id")).longValue(),k->new ArrayList<>()).add(g);
             for(var candidate:candidates){
-                long id=((Number)candidate.get("enrollmentId")).longValue();var marks=byStudent.getOrDefault(id,Map.of());var reasons=new LinkedHashSet<String>();var values=new ArrayList<BigDecimal>();
-                for(var subject:rules.subjects()){
-                    var records=marks.getOrDefault(subject.subjectId(),List.of());
-                    if(records.size()!=1){reasons.add(records.isEmpty()?"missing_subject":"ambiguous_subject");continue;}
-                    var g=records.getFirst();if(Boolean.TRUE.equals(g.get("disputed")))reasons.add("pending_grade_correction");if(!"finalized".equals(g.get("state")))reasons.add("unfinalized_or_missing_grade");
-                    if(g.get("mark")!=null){reasons.add("non_numeric_mark_"+g.get("mark"));continue;}if(g.get("value")==null){reasons.add("missing_grade");continue;}
-                    var value=(BigDecimal)g.get("value");values.add(value);if(value.compareTo(rules.minimumSubjectGrade())<0)reasons.add("below_subject_minimum");
+                long id = ((Number) candidate.get("enrollmentId")).longValue();
+                var marks = byStudent.getOrDefault(id, Map.of());
+                var reasons = new LinkedHashSet<String>();
+                var adjustments = new LinkedHashSet<String>();
+                var values = new ArrayList<BigDecimal>();
+                boolean averageAvailable = true;
+
+                for (var subject : rules.subjects()) {
+                    values.add(null);
+                    var records = marks.getOrDefault(subject.subjectId(), List.of());
+                    if (records.size() != 1) {
+                        reasons.add(records.isEmpty() ? "missing_subject" : "ambiguous_subject");
+                        averageAvailable = false;
+                        continue;
+                    }
+                    var gradeRow = records.getFirst();
+                    String mark = (String) gradeRow.get("mark");
+                    BigDecimal value = (BigDecimal) gradeRow.get("value");
+                    boolean finalized = "finalized".equals(gradeRow.get("state"));
+                    if (Boolean.TRUE.equals(gradeRow.get("disputed"))) reasons.add("pending_grade_correction");
+                    if (gradeRow.get("state") != null && !finalized) reasons.add("unfinalized_or_missing_grade");
+
+                    if (value == null) {
+                        var action = mark == null ? rules.eligibility().missing() : rules.eligibility().forMark(mark);
+                        if (action == MarkAction.EXCLUDE_FROM_AVERAGE && (gradeRow.get("state") == null || finalized)) {
+                            adjustments.add(mark == null ? "excluded_missing_grade" : "excluded_mark_" + mark);
+                        } else {
+                            if (!finalized && mark == null) reasons.add("unfinalized_or_missing_grade");
+                            reasons.add(mark == null ? "missing_grade" : "non_numeric_mark_" + mark);
+                            averageAvailable = false;
+                        }
+                        continue;
+                    }
+
+                    values.set(values.size() - 1, value);
+                    if (value.compareTo(rules.minimumSubjectGrade()) < 0) {
+                        if (rules.eligibility().allowBelowMinimum()) adjustments.add("included_below_subject_minimum");
+                        else reasons.add("below_subject_minimum");
+                    }
                 }
-                var item=new LinkedHashMap<>(candidate);BigDecimal avg=values.size()==rules.subjects().size()?average(values,rules):null;
-                String honor=avg!=null&&reasons.isEmpty()?category(avg,values,rules):null;if(honor==null&&reasons.isEmpty())reasons.add("below_honor_threshold");
-                item.put("average",avg);item.put("category",honor);item.put("eligible",honor!=null);item.put("reasons",reasons);item.put("rank",null);result.add(item);
+
+                var item = new LinkedHashMap<>(candidate);
+                BigDecimal avg = averageAvailable ? average(values, rules) : null;
+                String honor = avg != null && reasons.isEmpty() ? category(avg, values, rules) : null;
+                if (honor == null && reasons.isEmpty()) reasons.add(avg == null ? "no_numeric_grades" : "below_honor_threshold");
+                item.put("average", avg);
+                item.put("category", honor);
+                item.put("eligible", honor != null);
+                item.put("reasons", reasons);
+                item.put("adjustments", adjustments);
+                item.put("rank", null);
+                result.add(item);
             }
         }
         result.sort(Comparator.<Map<String,Object>,Boolean>comparing(r->Boolean.TRUE.equals(r.get("eligible"))).reversed().thenComparing(r->(BigDecimal)r.get("average"),Comparator.nullsLast(Comparator.reverseOrder())).thenComparing(r->r.get("studentNumber").toString()));

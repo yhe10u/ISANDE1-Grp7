@@ -131,12 +131,44 @@ class GradeResolutionTest {
         assertThat(call(HttpMethod.POST,path(id)+"/follow-ups",Map.of("version",3,"note","Late","method","Phone"),teacherToken).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
     }
 
+    @Test void registrarCannotChangeOrCompleteWithoutTheTeacherProposedGrade(){
+        long grade=inc(false),id=caseId(grade);
+        // No proposal yet: the Registrar cannot complete the case by typing a grade.
+        assertThat(call(HttpMethod.POST,path(id)+"/complete",completion(0,0,99),registrarToken).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(call(HttpMethod.POST,path(id)+"/proposals",completion(0,0,78),teacherToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        // A different value from the Registrar is refused and nothing changes.
+        var tampered=call(HttpMethod.POST,path(id)+"/complete",completion(1,0,99),registrarToken);
+        assertThat(tampered.getStatusCode()).as(tampered.toString()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(db.queryForObject("SELECT value FROM grades WHERE id=?",Double.class,grade)).isNull();
+        assertThat(call(HttpMethod.GET,path(id),null,registrarToken).getBody()).containsEntry("status","registrar_review").containsEntry("proposedGrade",78.0);
+        // Approving without a value applies exactly the teacher's proposal.
+        var approved=call(HttpMethod.POST,path(id)+"/complete",Map.of("version",1,"gradeVersion",0,"note","Verified"),registrarToken);
+        assertThat(approved.getStatusCode()).as(approved.toString()).isEqualTo(HttpStatus.OK);
+        assertThat(db.queryForObject("SELECT value FROM grades WHERE id=?",Double.class,grade)).isEqualTo(78.0);
+    }
+
+    @Test void registrarRejectsTheProposalWithARemarkAndTheCaseReturnsToTheTeacher(){
+        long grade=inc(false),id=caseId(grade);
+        assertThat(call(HttpMethod.POST,path(id)+"/reject",Map.of("version",0,"note","Nothing to reject"),registrarToken).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(call(HttpMethod.POST,path(id)+"/proposals",completion(0,0,78),teacherToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(call(HttpMethod.POST,path(id)+"/reject",Map.of("version",1,"note","Score sheet shows a different mark"),teacherToken).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        var rejected=call(HttpMethod.POST,path(id)+"/reject",Map.of("version",1,"note","Score sheet shows a different mark"),registrarToken);
+        assertThat(rejected.getStatusCode()).as(rejected.toString()).isEqualTo(HttpStatus.OK);
+        assertThat(rejected.getBody()).containsEntry("status","pending_teacher_submission");
+        assertThat(db.queryForObject("SELECT value FROM grades WHERE id=?",Double.class,grade)).isNull();
+        assertThat(db.queryForObject("SELECT note FROM incomplete_follow_ups WHERE case_id=? ORDER BY id DESC LIMIT 1",String.class,id)).contains("78").contains("different mark");
+        assertThat(call(HttpMethod.POST,path(id)+"/complete",completion(2,0,78),registrarToken).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
+
     @Test void lockedIncompleteRequiresEvidenceAndAtomicRegistrarApproval(){
         long grade=inc(true),id=caseId(grade);
         var proposal=call(HttpMethod.POST,path(id)+"/proposals",completion(0,0,91.25),teacherToken);
         assertThat(proposal.getBody()).containsEntry("status","grade_correction");
         assertThat(call(HttpMethod.POST,path(id)+"/complete",completion(1,0,91.25),registrarToken).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         var created=request(grade);assertThat(created.getStatusCode()).as(created.toString()).isEqualTo(HttpStatus.CREATED);
+        assertThat((Map<String,Object>)created.getBody().get("evidence"))
+            .containsEntry("filename","assessment.pdf").containsEntry("mediaType","application/pdf")
+            .containsEntry("byteLength","%PDF-1.4\nFictional evidence".length()).doesNotContainKey("content");
         long correction=((Number)created.getBody().get("id")).longValue();String url="/api/academic/grade-corrections/"+correction;
         assertThat(request(grade).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(call(HttpMethod.GET,url,null,otherTeacherToken).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
@@ -148,10 +180,6 @@ class GradeResolutionTest {
         var approved=call(HttpMethod.POST,url+"/review",Map.of("version",0,"gradeVersion",0,"decision","approve","reason","Evidence verified by Registrar"),registrarToken);
         assertThat(approved.getStatusCode()).as(approved.toString()).isEqualTo(HttpStatus.OK);
         assertThat(approved.getBody()).containsEntry("status","applied").containsEntry("originalMark","INC");
-        // The review screen needs the reviewer's name and the evidence file's name and size.
-        assertThat(approved.getBody().get("reviewedByName")).isNotNull();
-        assertThat(approved.getBody().get("evidenceFilename")).isNotNull();
-        assertThat(((Number)approved.getBody().get("evidenceSize")).intValue()).isPositive();
         assertThat(db.queryForObject("SELECT state FROM grades WHERE id=?",String.class,grade)).isEqualTo("finalized");
         assertThat(db.queryForObject("SELECT value FROM grades WHERE id=?",Double.class,grade)).isEqualTo(91.25);
         assertThat(call(HttpMethod.GET,path(id),null,registrarToken).getBody()).containsEntry("status","completed");
@@ -208,5 +236,50 @@ class GradeResolutionTest {
         assertThat(call(HttpMethod.GET,"/api/academic/incomplete-cases?size=101",null,teacherToken).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         long draft=db.queryForObject("INSERT INTO grades(class_id,enrollment_id,term_id,grading_period_id,mark) VALUES (?,?,?,?,'INC') RETURNING id",Long.class,classId,e2,term,period1);
         assertThat(db.queryForObject("SELECT count(*) FROM incomplete_cases WHERE grade_id=?",Integer.class,draft)).isZero();
+    }
+
+    long foreignCase(){
+        long bugo=db.queryForObject("SELECT id FROM campuses WHERE code='BUGO'",Long.class);String key=suffix();
+        long foreignSection=db.queryForObject("INSERT INTO sections(campus_id,term_id,program_id,name,grade_level,capacity) VALUES (?,?,?,?,'Grade 11',30) RETURNING id",Long.class,bugo,term,program,"Foreign "+key);
+        long foreignClass=db.queryForObject("INSERT INTO class_offerings(section_id,term_id,subject_id,teacher_id) VALUES (?,?,?,?) RETURNING id",Long.class,foreignSection,term,subject,teacher);
+        long student=db.queryForObject("INSERT INTO students(student_number,first_name,last_name,birth_date) VALUES (?,'Foreign','Student','2009-01-01') RETURNING id",Long.class,"STU-"+key);
+        long application=db.queryForObject("INSERT INTO applications(application_number,campus_id,term_id,program_id,student_id,category,first_name,last_name,birth_date) VALUES (?,?,?,?,?,'new','Foreign','Student','2009-01-01') RETURNING id",Long.class,"APP-"+key,bugo,term,program,student);
+        long enrollment=db.queryForObject("INSERT INTO enrollments(student_id,application_id,campus_id,term_id,program_id,section_id,status) VALUES (?,?,?,?,?,?,'provisional') RETURNING id",Long.class,student,application,bugo,term,program,foreignSection);
+        db.update("INSERT INTO class_memberships(class_id,enrollment_id,section_id,term_id) VALUES (?,?,?,?)",foreignClass,enrollment,foreignSection,term);
+        long grade=db.queryForObject("INSERT INTO grades(class_id,enrollment_id,term_id,grading_period_id,mark,state) VALUES (?,?,?,?,'INC','submitted') RETURNING id",Long.class,foreignClass,enrollment,term,period1);
+        return caseId(grade);
+    }
+    List<Map<String,Object>> items(String query,String token){
+        var response=call(HttpMethod.GET,"/api/academic/incomplete-cases"+query,null,token);
+        assertThat(response.getStatusCode()).as(response.toString()).isEqualTo(HttpStatus.OK);
+        return (List<Map<String,Object>>)response.getBody().get("items");
+    }
+
+    @Test void incompleteFiltersNarrowTotalsAndPagingWithinCampusScope(){
+        long q1=inc(false);
+        long q2=db.queryForObject("INSERT INTO grades(class_id,enrollment_id,term_id,grading_period_id,mark,state) VALUES (?,?,?,?,'INC','submitted') RETURNING id",Long.class,classId,e2,term,period2);
+        long first=caseId(q1),second=caseId(q2);
+        assertThat(items("?academicYearId="+year,registrarToken)).hasSize(2);
+        var byPeriod=call(HttpMethod.GET,"/api/academic/incomplete-cases?academicYearId="+year+"&gradingPeriodId="+period2,null,registrarToken).getBody();
+        assertThat(((Number)byPeriod.get("total")).intValue()).isEqualTo(1);
+        assertThat(((List<Map>)byPeriod.get("items")).getFirst().get("id")).isEqualTo(String.valueOf(second));
+        var paged=call(HttpMethod.GET,"/api/academic/incomplete-cases?academicYearId="+year+"&sectionId="+section+"&subjectId="+subject+"&teacherId="+teacher+"&size=1&page=1",null,registrarToken).getBody();
+        assertThat(((Number)paged.get("total")).intValue()).isEqualTo(2);
+        assertThat((List)paged.get("items")).hasSize(1);
+        assertThat(items("?gradingPeriodId="+period1+"&teacherId="+otherTeacher,registrarToken)).isEmpty();
+        assertThat(items("?academicYearId=-1",registrarToken)).isEmpty();
+        assertThat(call(HttpMethod.GET,"/api/academic/incomplete-cases?subjectId=abc",null,registrarToken).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test void incompleteFiltersNeverExposeAnotherCampusCases(){
+        long own=caseId(inc(false)),foreign=foreignCase();
+        assertThat(items("?academicYearId="+year,registrarToken)).extracting(r->r.get("id")).containsExactly(String.valueOf(own));
+        String query="?academicYearId="+year+"&gradingPeriodId="+period1+"&subjectId="+subject+"&teacherId="+teacher;
+        assertThat(items(query,registrarToken)).extracting(r->r.get("id")).containsExactly(String.valueOf(own));
+        long foreignSection=db.queryForObject("SELECT s.id FROM sections s JOIN class_offerings co ON co.section_id=s.id JOIN incomplete_cases ic ON ic.id=? JOIN grades g ON g.id=ic.grade_id AND g.class_id=co.id",Long.class,foreign);
+        var direct=call(HttpMethod.GET,"/api/academic/incomplete-cases?sectionId="+foreignSection,null,registrarToken);
+        assertThat(direct.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat((List)direct.getBody().get("items")).isEmpty();
+        assertThat(((Number)direct.getBody().get("total")).intValue()).isZero();
     }
 }

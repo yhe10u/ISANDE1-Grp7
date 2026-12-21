@@ -38,3 +38,34 @@ Sources: [Spring Security stateless sessions](https://docs.spring.io/spring-secu
 ## Staff provisioning and role-safe sign-in: 2026-11-09
 
 Bootstrap creates only an administrator. Other personnel must be provisioned through the integrated User Accounts screen with their actual role and campus grants. Historical preview accounts are not seeded on another machine. Post-login return URLs are now checked against the signed-in profile before navigation, including permitted applicant-detail links. See [staff login fix](staff-login-fix.md) for the API, tests, role destinations and remaining account-management work.
+
+## Sign-in brute-force protection (ICI2-123)
+
+`POST /api/auth/login` is the only open staff endpoint, so it is throttled in two independent ways. Both count **failed** attempts only; a correct password never uses up allowance.
+
+| Guard | Default | Where it lives |
+|---|---|---|
+| Per username: lock after repeated failures | 5 failures inside 15 minutes lock the name for 15 minutes | Database table `login_lockouts` (V31), so it survives restarts |
+| Per client IP: cap failures across all usernames | 30 failures per 15 minutes | In memory, per server instance |
+
+**Behaviour**
+- The failure that reaches the limit still gets the normal generic `401 Invalid username or password.` The next attempt, even with the correct password, gets `429 Too Many Requests` with a `Retry-After` header (seconds) and the message "Too many failed sign-in attempts. Try again in about N minutes, or ask an administrator to unlock your account."
+- The lock is checked before the password, so a blocked caller learns nothing about the credentials.
+- Counters are kept per normalized username (trimmed, lower case) **including names that do not exist**, so a lock reveals nothing about which accounts exist.
+- A successful sign-in clears the username counter. A lock expires by itself; the failure window also restarts after 15 quiet minutes.
+- `audit_logs` records `LOCK` (when a name becomes locked, with the failure count, lock minutes and client IP, no actor) and `UNLOCK` (administrator as actor). Individual failed attempts are not audited, to keep the log readable.
+
+**Administrator tools** (permission `users.manage`, limited to accounts in the administrator's campus scope)
+- `GET /api/admin/accounts/locked`: accounts currently locked (username, full name, failure count, locked at, locked until).
+- `POST /api/admin/accounts/{id}/unlock`: clears the lock and counter early. Returns `{id, unlocked}`.
+- `POST /api/admin/accounts/{id}/reset-password` also clears any lock, so a staff member who forgot their password is not left locked out after the reset.
+- There is no screen for this yet; the endpoints are ready for the User Accounts page.
+
+**Configuration** (environment variables, defaults in `application.yml`)
+`LOGIN_MAX_FAILURES=5`, `LOGIN_FAILURE_WINDOW_MINUTES=15`, `LOGIN_LOCK_MINUTES=15`, `LOGIN_IP_MAX_FAILURES=30`, `LOGIN_IP_WINDOW_MINUTES=15`, `LOGIN_TRUST_FORWARDED_FOR=false`.
+
+**Production behind a reverse proxy.** The service listens on `127.0.0.1`, so behind Nginx every request comes from the proxy's address. With `LOGIN_TRUST_FORWARDED_FOR=false` all staff would share one per-IP bucket, and 30 failed sign-ins from anyone would block sign-in for everyone for 15 minutes. Set `LOGIN_TRUST_FORWARDED_FOR=true` and have Nginx **overwrite** the header (`proxy_set_header X-Forwarded-For $remote_addr;`, never `$proxy_add_x_forwarded_for`), exactly as described for the public form in `docs/public-apply-security.md`. Do not expose port 8081 directly.
+
+**Known trade-offs**
+- An attacker who knows a username can keep that account locked by repeating failures. The lock is short (15 minutes) and an administrator can clear it; the alternative is no protection against password guessing.
+- The per-IP counter is in memory and per instance; a restart clears it. The per-username lock is in the database and does not reset.

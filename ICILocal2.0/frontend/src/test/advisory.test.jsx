@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { AuthProvider } from '../auth/AuthContext.jsx';
@@ -34,6 +34,12 @@ function token() {
   return `header.${payload}.signature`;
 }
 
+beforeEach(async () => {
+  const {loadAdvisoryCatalog,loadAdvisoryRoster}=await import('../academic/advisoryRoster.js');
+  loadAdvisoryCatalog.mockReset().mockResolvedValue(catalog);
+  loadAdvisoryRoster.mockReset().mockResolvedValue(roster);
+});
+
 afterEach(() => {
   cleanup();
   setAccessToken(null);
@@ -57,6 +63,8 @@ describe('Advisory Class dashboard', () => {
     render(<AdvisoryClass />);
     expect(await screen.findByText('Ana Garcia')).toBeInTheDocument();
     expect(screen.getByText('Miguel Santos')).toBeInTheDocument();
+    expect(screen.queryByText('0917')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'View contact for Ana Garcia' }));
     expect(screen.getByText('0917')).toBeInTheDocument();
     expect(screen.getByText('Complete')).toBeInTheDocument();
     expect(screen.getByText('Incomplete')).toBeInTheDocument();
@@ -107,6 +115,44 @@ describe('Advisory Class dashboard', () => {
     loadAdvisoryRoster.mockResolvedValueOnce({ ...roster, sections: [] });
     render(<AdvisoryClass />);
     expect(await screen.findByRole('heading', { name: 'No advisory section assigned' })).toBeInTheDocument();
+  });
+
+  it('derives credential counts and filters only the returned assigned students', async () => {
+    render(<AdvisoryClass />); await screen.findByText('Ana Garcia');
+    expect(screen.getByRole('tab', { name: 'All students 2' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Credentials complete 1' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Needs credentials 1' }));
+    expect(screen.queryByText('Ana Garcia')).not.toBeInTheDocument(); expect(screen.getByText('Miguel Santos')).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search students' }), { target: { value: 'Ana' } });
+    expect(screen.getByRole('heading', { name: 'No matching students' })).toBeInTheDocument();
+  });
+
+  it('supports keyboard credential filters and restores all rows', async () => {
+    render(<AdvisoryClass />); await screen.findByText('Ana Garcia');
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'All students 2' }), { key: 'ArrowRight' });
+    expect(screen.getByRole('tab', { name: 'Credentials complete 1' })).toHaveFocus();
+    expect(screen.queryByText('Miguel Santos')).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Credentials complete 1' }), { key: 'Home' });
+    expect(screen.getByText('Miguel Santos')).toBeInTheDocument();
+  });
+
+  it('discloses only returned contact details and closes them on section change', async () => {
+    const {loadAdvisoryRoster}=await import('../academic/advisoryRoster.js');
+    loadAdvisoryRoster.mockResolvedValue({ ...roster, sections: [...roster.sections, { ...roster.sections[0], id:6, name:'STEM 11-B', students:[{ ...roster.sections[0].students[1], contactNumber:null }] }] });
+    render(<AdvisoryClass />); await screen.findByText('Ana Garcia');
+    fireEvent.click(screen.getByRole('button', { name: 'View contact for Ana Garcia' })); expect(screen.getByText('0917')).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Section' }), { target: { value:'6' } });
+    expect(screen.queryByText('0917')).not.toBeInTheDocument(); expect(screen.queryByText('Ana Garcia')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'View contact for Miguel Santos' })); expect(screen.getByText('Not recorded')).toBeInTheDocument();
+    expect(loadAdvisoryRoster).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries a roster failure without reloading the whole application', async () => {
+    const {loadAdvisoryRoster}=await import('../academic/advisoryRoster.js');
+    loadAdvisoryRoster.mockRejectedValueOnce(new Error('Temporary roster failure'));
+    render(<AdvisoryClass />); expect(await screen.findByRole('alert')).toHaveTextContent('Temporary roster failure');
+    fireEvent.click(screen.getByRole('button', { name:'Reload records' })); expect(await screen.findByText('Ana Garcia')).toBeInTheDocument();
+    expect(loadAdvisoryRoster).toHaveBeenCalledTimes(2);
   });
 
   it('requests the roster for the selected academic year and term', async () => {
