@@ -1,0 +1,11 @@
+{
+  "ICILocal2.0/frontend/src/api/client.js": "85b48c3e4283ec057cd8844437ef05caca027257522f567a9e7491fef597b02e",
+  "ICILocal2.0/frontend/src/api.js": "442fcb8f7c00437c18ae75a5b68485d8cbe000160d775bccfe9a5e652e6060ec",
+  "ICILocal2.0/frontend/src/readSnapshots.js": "2daec0c7dbc714b0c397209f63fff821320a17ff9633c4271216c21d4f474478",
+  "ICILocal2.0/frontend/src/EnrollmentWorkspace.jsx": "806c393713494a0babbc1365ec26be7f92fd82613bbee031c2c0264aaad87e2c",
+  "ICILocal2.0/frontend/src/enrollment/EnrollmentScreens.jsx": "f29d8bcf8b7efc0fb9630f2a68cdf21bfa1accb3a875298d27cd7d1e883b4b38",
+  "ICILocal2.0/frontend/src/test/api-session.test.jsx": "df0b1bbd980b036ea2711a63050e8c409e0122c23d674be03a41ec8af5487870",
+  "ICILocal2.0/frontend/src/test/read-snapshots.test.jsx": "cd818e801f56156dd67dd1da29541ef6d78f705bcea70c6072a1d9247c7d4894",
+  "ICILocal2.0/frontend/src/test/resource-snapshot.test.jsx": "afd0a0d4470fc480d9da79f45a9289c67c99ef36ca769d1169bec5d2cf261b89",
+  "ICILocal2.0/frontend/src/test/api-catalog-cache.test.jsx": "efe86783cd95339fe12a7e67c5150fb4105b47816c52d499ce2a997c53201a38"
+}

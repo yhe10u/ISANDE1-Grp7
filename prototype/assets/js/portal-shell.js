@@ -6,7 +6,7 @@ const currentFolder = pathParts[pathParts.length - 2] || '';
 const routeTo = (folder, file) => currentFolder === folder ? file : `../${folder}/${file}`;
 const roleConfig = {
   student: { label: 'Prospective Student', office: 'Student Portal', initials: 'PS', items: [[routeTo('enrollment', 'submission.html'), 'Enrollment Submission', 'submission.html']] },
-  // The registrar reaches twelve screens — too many to scan as one list, so they
+  // The registrar reaches twelve screens: too many to scan as one list, so they
   // are grouped in the order the work actually happens: an application arrives,
   // is validated, becomes an enrolment, then feeds academic records and reports.
   registrar: {
@@ -52,8 +52,8 @@ function readNavState() {
   try { return JSON.parse(localStorage.getItem(NAV_STATE_KEY)) || {}; } catch (error) { return {}; }
 }
 
-// A group opens when it holds the current page — you should never land on a
-// screen you cannot see in the sidebar — otherwise it remembers how the user
+// A group opens when it holds the current page: you should never land on a
+// screen you cannot see in the sidebar: otherwise it remembers how the user
 // last left it.
 const navState = readNavState();
 const navItems = config.groups
@@ -69,10 +69,16 @@ const navItems = config.groups
   : config.items.map(navLink).join('');
 const alertIcon = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const menuIcon = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const portalIcon = document.createElement('link');
+portalIcon.rel = 'icon';
+portalIcon.type = 'image/png';
+portalIcon.href = '../assets/branding/ici-local-icon.png';
+document.head.append(portalIcon);
+
 const main = document.querySelector('.main-content');
 const shell = document.createElement('div');
 shell.className = 'app-shell';
-shell.innerHTML = `<aside class="sidebar" aria-label="${config.label} navigation"><a class="brand" href="../index.html"><span class="brand-mark">ICI</span><span class="brand-copy"><strong>ICI Local</strong><small>Student Information System</small></span></a><nav class="sidebar-nav"><p class="nav-label">${config.label}</p>${navItems}</nav></aside><div class="main-frame"><header class="topbar"><button class="icon-button menu-toggle" aria-label="Toggle navigation" aria-expanded="true">${menuIcon}</button><div class="institution"><span>ILIGAN COMPUTER INSTITUTE</span><small>${config.office}</small></div><div class="topbar-actions"><button class="icon-button notification" aria-label="Alerts">${alertIcon}<span>3</span></button><button class="profile-button" aria-label="Current role"><span class="avatar">${config.initials}</span><span class="profile-name">${config.label}</span></button></div></header></div>`;
+shell.innerHTML = `<aside class="sidebar" aria-label="${config.label} navigation"><a class="brand" href="../index.html" aria-label="ICI Local 2.0 home"><img class="brand-logo" src="../assets/branding/ici-local-2-logo.png" alt=""></a><nav class="sidebar-nav"><p class="nav-label">${config.label}</p>${navItems}</nav></aside><div class="main-frame"><header class="topbar"><button class="icon-button menu-toggle" aria-label="Toggle navigation" aria-expanded="true">${menuIcon}</button><div class="institution"><span>ILIGAN COMPUTER INSTITUTE</span><small>${config.office}</small></div><div class="topbar-actions"><button class="icon-button notification" aria-label="Alerts">${alertIcon}<span>3</span></button><button class="profile-button" aria-label="Current role"><span class="avatar">${config.initials}</span><span class="profile-name">${config.label}</span></button></div></header></div>`;
 shell.querySelector('.main-frame').append(main);
 document.body.append(shell);
 
@@ -84,6 +90,6 @@ shell.querySelectorAll('.nav-group-toggle').forEach(toggle => {
     toggle.parentElement.querySelector('.nav-group-items').hidden = open;
     const state = readNavState();
     state[toggle.dataset.group] = !open;
-    try { localStorage.setItem(NAV_STATE_KEY, JSON.stringify(state)); } catch (error) { /* storage unavailable — the nav still works */ }
+    try { localStorage.setItem(NAV_STATE_KEY, JSON.stringify(state)); } catch (error) { /* storage unavailable: the nav still works */ }
   });
 });

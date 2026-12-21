@@ -148,6 +148,10 @@ class GradeResolutionTest {
         var approved=call(HttpMethod.POST,url+"/review",Map.of("version",0,"gradeVersion",0,"decision","approve","reason","Evidence verified by Registrar"),registrarToken);
         assertThat(approved.getStatusCode()).as(approved.toString()).isEqualTo(HttpStatus.OK);
         assertThat(approved.getBody()).containsEntry("status","applied").containsEntry("originalMark","INC");
+        // The review screen needs the reviewer's name and the evidence file's name and size.
+        assertThat(approved.getBody().get("reviewedByName")).isNotNull();
+        assertThat(approved.getBody().get("evidenceFilename")).isNotNull();
+        assertThat(((Number)approved.getBody().get("evidenceSize")).intValue()).isPositive();
         assertThat(db.queryForObject("SELECT state FROM grades WHERE id=?",String.class,grade)).isEqualTo("finalized");
         assertThat(db.queryForObject("SELECT value FROM grades WHERE id=?",Double.class,grade)).isEqualTo(91.25);
         assertThat(call(HttpMethod.GET,path(id),null,registrarToken).getBody()).containsEntry("status","completed");

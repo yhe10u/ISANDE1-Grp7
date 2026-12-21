@@ -129,8 +129,10 @@ public class OfficialDocumentService {
         for(long id:selection.enrollmentIds().stream().sorted().toList()){
             var e=enrollment(id);
             if(num(e,"student_id")!=selection.studentId()||num(e,"campus_id")!=num(policy,"campus_id")||num(e,"program_id")!=num(policy,"program_id"))throw absent();
-            var term=new LinkedHashMap<String,Object>(db.queryForMap("SELECT t.id,t.name,t.starts_on,t.ends_on,y.label AS academic_year,p.code AS program,p.name AS program_name,c.name AS campus FROM academic_terms t JOIN academic_years y ON y.id=t.academic_year_id CROSS JOIN programs p CROSS JOIN campuses c WHERE t.id=? AND p.id=? AND c.id=?",e.get("term_id"),e.get("program_id"),e.get("campus_id")));
+            var term=new LinkedHashMap<String,Object>(db.queryForMap("SELECT t.id,t.name,t.starts_on,t.ends_on,y.label AS academic_year,p.code AS program,p.name AS program_name,c.name AS campus,c.code AS campus_code FROM academic_terms t JOIN academic_years y ON y.id=t.academic_year_id CROSS JOIN programs p CROSS JOIN campuses c WHERE t.id=? AND p.id=? AND c.id=?",e.get("term_id"),e.get("program_id"),e.get("campus_id")));
             term.put("enrollmentId",id);term.put("enrollmentStatus",e.get("status"));
+            if(e.get("section_id")!=null)term.put("grade_level",
+                    db.queryForObject("SELECT grade_level FROM sections WHERE id=?",String.class,e.get("section_id")));
             if("provisional".equals(e.get("status")))reasons.add("ENROLLMENT_NOT_CONFIRMED: Enrollment "+id+" is provisional.");
             var credentials=db.queryForList("SELECT rt.code,rt.name,coalesce(ar.status,'missing') AS status FROM requirement_types rt LEFT JOIN application_requirements ar ON ar.requirement_code=rt.code AND ar.application_id=? WHERE rt.mandatory ORDER BY rt.code",e.get("application_id"));
             if(credentials.isEmpty()||credentials.stream().anyMatch(r->!"submitted".equals(r.get("status"))))reasons.add("MISSING_CREDENTIALS: All mandatory credentials must be verified for enrollment "+id+".");
@@ -141,7 +143,7 @@ public class OfficialDocumentService {
             long expected=classes*periods;
             if(expected>1000||totalRows+expected>2000)throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,"Selected academic records exceed 2,000 grade cells or 1,000 cells in one term. Generate smaller term selections.");
             var grades=db.queryForList("""
-                SELECT sub.code,sub.name,sub.units,gp.code AS period,gp.sequence,g.value,g.mark,g.state,g.version AS grade_version
+                SELECT co.id AS class_id,sub.code,sub.name,sub.units,gp.code AS period,gp.sequence,g.value,g.mark,g.state,g.version AS grade_version
                 FROM class_memberships cm JOIN class_offerings co ON co.id=cm.class_id JOIN subjects sub ON sub.id=co.subject_id
                 JOIN grading_periods gp ON gp.term_id=cm.term_id
                 LEFT JOIN grades g ON g.class_id=cm.class_id AND g.enrollment_id=cm.enrollment_id AND g.grading_period_id=gp.id
@@ -160,6 +162,7 @@ public class OfficialDocumentService {
             }
             terms.add(term);
         }
+        terms.sort(Comparator.comparing(term -> term.get("starts_on").toString()));
         if(db.queryForObject("SELECT EXISTS(SELECT 1 FROM withdrawals w JOIN enrollments e ON e.id=w.enrollment_id WHERE e.student_id=? AND w.status<>'completed')",Boolean.class,selection.studentId()))reasons.add("WITHDRAWAL_CLEARANCE: Every student withdrawal must be completed before release.");
         var result=new LinkedHashMap<String,Object>();result.put("student",studentRows.getFirst());result.put("policy",policy);result.put("terms",terms);result.put("eligible",reasons.isEmpty());result.put("reasons",reasons);result.put("scope","Only the explicitly selected enrollment terms are included; no unapproved final rating is computed.");return result;
     }
@@ -170,7 +173,7 @@ public class OfficialDocumentService {
         // EXCLUSIVE/NOWAIT also conflicts with existing SELECT FOR UPDATE (ROW SHARE) writers.
         // A busy writer yields 409 immediately; no locks are held during any network calls.
         // PostgreSQL explicit table locks: https://www.postgresql.org/docs/current/explicit-locking.html
-        db.execute("LOCK TABLE academic_terms,academic_years,application_requirements,applications,campuses,class_memberships,class_offerings,enrollments,grade_corrections,grades,grading_periods,incomplete_cases,official_document_policies,programs,requirement_types,student_special_orders,students,subjects,withdrawals IN EXCLUSIVE MODE NOWAIT");
+        db.execute("LOCK TABLE academic_terms,academic_years,application_requirements,applications,campuses,class_memberships,class_offerings,enrollments,grade_corrections,grades,grading_periods,incomplete_cases,official_document_policies,programs,requirement_types,sections,student_special_orders,students,subjects,withdrawals IN EXCLUSIVE MODE NOWAIT");
         var existing=db.queryForList("SELECT id,student_id,policy_id,policy_version,snapshot::text FROM official_document_generations WHERE request_key=?",input.requestKey());
         if(!existing.isEmpty()){
             var row=existing.getFirst();
@@ -198,24 +201,75 @@ public class OfficialDocumentService {
     private String stringify(Object object){try{return json.writeValueAsString(object);}catch(JsonProcessingException e){throw new IllegalStateException("Document snapshot could not be serialized",e);}}
     private Map<String,Object> parse(String text){try{return json.readValue(text,Map.class);}catch(JsonProcessingException e){throw new IllegalStateException("Stored document snapshot is invalid",e);}}
     private String sha(byte[] data){try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));}catch(java.security.NoSuchAlgorithmException e){throw new IllegalStateException(e);}}
-    @SuppressWarnings("unchecked") private byte[] render(Map<String,Object> snapshot,UUID id,boolean draft){
-        var policy=(Map<String,Object>)snapshot.get("policy");var student=(Map<String,Object>)snapshot.get("student");var lines=new ArrayList<String>();
-        String title=(draft?"DRAFT - NOT FOR OFFICIAL RELEASE - ":"")+policy.get("document_type")+" - Academic Record";
-        lines.add(policy.get("institution_name").toString());lines.add(policy.get("institution_address").toString());
-        lines.add("Template: "+policy.get("template_reference")+" | revision "+policy.get("version"));
-        lines.add(draft?"Registrar template/policy review required before official release.":"Record ID: "+id+" | Registrar approval: "+policy.get("approval_reference"));
-        lines.add("Student: "+student.get("last_name")+", "+student.get("first_name")+" "+Objects.toString(student.get("middle_name"),"")+" "+Objects.toString(student.get("suffix"),""));
-        lines.add("Student number: "+student.get("student_number")+" | LRN: "+Objects.toString(student.get("lrn"),"Not recorded"));
-        lines.add("Birth date: "+student.get("birth_date")+" | Sex: "+Objects.toString(student.get("sex"),"Not recorded"));
-        if(draft)for(String reason:(List<String>)snapshot.get("reasons"))lines.add("BLOCKER: "+reason);
-        for(var term:(List<Map<String,Object>>)snapshot.get("terms")){
-            lines.add("");lines.add(term.get("academic_year")+" / "+term.get("name")+" / "+term.get("program")+" / "+term.get("campus"));
-            lines.add("Enrollment: "+term.get("enrollmentId")+" | standing: "+term.get("enrollmentStatus"));
-            var so=(Map<String,Object>)term.get("specialOrder");lines.add(so.isEmpty()?"Special Order: not required or not recorded":"Special Order: "+so.get("number")+" | "+so.get("issued_on")+" | "+so.get("issuing_authority"));
-            lines.add("SUBJECT | UNITS | GRADING PERIOD | RECORDED MARK | STATE");
-            for(var grade:(List<Map<String,Object>>)term.get("grades"))lines.add(grade.get("code")+" - "+grade.get("name")+" | "+grade.get("units")+" | "+grade.get("period")+" | "+Objects.toString(grade.get("value"),Objects.toString(grade.get("mark"),"MISSING"))+" | "+Objects.toString(grade.get("state"),"MISSING"));
+    @SuppressWarnings("unchecked")
+    private byte[] render(Map<String,Object> snapshot, UUID id, boolean draft) {
+        var policy = (Map<String,Object>) snapshot.get("policy");
+        var student = (Map<String,Object>) snapshot.get("student");
+        var terms = (List<Map<String,Object>>) snapshot.get("terms");
+        boolean form137 = "FORM137".equals(policy.get("document_type"));
+        String campusCode = terms.getFirst().get("campus_code").toString();
+        var introduction = new ArrayList<>(List.of(policy.get("institution_name").toString(),
+                policy.get("institution_address").toString(),
+                "Template: " + policy.get("template_reference") + " | revision " + policy.get("version"),
+                draft ? "Registrar template/policy review required before official release."
+                        : "Record ID: " + id + " | Registrar approval: " + policy.get("approval_reference")));
+        if (draft) for (String reason : (List<String>) snapshot.get("reasons")) introduction.add("BLOCKER: " + reason);
+        var tables = new ArrayList<OfficialDocumentPdf.Table>();
+        tables.add(new OfficialDocumentPdf.Table("Student identification", List.of(), List.of("Field", "Recorded value"),
+                List.of(.25f, .75f), List.of(
+                List.of("Student", (student.get("last_name") + ", " + student.get("first_name") + " "
+                        + Objects.toString(student.get("middle_name"), "") + " " + Objects.toString(student.get("suffix"), "")).trim()),
+                List.of("Student number", Objects.toString(student.get("student_number"), "Not recorded")),
+                List.of("LRN", Objects.toString(student.get("lrn"), "Not recorded")),
+                List.of("Birth date", Objects.toString(student.get("birth_date"), "Not recorded")),
+                List.of("Sex", Objects.toString(student.get("sex"), "Not recorded")))));
+        for (var term : terms) {
+            String heading = Objects.toString(term.get("grade_level"), "Grade level not recorded") + " | "
+                    + term.get("academic_year") + " / " + term.get("name");
+            var so = (Map<String,Object>) term.get("specialOrder");
+            var notes = List.of(term.get("program") + " | " + term.get("campus") + " | Enrollment "
+                            + term.get("enrollmentId") + " (" + term.get("enrollmentStatus") + ")",
+                    so.isEmpty() ? "Special Order: not required or not recorded"
+                            : "Special Order: " + so.get("number") + " | " + so.get("issued_on") + " | " + so.get("issuing_authority"));
+            var grades = (List<Map<String,Object>>) term.get("grades");
+            var periods = new TreeMap<Integer,String>();
+            for (var grade : grades) periods.put(((Number) grade.get("sequence")).intValue(), grade.get("period").toString());
+            if (form137 && !periods.isEmpty() && periods.size() <= 4) {
+                var columns = new ArrayList<>(List.of("Learning area / subject", "Units"));
+                columns.addAll(periods.values());
+                var widths = new ArrayList<>(List.of(.48f, .08f));
+                for (int ignored : periods.keySet()) widths.add(.44f / periods.size());
+                var subjects = new LinkedHashMap<Object,List<Map<String,Object>>>();
+                for (var grade : grades) subjects.computeIfAbsent(grade.get("class_id"), key -> new ArrayList<>()).add(grade);
+                var rows = new ArrayList<List<String>>();
+                for (var subject : subjects.values()) {
+                    var first = subject.getFirst();
+                    var row = new ArrayList<>(List.of(first.get("code") + " - " + first.get("name"), first.get("units").toString()));
+                    var marks = new HashMap<Integer,String>();
+                    for (var grade : subject) {
+                        String mark = recordedMark(grade);
+                        if (grade.get("state") != null && !"finalized".equals(grade.get("state"))) mark += " (" + grade.get("state") + ")";
+                        marks.put(((Number) grade.get("sequence")).intValue(), mark);
+                    }
+                    for (int period : periods.keySet()) row.add(marks.getOrDefault(period, "MISSING"));
+                    rows.add(row);
+                }
+                tables.add(new OfficialDocumentPdf.Table(heading, notes, columns, widths, rows));
+            } else {
+                var rows = grades.stream().map(grade -> List.of(grade.get("code").toString(), grade.get("name").toString(),
+                        grade.get("units").toString(), grade.get("period").toString(), recordedMark(grade),
+                        Objects.toString(grade.get("state"), "MISSING"))).toList();
+                tables.add(new OfficialDocumentPdf.Table(heading, notes,
+                        List.of("Code", "Subject title", "Units", "Period", "Mark", "State"),
+                        List.of(.13f, .40f, .08f, .11f, .12f, .16f), rows));
+            }
         }
-        lines.add("");lines.add(snapshot.get("scope").toString());lines.add("Authorized signatories (names/titles only; no digital signatures are implied):");lines.add(policy.get("signatories").toString());
-        return OfficialDocumentPdf.render(title,lines);
+        String title = form137 ? "FORM137 - Academic Record" : "TOR - Academic Record";
+        return OfficialDocumentPdf.render(title, campusCode, draft, introduction, tables,
+                snapshot.get("scope").toString(), policy.get("signatories").toString());
+    }
+
+    private static String recordedMark(Map<String,Object> grade) {
+        return Objects.toString(grade.get("value"), Objects.toString(grade.get("mark"), "MISSING"));
     }
 }

@@ -1,4 +1,4 @@
-// Academic Records (enrollment) demo interactions — backed by the shared localStorage store.
+// Academic Records (enrollment) demo interactions: backed by the shared localStorage store.
 const tbody = document.querySelector('#ar-body');
 const resultCount = document.querySelector('#result-count');
 const search = document.querySelector('#ar-search');
@@ -8,7 +8,7 @@ const campusFilter = document.querySelector('#ar-campus');
 const CAMPUS_KEY = { main: 'main', kapatagan: 'kapatagan', bugo: 'bugo' };
 
 // Headline counters, derived from the records themselves. "Needs sectioning"
-// counts only confirmed students — an unconfirmed one has nothing to section yet.
+// counts only confirmed students: an unconfirmed one has nothing to section yet.
 function renderRecordStats(records) {
   let enrolled = 0, pending = 0, sectioned = 0, unsectioned = 0;
   records.forEach(([id, rec]) => {
@@ -29,13 +29,13 @@ function renderRows() {
   renderRecordStats(records);
   tbody.innerHTML = records.map(([id, rec]) => {
     const campusKey = CAMPUS_KEY[rec.meta.includes('Bugo') ? 'bugo' : rec.meta.includes('Kapatagan') ? 'kapatagan' : 'main'];
-    const program = rec.meta.split('·')[1] ? rec.meta.split('·')[1].trim() : '—';
-    const section = Store.sections[id] || '—';
+    const program = rec.meta.split('/')[1] ? rec.meta.split('/')[1].trim() : 'Not recorded';
+    const section = Store.sections[id] || 'Not recorded';
     const lrn = Store.applicants[rec.app]?.lrn || '';
     return `<tr data-status="${rec.status}" data-campus="${campusKey}" data-name="${rec.name}" data-id="${id}" data-program="${program}">
       <td>
         <div class="student-cell">
-          <div><strong>${rec.name}</strong><small>LRN ${lrn || '—'}</small></div>
+          <div><strong>${rec.name}</strong><small>LRN ${lrn || 'Not recorded'}</small></div>
         </div>
       </td>
       <td>${id}</td>
@@ -91,7 +91,7 @@ const viewEnrolledLink = document.querySelector('#rec-view-enrolled');
 let currentRow = null;
 let currentRecord = null;
 
-// Section Assignment — selectable rooms/locations table (replaces the old
+// Section Assignment: selectable rooms/locations table (replaces the old
 // flat <select> + hardcoded capacity table). Selection state lives here
 // rather than on a form control since rows, not options, are now the input.
 let selectedSection = null;
@@ -131,7 +131,7 @@ function renderSectionTable() {
       list = scoped;
       scopeText = `Showing ${app.strand} sections at ${app.campus}`;
     } else {
-      scopeText = "No sections match this student's track/campus — showing all sections";
+      scopeText = "No sections match this student's track/campus: showing all sections";
     }
   }
   sectionScope.textContent = scopeText;
@@ -157,7 +157,7 @@ sectionBody.addEventListener('click', event => {
   const row = event.target.closest('.sec-row');
   if (!row) return;
   if (row.classList.contains('is-full')) {
-    showToast('Section is full', 'Choose an open section — capacity limits are enforced.');
+    showToast('Section is full', 'Choose an open section: capacity limits are enforced.');
     return;
   }
   selectedSection = row.dataset.section;
@@ -181,7 +181,7 @@ function openRecord(row) {
   const rec = currentRecord;
   document.querySelector('#rec-avatar').textContent = rec.initials;
   document.querySelector('#rec-name').textContent = rec.name;
-  document.querySelector('#rec-meta').textContent = `${row.dataset.id} · ${rec.meta}`;
+  document.querySelector('#rec-meta').textContent = `${row.dataset.id} / ${rec.meta}`;
   document.querySelector('#rec-status').innerHTML = rec.status === 'enrolled'
     ? '<span class="badge blue-badge">Enrolled</span>'
     : '<span class="badge amber-badge">Pending confirmation</span>';
@@ -194,7 +194,7 @@ function openRecord(row) {
     `<span class="attend-chip ${d}">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][i]}</span>`).join('');
   document.querySelector('#rec-attend-status').textContent = rec.attendStatus;
 
-  // Section Assignment table — pre-select whatever section the student is
+  // Section Assignment table: pre-select whatever section the student is
   // already assigned to (so reopening the record shows it highlighted), and
   // reset the scope back to the student's own track/campus by default.
   selectedSection = Store.sections[row.dataset.id] || null;
@@ -229,7 +229,7 @@ document.querySelector('#ar-body').addEventListener('click', event => {
 document.querySelectorAll('.modal-close').forEach(button => button.addEventListener('click', closeModal));
 modal.addEventListener('click', event => { if (event.target === modal) closeModal(); });
 
-// Section assignment with capacity validation — persists to the store.
+// Section assignment with capacity validation: persists to the store.
 // The dead `.includes('Full')` check is gone: a plain section name like
 // "STEM-A" never contained that string, so it could never fire. Capacity is
 // now enforced by Store.assignSection's own return value.
@@ -237,7 +237,7 @@ assignBtn.addEventListener('click', () => {
   if (!selectedSection || !currentRow) return;
   const assigned = Store.assignSection(currentRow.dataset.id, selectedSection);
   if (!assigned) {
-    showToast('Section is full', 'Choose another section — capacity limits are enforced.');
+    showToast('Section is full', 'Choose another section: capacity limits are enforced.');
     renderSectionTable();
     return;
   }
@@ -246,7 +246,7 @@ assignBtn.addEventListener('click', () => {
   renderSectionTable();
 });
 
-// Confirm enrollment (only when requirements + attendance conditions are met) — persists.
+// Confirm enrollment (only when requirements + attendance conditions are met): persists.
 confirmBtn.addEventListener('click', () => {
   if (!currentRecord.confirmable) {
     showToast('Cannot confirm', 'Requirements are incomplete and/or attendance is not verified.');
@@ -277,6 +277,6 @@ renderRows();
   [...tbody.querySelectorAll('tr')].forEach(r => r.style.background = '');
   row.style.background = '#eaf3f8';
   openRecord(row);
-  showToast('Student record opened', `${Store.getRecord(sid).name} (${sid}) — loaded from the enrollment journey.`);
+  showToast('Student record opened', `${Store.getRecord(sid).name} (${sid}): loaded from the enrollment journey.`);
   setTimeout(() => modal.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
 }());

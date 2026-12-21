@@ -103,8 +103,10 @@ public class GradeResolutionService {
             SELECT c.id,c.grade_id AS "gradeId",c.original_value AS "originalValue",c.original_mark AS "originalMark",
                    c.proposed_value AS "proposedValue",c.grade_version AS "requestedGradeVersion",c.version,c.justification,c.status,
                    c.requested_by AS "requestedBy",u.full_name AS "requestedByName",c.requested_at AS "requestedAt",
-                   c.reviewed_by AS "reviewedBy",c.reviewed_at AS "reviewedAt",c.review_reason AS "reviewReason"
-            FROM grade_corrections c JOIN users u ON u.id=c.requested_by WHERE c.id=:id
+                   c.reviewed_by AS "reviewedBy",rv.full_name AS "reviewedByName",c.reviewed_at AS "reviewedAt",c.review_reason AS "reviewReason",
+                   (SELECT ev.filename FROM grade_correction_evidence ev WHERE ev.correction_id=c.id) AS "evidenceFilename",
+                   (SELECT octet_length(ev.content) FROM grade_correction_evidence ev WHERE ev.correction_id=c.id) AS "evidenceSize"
+            FROM grade_corrections c JOIN users u ON u.id=c.requested_by LEFT JOIN users rv ON rv.id=c.reviewed_by WHERE c.id=:id
             """,Map.of("id",id)));
         result.put("grade",grade);result.put("evidenceUrl","/api/academic/grade-corrections/"+id+"/evidence");return result;
     }

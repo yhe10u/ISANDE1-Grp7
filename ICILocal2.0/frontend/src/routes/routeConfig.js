@@ -66,7 +66,6 @@ export const roleSections = [
     groups: [
       { label: 'Academic Oversight', pages: [
         { path: '/academic/registrar-records', label: 'Academic History' },
-        { path: '/academic/grade-approvals', label: 'Grade Approvals' },
         { path: '/academic/withdrawal-approvals', label: 'Withdrawal Approvals' },
       ] },
       { label: 'Operational Reporting', pages: [

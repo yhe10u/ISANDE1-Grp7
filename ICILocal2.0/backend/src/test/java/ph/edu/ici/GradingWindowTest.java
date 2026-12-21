@@ -138,6 +138,13 @@ class GradingWindowTest {
         var result=call(HttpMethod.POST,windowPath()+"/finalize",change(0),registrarToken);
         assertThat(result.getStatusCode()).as(result.toString()).isEqualTo(HttpStatus.OK);
         assertThat(window(result)).containsEntry("status","finalized").containsEntry("version",1);
+        // The screen shows who finalized and each class's teacher / roster progress.
+        assertThat(window(result).get("finalizedByName")).isEqualTo(db.queryForObject("SELECT full_name FROM users WHERE id=?",String.class,registrar));
+        var firstClass=((List<Map<String,Object>>)result.getBody().get("classes")).getFirst();
+        assertThat(firstClass.get("teacher")).isEqualTo(db.queryForObject("SELECT full_name FROM users WHERE id=?",String.class,teacher));
+        assertThat(((Number)firstClass.get("students")).intValue()).isEqualTo(3);
+        assertThat(((Number)firstClass.get("finalized")).intValue()).isEqualTo(3);
+        assertThat(((Number)firstClass.get("unresolvedInc")).intValue()).as("the fixture submits one INC mark").isEqualTo(1);
         assertThat(db.queryForObject("SELECT count(*) FROM grades WHERE class_id=? AND state='finalized' AND version=2",Integer.class,classId)).isEqualTo(3);
         assertThat(db.queryForObject("SELECT count(*) FROM audit_logs WHERE table_name='grades' AND actor_id=? AND new_data->>'class_id'=? AND new_data->>'state'='finalized'",Integer.class,registrar,Long.toString(classId))).isEqualTo(3);
         var reloaded=call(HttpMethod.GET,gradesPath(period1),null,teacherToken);

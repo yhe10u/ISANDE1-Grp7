@@ -1,0 +1,29 @@
+{
+  "method": "Real Supabase-connected browser. Cold initial load includes frontend/auth/API. Repeat timings measure queue click through the first animation frame with cached rows, while normal authenticated GET revalidation completes on every visit. Existing registrar identity, short-lived audit token held only in memory; browser API mutations blocked. No screenshots or personal record contents saved.",
+  "coldQueueMs": 4238,
+  "repeatQueueSamplesMs": [
+    20.200000017881393,
+    31.5,
+    31.19999998807907,
+    31.599999994039536,
+    31
+  ],
+  "apiStatuses": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+  ],
+  "writesBlocked": 0,
+  "pageErrors": []
+}

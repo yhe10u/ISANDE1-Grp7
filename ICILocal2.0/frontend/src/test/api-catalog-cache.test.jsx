@@ -48,3 +48,21 @@ it('aborts abandoned transport after the last subscriber releases it',async()=>{
  controller.abort();await expect(request).rejects.toMatchObject({name:'AbortError'});
  await new Promise(resolve=>setTimeout(resolve,10));expect(transport.request.mock.calls[0][0].signal.aborted).toBe(true);
 });
+it('invalidates display snapshots on writes and account changes',async()=>{
+ const {readSnapshot}=await import('../readSnapshots.js');transport.request.mockResolvedValue({status:200,data:{items:[1]}});
+ const path='/api/enrollment/applications?page=0';await apiRequest(path,{snapshot:true});expect(readSnapshot(path)).not.toBeNull();
+ await apiRequest('/api/intake/applications',{method:'POST',body:'{}'});expect(readSnapshot(path)).toBeNull();
+ await apiRequest(path,{snapshot:true});setAccessToken('another-test-account');expect(readSnapshot(path)).toBeNull();
+});
+it('does not retain snapshots after access is denied',async()=>{
+ const {readSnapshot}=await import('../readSnapshots.js');const path='/api/enrollment/applications?page=0';
+ transport.request.mockResolvedValueOnce({status:200,data:{items:[1]}}).mockRejectedValueOnce({response:{status:403,data:{detail:'Denied'}}});
+ await apiRequest(path,{snapshot:true});await expect(apiRequest(path,{snapshot:true})).rejects.toMatchObject({status:403});expect(readSnapshot(path)).toBeNull();
+});
+it('does not let a denied old-session request clear a new account snapshot',async()=>{
+ const {readSnapshot}=await import('../readSnapshots.js');let reject;
+ transport.request.mockImplementationOnce(()=>new Promise((yes,no)=>{reject=no;})).mockResolvedValue({status:200,data:{items:['new']}});
+ const path='/api/enrollment/applications?page=0';const old=apiRequest(path,{snapshot:true}).catch(error=>error);
+ setAccessToken('new-session');await apiRequest(path,{snapshot:true});reject({response:{status:403,data:{}}});await old;
+ expect(readSnapshot(path).value.items).toEqual(['new']);
+});

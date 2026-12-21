@@ -1,3 +1,6 @@
+import LoginCarousel from './components/LoginCarousel.jsx';
+import './login.css';
+import { logoUrl } from './branding.js';
 import React,{createContext,useContext,useEffect,useState} from 'react';
 import {Navigate,useLocation,useNavigate} from 'react-router';
 import {apiRequest,hasAccessToken,setAccessToken,getAccessToken} from './api.js';
@@ -57,5 +60,32 @@ export function LoginPage() {
   const destination=user?.passwordChangeRequired?'/account/security':canAccessPath(requestedPath,roles)?requested:firstAllowedPath(roles);
   if(user&&!loading)return <Navigate to={destination} replace/>;
   async function submit(event){event.preventDefault();setBusy(true);setPasswordVisible(false);setError('');try{const profile=await signIn(username.trim(),password);const signedInRoles=rolesFromClaims({roles:profile.grants.map(grant=>grant.role)});setPassword('');navigate(profile.passwordChangeRequired?'/account/security':canAccessPath(requestedPath,signedInRoles)?requested:firstAllowedPath(signedInRoles),{replace:true});}catch(error){setError(error.message);setPassword('');}finally{setBusy(false);}}
-  return <div className="login-page"><section className="login-brand"><div className="brand"><span className="brand-mark">ICI</span><strong>ICI Local 2.0</strong></div><h1>Iligan Computer Institute</h1><p>Student records and enrollment management</p><small>Iligan Main / Kapatagan / Bugo</small></section><main className="login-panel"><h2>Staff sign in</h2><p>Use your school personnel account to continue.</p><p className="field-help">Forgot your password? Contact your school administrator for identity verification and a temporary password.</p>{sessionMessage&&<p role="status">{sessionMessage}</p>}{error&&<div role="alert" className="notice notice-error">{error}</div>}<form onSubmit={submit}><label htmlFor="login-username">Username</label><input id="login-username" autoComplete="username" maxLength={100} required value={username} disabled={busy||loading} onChange={event=>setUsername(event.target.value)}/><div className="password-label-row"><label htmlFor="login-password">Password</label><button className="password-visibility-toggle" type="button" aria-controls="login-password" aria-pressed={passwordVisible} disabled={busy||loading} onClick={()=>setPasswordVisible(visible=>!visible)}>{passwordVisible?'Hide password':'Show password'}</button></div><input id="login-password" type={passwordVisible?'text':'password'} autoComplete="current-password" required maxLength={72} value={password} disabled={busy||loading} onChange={event=>setPassword(event.target.value)}/><button className="button" disabled={busy||loading}>{busy?'Signing in…':'Sign in'}</button></form></main></div>;
+  return (
+    <div className="login-page">
+      <main className="login-panel">
+        <div className="login-content">
+          <img className="login-logo" src={logoUrl} alt="ICI Local 2.0" />
+          <h1>Staff sign in</h1>
+          <p className="login-intro">Use your school personnel account to access enrollment and student records.</p>
+          {sessionMessage && <p role="status">{sessionMessage}</p>}
+          {error && <div role="alert" className="notice notice-error">{error}</div>}
+          <form onSubmit={submit}>
+            <label htmlFor="login-username">Username</label>
+            <input id="login-username" autoComplete="username" maxLength={100} required value={username} disabled={busy || loading} onChange={event => setUsername(event.target.value)} />
+            <div className="password-label-row">
+              <label htmlFor="login-password">Password</label>
+              <button className="password-visibility-toggle" type="button" aria-controls="login-password" aria-pressed={passwordVisible} disabled={busy || loading} onClick={() => setPasswordVisible(visible => !visible)}>
+                {passwordVisible ? 'Hide password' : 'Show password'}
+              </button>
+            </div>
+            <input id="login-password" type={passwordVisible ? 'text' : 'password'} autoComplete="current-password" required maxLength={72} value={password} disabled={busy || loading} onChange={event => setPassword(event.target.value)} />
+            <button className="button" disabled={busy || loading}>{busy ? 'Signing in…' : 'Sign in'}</button>
+          </form>
+          <p className="login-help"><strong>Forgot your password?</strong> Contact your school administrator for a temporary password.</p>
+        </div>
+        <footer className="login-campuses">Iligan Main <span>·</span> Kapatagan <span>·</span> Bugo</footer>
+      </main>
+      <LoginCarousel />
+    </div>
+  );
 }

@@ -99,9 +99,9 @@ describe('documented staff role boundaries',()=>{
     await show('/setup',tokenFor({roles:[role],exp:future()}));
     expect(screen.getByRole('heading',{name:'Access denied'})).toBeInTheDocument();
   });
-  it('shares principal review without giving grade entry access',async()=>{
+  it('keeps grade approvals Registrar-only (the API requires grades.review) and denies principal grade entry',async()=>{
     const review=pages.find(page=>page.path==='/academic/grade-approvals');
-    expect(review.allowedRoles).toEqual(['registrar','principal']);
+    expect(review.allowedRoles).toEqual(['registrar']);
     await show('/academic/grade-entry',tokenFor({roles:['principal'],exp:future()}));
     expect(screen.getByRole('heading',{name:'Access denied'})).toBeInTheDocument();
   });

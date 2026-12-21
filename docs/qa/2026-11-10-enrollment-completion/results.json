@@ -1,0 +1,22 @@
+{
+  "baseCommit": "7109d2a0aa5e462555302c3645034ce361c7df06",
+  "frontend": {
+    "passed": 98,
+    "failed": 0
+  },
+  "schema": {
+    "passed": 15,
+    "failed": 0
+  },
+  "browser": {
+    "passed": 14,
+    "failed": 0,
+    "skipped": 0
+  },
+  "build": "passed",
+  "backendChanged": false,
+  "attendanceRule": "All mandatory credentials plus at least one qualifying Present in configured dates; owner confirmed unchanged",
+  "sharedDatabase": "Supabase retained; no test mutations",
+  "published": false,
+  "jiraChanged": false
+}

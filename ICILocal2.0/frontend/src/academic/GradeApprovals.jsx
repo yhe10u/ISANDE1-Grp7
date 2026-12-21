@@ -30,7 +30,7 @@ function Review({id,canDecide,onSaved}){
  async function decide(){
   setBusy(true);setError('');
   try{
-   await decideGradeCorrection(id,{action,remarks,version:data.version});
+   await decideGradeCorrection(id,{action,remarks,version:data.version,gradeVersion:data.gradeVersion});
    setConfirm(false);setAction('');setRemarks('');
    setNotice(action==='approve'?'Correction approved. The grade was updated and the decision was added to the audit trail.':'Correction rejected. The grade was not changed and the decision was added to the audit trail.');
    detail.reload();onSaved();

@@ -1,0 +1,6 @@
+{
+  "method": "Isolated Axios adapter; no network or real tokens. Simulate account switch before old 401 arrives.",
+  "oldSessionCallbacks": 0,
+  "newSessionCallbacks": 1,
+  "newSessionIncorrectlyExpired": true
+}

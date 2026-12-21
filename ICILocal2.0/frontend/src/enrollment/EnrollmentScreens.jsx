@@ -38,12 +38,13 @@ function EnrollmentQueue({ referenceData, basePath, title }) {
   const [status, setStatus] = useState('all');
   const [program, setProgram] = useState('all');
   const [campus, setCampus] = useState('all');
+  const [term, setTerm] = useState('all');
   const intakePath = '/enrollment/intake';
   const [page,setPage]=useState(0);
   const effectiveSearch=useDebouncedValue(search);
-  const params=new URLSearchParams({page:String(page),size:'25',search:effectiveSearch,status:status==='all'?'':status,campusId:campus==='all'?'':campus,programId:program==='all'?'':program});
-  const directory=useResource(`/api/enrollment/applications?${params}`);
-  const statistics=useResource('/api/intake/statistics');
+  const params=new URLSearchParams({page:String(page),size:'25',search:effectiveSearch,status:status==='all'?'':status,campusId:campus==='all'?'':campus,termId:term==='all'?'':term,programId:program==='all'?'':program});
+  const directory=useResource(`/api/enrollment/applications?${params}`,{snapshot:true});
+  const statistics=useResource('/api/intake/statistics',{snapshot:true});
   const filtered=(directory.data?.items??[]).map(queueApplicant);
   const stats=[
     {label:'Submitted',value:statistics.data?.submitted,description:'Awaiting registrar review'},
@@ -53,6 +54,8 @@ function EnrollmentQueue({ referenceData, basePath, title }) {
   ];
 
   return <div className="enrollment-workspace">
+    {(directory.refreshing||statistics.refreshing)&&<p role="status">Showing recent results while checking for updates…</p>}
+    {directory.error&&directory.data&&<p role="status">Showing previously loaded results. Updates could not be checked; reload to try again.</p>}
     <header className="page-heading enrollment-heading">
       <div><p className="eyebrow">ENROLLMENT MANAGEMENT</p><h1>{title||'Enrollment Queue'}</h1><p>Review and manage incoming applicant submissions.</p></div>
       <Link className="button" to={intakePath}>New applicant</Link>
@@ -62,6 +65,7 @@ function EnrollmentQueue({ referenceData, basePath, title }) {
         <strong>{item.value??"…"}</strong><div><span>{item.label}</span><small>{item.description}</small></div>
       </section>)}
     </div>
+    <p className="field-help">Summary totals include all academic terms and campuses you can access. Filters below apply to the applicant list.</p>
     <section className="panel enrollment-panel" aria-labelledby="applicant-queue-title">
       <div className="enrollment-panel-heading"><div><h2 id="applicant-queue-title">Applicant Queue</h2><p>{directory.data?.total??0} matching applications</p></div></div>
       <div className="enrollment-filters">
@@ -69,9 +73,10 @@ function EnrollmentQueue({ referenceData, basePath, title }) {
         <label>Status<select value={status} onChange={event => { setStatus(event.target.value); setPage(0); }}><option value="all">All statuses</option>{statuses.map(value => <option key={value} value={value}>{value.replaceAll('_',' ')}</option>)}</select></label>
         <label>Program<select value={program} onChange={event => { setProgram(event.target.value); setPage(0); }}><option value="all">All programs</option>{referenceData.specializations.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label>Campus<select value={campus} onChange={event => { setCampus(event.target.value); setPage(0); }}><option value="all">All campuses</option>{referenceData.campuses.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <label>Academic term<select value={term} onChange={event=>{setTerm(event.target.value);setPage(0);}}><option value="all">All terms</option>{referenceData.terms.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       </div>
       <Failure error={directory.error} reload={directory.reload}/><Failure error={statistics.error} reload={statistics.reload}/>{directory.loading&&<p role="status">Loading applications…</p>}
-      {!directory.loading&&!directory.error&&(filtered.length ? <div className="enrollment-table-wrap"><table className="enrollment-table">
+      {!directory.loading&&(!directory.error||directory.data)&&(filtered.length ? <div className="enrollment-table-wrap"><table className="enrollment-table">
         <thead><tr><th scope="col">Applicant</th><th scope="col">Application ID</th><th scope="col">Submitted</th><th scope="col">Program</th><th scope="col">Campus</th><th scope="col">Requirements</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
         <tbody>{filtered.map(applicant => <tr key={applicant.id}>
           <td><strong>{applicant.lastName}, {applicant.firstName}</strong><small>{applicant.lrn ? `LRN ${applicant.lrn}` : 'LRN not provided'}</small></td>
@@ -80,7 +85,7 @@ function EnrollmentQueue({ referenceData, basePath, title }) {
           <td><span className={`status status-${statusTone(applicant.status)}`}>{applicant.status}</span>{applicant.duplicate && <small className="enrollment-flag">Possible duplicate</small>}</td>
           <td><Link className="button button-outline enrollment-view" to={applicantUrl(basePath, applicant.id)}>View</Link></td>
         </tr>)}</tbody>
-      </table></div> : <div className="empty-state enrollment-empty"><h3>No matching applicants</h3><p>Try changing or clearing the search and filters.</p><button className="button button-outline" type="button" onClick={() => { setSearch(''); setStatus('all'); setProgram('all'); setCampus('all'); }}>Clear filters</button></div>)}<Pager page={page} total={directory.data?.total??0} onChange={setPage} disabled={directory.loading}/>
+      </table></div> : <div className="empty-state enrollment-empty"><h3>No matching applicants</h3><p>Try changing or clearing the search and filters.</p><button className="button button-outline" type="button" onClick={() => { setSearch(''); setStatus('all'); setProgram('all'); setCampus('all'); setTerm('all'); }}>Clear filters</button></div>)}<Pager page={page} total={directory.data?.total??0} onChange={setPage} disabled={directory.loading}/>
     </section>
   </div>;
 }

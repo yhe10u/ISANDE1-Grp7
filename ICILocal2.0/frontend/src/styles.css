@@ -36,11 +36,8 @@ a { color: inherit; }
 :focus-visible { outline: 2px solid #f2d658; outline-offset: 2px; }
 .app-shell { display: flex; min-height: 100vh; }
 .sidebar { width: 238px; flex: none; height: 100vh; position: sticky; top: 0; overflow-y: auto; background: #076080; color: #fff; }
-.brand { display: flex; align-items: center; gap: 10px; min-height: 76px; padding: 12px 14px; background: linear-gradient(135deg, #08799f 0%, #076482 62%, #05536e 62%); border-bottom: 3px solid #e4eef2; text-decoration: none; }
-.brand-mark { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border: 2px solid white; background: #f4f4f4; color: #004f73; font: bold 14px Arial, sans-serif; }
-.brand-copy strong, .brand-copy small, .brand-lockup strong, .brand-lockup small { display: block; }
-.brand-copy strong, .brand-lockup strong { font: 600 18px Montserrat, sans-serif; }
-.brand-copy small, .brand-lockup small { margin-top: 4px; font-size: 10px; letter-spacing: .8px; text-transform: uppercase; }
+.brand { display: flex; align-items: center; justify-content: center; min-height: 76px; padding: 10px 14px; background: white; border-bottom: 3px solid #e4eef2; text-decoration: none; }
+.brand-logo { display: block; width: 112px; max-width: 100%; height: auto; }
 .sidebar-nav { padding: 13px 10px; }
 .nav-label { margin: 12px 11px 6px; color: #c6e0eb; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
 .nav-group-toggle { display: flex; justify-content: space-between; width: 100%; padding: 8px 10px; border: 0; background: transparent; color: #c6e0eb; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }

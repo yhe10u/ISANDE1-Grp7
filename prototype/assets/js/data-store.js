@@ -1,16 +1,16 @@
-// ICI Local 2.0 — shared demo data store.
+// ICI Local 2.0: shared demo data store.
 // Persists to localStorage so add/remove/status actions carry across every
 // enrollment screen. Reset any time with Store.resetDemo().
-// No server is used — this simulates the centralized student database.
+// No server is used: this simulates the centralized student database.
 (function () {
   const STORE_KEY = 'ici_local_demo_v1';
 
   const SEED = {
     applicants: {
       'APP-2026-0148': {
-        name: 'Dela Cruz, Juan', lrn: '119270140008', category: 'New', programLabel: 'HUMSS · Grade 11', program: 'shs',
+        name: 'Dela Cruz, Juan', lrn: '119270140008', category: 'New', programLabel: 'HUMSS / Grade 11', program: 'shs',
         submittedAt: 'Aug 2, 2026',
-        campus: 'Main — Iligan', campusKey: 'main',
+        campus: 'Main, Iligan', campusKey: 'main',
         queueStatus: 'pre-enlisted', evalStatus: 'review', flag: '',
         grade: 'Grade 11', track: 'ACADEMIC', strand: 'HUMSS', delivery: ['Modular (Print)'], deliveryOther: '',
         lrnStatus: 'With LRN', psa: 'PSA-2023-000412', last: 'Dela Cruz', first: 'Juan', middle: 'Ramon', ext: '',
@@ -22,9 +22,9 @@
         guardianContact: '0917 555 0148', regDate: '07/28/2026', referred: 'STAFF'
       },
       'APP-2026-0149': {
-        name: 'Santos, Maria A.', lrn: '108517230184', category: 'Transferee', programLabel: 'STEM · Grade 11', program: 'shs',
+        name: 'Santos, Maria A.', lrn: '108517230184', category: 'Transferee', programLabel: 'STEM / Grade 11', program: 'shs',
         submittedAt: 'Aug 2, 2026',
-        campus: 'Main — Iligan', campusKey: 'main',
+        campus: 'Main, Iligan', campusKey: 'main',
         queueStatus: 'review', evalStatus: 'flag', flag: 'dup',
         grade: 'Grade 11', track: 'ACADEMIC', strand: 'STEM', delivery: ['Modular (Digital)', 'Online'], deliveryOther: '',
         lrnStatus: 'With LRN', psa: 'PSA-2022-001830', last: 'Santos', first: 'Maria', middle: 'Aguinaldo', ext: '',
@@ -36,9 +36,9 @@
         guardianContact: '0917 555 0991', regDate: '07/30/2026', referred: 'GUIDANCE'
       },
       'APP-2026-0150': {
-        name: 'Reyes, Pedro', lrn: '120381650117', category: 'New', programLabel: 'TVL-Cookery · Grade 11', program: 'shs',
+        name: 'Reyes, Pedro', lrn: '120381650117', category: 'New', programLabel: 'TVL-Cookery / Grade 11', program: 'shs',
         submittedAt: 'Aug 2, 2026',
-        campus: 'Bugo — CDO', campusKey: 'bugo',
+        campus: 'Bugo, CDO', campusKey: 'bugo',
         queueStatus: 'pending', evalStatus: 'review', flag: '',
         grade: 'Grade 11', track: 'TVL', strand: 'CA', delivery: ['Online'], deliveryOther: '',
         lrnStatus: 'With LRN', psa: 'PSA-2024-005621', last: 'Reyes', first: 'Pedro', middle: 'Lopez', ext: 'Jr.',
@@ -50,7 +50,7 @@
         guardianContact: '0919 555 0150', regDate: '08/01/2026', referred: 'TVL'
       },
       'APP-2026-0151': {
-        name: 'Lim, Angela', lrn: '112500710292', category: 'Returnee', programLabel: 'BSOA · 1st Year', program: 'college',
+        name: 'Lim, Angela', lrn: '112500710292', category: 'Returnee', programLabel: 'BSOA / 1st Year', program: 'college',
         submittedAt: 'Aug 5, 2026',
         campus: 'Kapatagan', campusKey: 'kapatagan',
         queueStatus: 'pending', evalStatus: 'ready', flag: '',
@@ -64,9 +64,9 @@
         guardianContact: '0920 555 0151', regDate: '08/02/2026', referred: 'STAFF'
       },
       'APP-2026-0152': {
-        name: 'Abad, Carla', lrn: '119770320691', category: 'New', programLabel: 'ABM · Grade 11', program: 'shs',
+        name: 'Abad, Carla', lrn: '119770320691', category: 'New', programLabel: 'ABM / Grade 11', program: 'shs',
         submittedAt: 'Aug 3, 2026',
-        campus: 'Main — Iligan', campusKey: 'main',
+        campus: 'Main, Iligan', campusKey: 'main',
         queueStatus: 'pre-enlisted', evalStatus: 'ready', flag: '',
         grade: 'Grade 11', track: 'ACADEMIC', strand: 'ABM', delivery: ['Modular (Print)', 'Online'], deliveryOther: '',
         lrnStatus: 'With LRN', psa: 'PSA-2023-000918', last: 'Abad', first: 'Carla', middle: 'Mercado', ext: '',
@@ -78,9 +78,9 @@
         guardianContact: '0921 555 0152', regDate: '08/03/2026', referred: 'ENGLISH'
       },
       'APP-2026-0156': {
-        name: 'Cruz, Bianca', lrn: '117744552201', category: 'Continuing', programLabel: 'STEM · Grade 12', program: 'shs',
+        name: 'Cruz, Bianca', lrn: '117744552201', category: 'Continuing', programLabel: 'STEM / Grade 12', program: 'shs',
         submittedAt: 'Aug 9, 2026',
-        campus: 'Main — Iligan', campusKey: 'main',
+        campus: 'Main, Iligan', campusKey: 'main',
         queueStatus: 'pre-enlisted', evalStatus: 'review', flag: '',
         grade: 'Grade 12', track: 'ACADEMIC', strand: 'STEM', delivery: ['Online'], deliveryOther: '',
         lrnStatus: 'With LRN', psa: 'PSA-2021-004477', last: 'Cruz', first: 'Bianca', middle: 'Ochoa', ext: '',
@@ -93,9 +93,9 @@
         continuing: false, priorStudentId: ''
       },
       'APP-2026-0153': {
-        name: 'Bautista, Carlo', lrn: '121456789012', category: 'Transferee', programLabel: 'TVL-Culinary Arts · Grade 11', program: 'shs',
+        name: 'Bautista, Carlo', lrn: '121456789012', category: 'Transferee', programLabel: 'TVL-Culinary Arts / Grade 11', program: 'shs',
         submittedAt: 'Aug 4, 2026',
-        campus: 'Bugo — CDO', campusKey: 'bugo',
+        campus: 'Bugo, CDO', campusKey: 'bugo',
         queueStatus: 'review', evalStatus: 'flag', flag: 'dup',
         grade: 'Grade 11', track: 'TVL', strand: 'CA', delivery: ['Online'], deliveryOther: '',
         lrnStatus: 'With LRN', psa: 'PSA-2024-002091', last: 'Bautista', first: 'Carlo', middle: 'Ramirez', ext: '',
@@ -107,9 +107,9 @@
         guardianContact: '0922 555 0153', regDate: '08/04/2026', referred: 'TVL'
       },
       'APP-2026-0154': {
-        name: 'Villanueva, Carlo', lrn: '116481720635', category: 'New', programLabel: 'ABM · Grade 11', program: 'shs',
+        name: 'Villanueva, Carlo', lrn: '116481720635', category: 'New', programLabel: 'ABM / Grade 11', program: 'shs',
         submittedAt: 'Aug 5, 2026',
-        campus: 'Main — Iligan', campusKey: 'main',
+        campus: 'Main, Iligan', campusKey: 'main',
         queueStatus: 'pending', evalStatus: 'review', flag: '',
         grade: 'Grade 11', track: 'ACADEMIC', strand: 'ABM', delivery: ['Online'], deliveryOther: '',
         lrnStatus: 'With LRN', psa: '', last: 'Villanueva', first: 'Carlo', middle: 'Bautista', ext: '',
@@ -121,9 +121,9 @@
         guardianContact: '0917 555 0154', regDate: '08/02/2026', referred: 'HUMSS/ABM'
       },
       'APP-2026-0155': {
-        name: 'Garcia, Anne', lrn: '118270140264', category: 'New', programLabel: 'STEM · Grade 11', program: 'shs',
+        name: 'Garcia, Anne', lrn: '118270140264', category: 'New', programLabel: 'STEM / Grade 11', program: 'shs',
         submittedAt: 'Aug 5, 2026',
-        campus: 'Main — Iligan', campusKey: 'main',
+        campus: 'Main, Iligan', campusKey: 'main',
         queueStatus: 'pending', evalStatus: 'ready', flag: '',
         grade: 'Grade 11', track: 'ACADEMIC', strand: 'STEM', delivery: ['Modular (Digital)'], deliveryOther: '',
         lrnStatus: 'With LRN', psa: 'PSA-2023-004417', last: 'Garcia', first: 'Anne', middle: 'Reyes', ext: '',
@@ -135,9 +135,9 @@
         guardianContact: '0918 555 0155', regDate: '08/02/2026', referred: 'STEM'
       },
       'APP-2026-0157': {
-        name: 'Tan, Reggie', lrn: '119830246571', category: 'Transferee', programLabel: 'TVL-IT · Grade 12', program: 'shs',
+        name: 'Tan, Reggie', lrn: '119830246571', category: 'Transferee', programLabel: 'TVL-IT / Grade 12', program: 'shs',
         submittedAt: 'Aug 6, 2026',
-        campus: 'Bugo — CDO', campusKey: 'bugo',
+        campus: 'Bugo, CDO', campusKey: 'bugo',
         queueStatus: 'enrolled', evalStatus: 'ready', flag: '',
         grade: 'Grade 12', track: 'TVL', strand: 'IT', delivery: ['Online'], deliveryOther: '',
         lrnStatus: 'With LRN', psa: 'PSA-2021-008812', last: 'Tan', first: 'Reggie', middle: 'Uy', ext: '',
@@ -149,7 +149,7 @@
         guardianContact: '0919 555 0157', regDate: '08/03/2026', referred: 'TVL'
       },
       'APP-2026-0158': {
-        name: 'Mabini, Joy', lrn: '113920557744', category: 'Returnee', programLabel: 'HUMSS · Grade 12', program: 'shs',
+        name: 'Mabini, Joy', lrn: '113920557744', category: 'Returnee', programLabel: 'HUMSS / Grade 12', program: 'shs',
         submittedAt: 'Aug 7, 2026',
         campus: 'Kapatagan', campusKey: 'kapatagan',
         queueStatus: 'review', evalStatus: 'review', flag: '',
@@ -163,9 +163,9 @@
         guardianContact: '0920 555 0158', regDate: '08/04/2026', referred: 'GUIDANCE'
       },
       'APP-2026-0159': {
-        name: 'Ocampo, Liza', lrn: '121077340915', category: 'New', programLabel: 'TVL-HRM · Grade 11', program: 'shs',
+        name: 'Ocampo, Liza', lrn: '121077340915', category: 'New', programLabel: 'TVL-HRM / Grade 11', program: 'shs',
         submittedAt: 'Aug 8, 2026',
-        campus: 'Bugo — CDO', campusKey: 'bugo',
+        campus: 'Bugo, CDO', campusKey: 'bugo',
         queueStatus: 'pre-enlisted', evalStatus: 'review', flag: '',
         grade: 'Grade 11', track: 'TVL', strand: 'HRM', delivery: ['Online', 'Modular (Digital)'], deliveryOther: '',
         lrnStatus: 'With LRN', psa: 'PSA-2024-001177', last: 'Ocampo', first: 'Liza', middle: 'Padilla', ext: '',
@@ -177,9 +177,9 @@
         guardianContact: '0921 555 0159', regDate: '08/05/2026', referred: 'TVL'
       },
       'APP-2026-0160': {
-        name: 'Fernandez, Miguel', lrn: '110455829063', category: 'Returnee', programLabel: 'STEM · Grade 12', program: 'shs',
+        name: 'Fernandez, Miguel', lrn: '110455829063', category: 'Returnee', programLabel: 'STEM / Grade 12', program: 'shs',
         submittedAt: 'Aug 9, 2026',
-        campus: 'Main — Iligan', campusKey: 'main',
+        campus: 'Main, Iligan', campusKey: 'main',
         queueStatus: 'pre-enlisted', evalStatus: 'review', flag: '',
         grade: 'Grade 12', track: 'ACADEMIC', strand: 'STEM', delivery: ['Online'], deliveryOther: '',
         lrnStatus: 'Returning (Balik-Aral)', psa: 'PSA-2019-003355', last: 'Fernandez', first: 'Miguel', middle: 'Cortez', ext: 'III',
@@ -193,16 +193,10 @@
     },
     priorStudents: {
       'STU-2025-0301': {
-        name: 'Cruz, Bianca', lrn: '117744552201', lastGradeLevel: 'Grade 11', lastSchoolYear: '2025–2026',
-        track: 'ACADEMIC', strand: 'STEM', campus: 'Main — Iligan',
+        name: 'Cruz, Bianca', lrn: '117744552201', lastGradeLevel: 'Grade 11', lastSchoolYear: '2025-2026',
+        track: 'ACADEMIC', strand: 'STEM', campus: 'Main, Iligan',
         docs: { 'PSA Birth Certificate': 'submitted', 'Form 137': 'submitted', 'Certificate of Completion': 'submitted', 'Good Moral Certificate': 'submitted' }
       }
-    },
-
-        legacyStudents: {
-      'STU-2023-1210': { name: 'Bautista, Carlos D.', dob: '03/09/2009', lrn: '120987654321', sex: 'Male', school: 'Iligan City NHS', guardianContact: '0922 555 0153', status: 'Active' },
-      'STU-2024-0771': { name: 'Santos, Maria Ann', dob: '07/22/2008', lrn: '108517230184', sex: 'Female', school: 'Kapatagan National HS', guardianContact: '0917 555 0991', status: 'Inactive (Withdrawn)' },
-      'STU-2022-0503': { name: 'Garcia, Ana Marie', dob: '01/15/2008', lrn: '112377981523', sex: 'Female', school: 'Tambo Central School', guardianContact: '0923 555 0140', status: 'Enrolled' }
     },
     requirements: {
       'APP-2026-0148': { docs: { 'PSA Birth Certificate': 'submitted', 'Form 137': 'pending', 'Certificate of Completion': 'missing', 'Good Moral Certificate': 'missing' }, contact: '0917 555 0148', email: 'juan.delacruz@email.com' },
@@ -220,19 +214,19 @@
       'APP-2026-0160': { docs: { 'PSA Birth Certificate': 'submitted', 'Form 137': 'pending', 'Certificate of Completion': 'missing', 'Good Moral Certificate': 'pending' }, contact: '0922 555 0160', email: 'miguel.fernandez@email.com' }
     },
     audits: {
-      'APP-2026-0148': ['Certificate of Completion marked Missing by R. Santos — Aug 3, 2026 04:19 PM', 'PSA Birth Certificate marked Submitted by R. Santos — Aug 3, 2026 09:58 AM'],
-      'APP-2026-0149': ['Form 137 marked Pending by R. Santos — Aug 5, 2026 09:14 AM', 'PSA Birth Certificate marked Submitted by R. Santos — Aug 3, 2026 02:41 PM', 'Application created by R. Santos — Aug 2, 2026 10:05 AM'],
-      'APP-2026-0150': ['All documents verified by R. Santos — Aug 5, 2026 08:10 AM', 'Application created by R. Santos — Aug 2, 2026 01:18 PM'],
-      'APP-2026-0151': ['All documents verified by R. Santos — Aug 6, 2026 08:37 AM', 'Form 137 marked Submitted by R. Santos — Aug 5, 2026 03:02 PM'],
-      'APP-2026-0152': ['All documents verified by R. Santos — Aug 6, 2026 10:44 AM', 'Application created by R. Santos — Aug 3, 2026 02:30 PM'],
-      'APP-2026-0156': ['Application created by R. Santos — Aug 9, 2026 09:00 AM'],
-      'APP-2026-0153': ['Application created by R. Santos — Aug 4, 2026 10:15 AM'],
-      'APP-2026-0154': ['PSA Birth Certificate marked Missing by R. Santos — Aug 6, 2026 11:20 AM', 'Application created by R. Santos — Aug 5, 2026 09:40 AM'],
-      'APP-2026-0155': ['All documents verified by R. Santos — Aug 6, 2026 02:15 PM', 'Application created by R. Santos — Aug 5, 2026 10:05 AM'],
-      'APP-2026-0157': ['Enrollment confirmed by R. Santos — Aug 7, 2026 09:30 AM', 'All documents verified by R. Santos — Aug 6, 2026 04:50 PM'],
-      'APP-2026-0158': ['Good Moral Certificate marked Missing by R. Santos — Aug 8, 2026 10:12 AM', 'Application created by R. Santos — Aug 7, 2026 01:35 PM'],
-      'APP-2026-0159': ['Application created by R. Santos — Aug 8, 2026 08:55 AM'],
-      'APP-2026-0160': ['Certificate of Completion marked Missing by R. Santos — Aug 9, 2026 03:05 PM', 'Application created by R. Santos — Aug 9, 2026 09:20 AM']
+      'APP-2026-0148': ['Certificate of Completion marked Missing by R. Santos: Aug 3, 2026 04:19 PM', 'PSA Birth Certificate marked Submitted by R. Santos: Aug 3, 2026 09:58 AM'],
+      'APP-2026-0149': ['Form 137 marked Pending by R. Santos: Aug 5, 2026 09:14 AM', 'PSA Birth Certificate marked Submitted by R. Santos: Aug 3, 2026 02:41 PM', 'Application created by R. Santos: Aug 2, 2026 10:05 AM'],
+      'APP-2026-0150': ['All documents verified by R. Santos: Aug 5, 2026 08:10 AM', 'Application created by R. Santos: Aug 2, 2026 01:18 PM'],
+      'APP-2026-0151': ['All documents verified by R. Santos: Aug 6, 2026 08:37 AM', 'Form 137 marked Submitted by R. Santos: Aug 5, 2026 03:02 PM'],
+      'APP-2026-0152': ['All documents verified by R. Santos: Aug 6, 2026 10:44 AM', 'Application created by R. Santos: Aug 3, 2026 02:30 PM'],
+      'APP-2026-0156': ['Application created by R. Santos: Aug 9, 2026 09:00 AM'],
+      'APP-2026-0153': ['Application created by R. Santos: Aug 4, 2026 10:15 AM'],
+      'APP-2026-0154': ['PSA Birth Certificate marked Missing by R. Santos: Aug 6, 2026 11:20 AM', 'Application created by R. Santos: Aug 5, 2026 09:40 AM'],
+      'APP-2026-0155': ['All documents verified by R. Santos: Aug 6, 2026 02:15 PM', 'Application created by R. Santos: Aug 5, 2026 10:05 AM'],
+      'APP-2026-0157': ['Enrollment confirmed by R. Santos: Aug 7, 2026 09:30 AM', 'All documents verified by R. Santos: Aug 6, 2026 04:50 PM'],
+      'APP-2026-0158': ['Good Moral Certificate marked Missing by R. Santos: Aug 8, 2026 10:12 AM', 'Application created by R. Santos: Aug 7, 2026 01:35 PM'],
+      'APP-2026-0159': ['Application created by R. Santos: Aug 8, 2026 08:55 AM'],
+      'APP-2026-0160': ['Certificate of Completion marked Missing by R. Santos: Aug 9, 2026 03:05 PM', 'Application created by R. Santos: Aug 9, 2026 09:20 AM']
     },
     attendance: {
       'APP-2026-0148': { req: 'Incomplete', log: [{ day: 'Mon', date: 'Aug 3', status: 'Present' }, { day: 'Tue', date: 'Aug 4', status: 'Present' }, { day: 'Wed', date: 'Aug 5', status: 'Present' }, { day: 'Thu', date: 'Aug 6', status: 'Present' }, { day: 'Fri', date: 'Aug 7', status: 'Present' }] },
@@ -252,29 +246,29 @@
     pairs: {
       'APP-2026-0149': {
         meter: '92% match confidence',
-        incoming: { sub: 'Transferee · APP-2026-0149 · Submitted Aug 2, 2026', fields: [['Full name', 'Santos, Maria A.', true], ['Date of birth', '07/22/2008', true], ['Sex', 'Female', true], ['LRN', '108517230184', true], ['Previous school', 'Kapatagan National HS', true], ['Guardian contact', '0918 555 0149', false], ['Status', 'Pre-Enlisted', false]] },
-        existing: { sub: 'Student STU-2024-0771 · Record since 2024', fields: [['Full name', 'Santos, Maria Ann', true], ['Date of birth', '07/22/2008', true], ['Sex', 'Female', true], ['LRN', '108517230184', true], ['Previous school', 'Kapatagan National HS', true], ['Guardian contact', '0917 555 0991', false], ['Status', 'Inactive (Withdrawn)', false]] }
+        incoming: { sub: 'Transferee / APP-2026-0149 / Submitted Aug 2, 2026', fields: [['Full name', 'Santos, Maria A.', true], ['Date of birth', '07/22/2008', true], ['Sex', 'Female', true], ['LRN', '108517230184', true], ['Previous school', 'Kapatagan National HS', true], ['Guardian contact', '0918 555 0149', false], ['Status', 'Pre-Enlisted', false]] },
+        existing: { sub: 'Student STU-2024-0771 / Record since 2024', fields: [['Full name', 'Santos, Maria Ann', true], ['Date of birth', '07/22/2008', true], ['Sex', 'Female', true], ['LRN', '108517230184', true], ['Previous school', 'Kapatagan National HS', true], ['Guardian contact', '0917 555 0991', false], ['Status', 'Inactive (Withdrawn)', false]] }
       },
       'APP-2026-0140': {
         meter: '81% match confidence',
-        incoming: { sub: 'Returnee · APP-2026-0140 · Submitted Jul 28, 2026', fields: [['Full name', 'Garcia, Ana', true], ['Date of birth', '01/15/2008', true], ['Sex', 'Female', true], ['LRN', '112377981523', true], ['Previous school', 'St. Michael Academy', false], ['Guardian contact', '0923 555 0140', false], ['Status', 'Pending Requirements', false]] },
-        existing: { sub: 'Student STU-2022-0503 · Record since 2022', fields: [['Full name', 'Garcia, Ana Marie', true], ['Date of birth', '01/15/2008', true], ['Sex', 'Female', true], ['LRN', '112377981523', true], ['Previous school', 'Tambo Central School', false], ['Guardian contact', '0923 555 0140', false], ['Status', 'Enrolled', false]] }
+        incoming: { sub: 'Returnee / APP-2026-0140 / Submitted Jul 28, 2026', fields: [['Full name', 'Garcia, Ana', true], ['Date of birth', '01/15/2008', true], ['Sex', 'Female', true], ['LRN', '112377981523', true], ['Previous school', 'St. Michael Academy', false], ['Guardian contact', '0923 555 0140', false], ['Status', 'Pending Requirements', false]] },
+        existing: { sub: 'Student STU-2022-0503 / Record since 2022', fields: [['Full name', 'Garcia, Ana Marie', true], ['Date of birth', '01/15/2008', true], ['Sex', 'Female', true], ['LRN', '112377981523', true], ['Previous school', 'Tambo Central School', false], ['Guardian contact', '0923 555 0140', false], ['Status', 'Enrolled', false]] }
       },
       'APP-2026-0153': {
         meter: '78% match confidence',
-        incoming: { sub: 'Transferee · APP-2026-0153 · Submitted Aug 4, 2026', fields: [['Full name', 'Bautista, Carlo', false], ['Date of birth', '03/09/2009', true], ['Sex', 'Male', true], ['LRN', '121456789012', false], ['Previous school', 'Iligan City NHS', true], ['Guardian contact', '0922 555 0153', true], ['Status', 'Pre-Enlisted', false]] },
-        existing: { sub: 'Student STU-2023-1210 · Record since 2023', fields: [['Full name', 'Bautista, Carlos D.', false], ['Date of birth', '03/09/2009', true], ['Sex', 'Male', true], ['LRN', '120987654321', false], ['Previous school', 'Iligan City NHS', true], ['Guardian contact', '0922 555 0153', true], ['Status', 'Active', false]] }      }
+        incoming: { sub: 'Transferee / APP-2026-0153 / Submitted Aug 4, 2026', fields: [['Full name', 'Bautista, Carlo', false], ['Date of birth', '03/09/2009', true], ['Sex', 'Male', true], ['LRN', '121456789012', false], ['Previous school', 'Iligan City NHS', true], ['Guardian contact', '0922 555 0153', true], ['Status', 'Pre-Enlisted', false]] },
+        existing: { sub: 'Student STU-2023-1210 / Record since 2023', fields: [['Full name', 'Bautista, Carlos D.', false], ['Date of birth', '03/09/2009', true], ['Sex', 'Male', true], ['LRN', '120987654321', false], ['Previous school', 'Iligan City NHS', true], ['Guardian contact', '0922 555 0153', true], ['Status', 'Active', false]] }      }
     },
     pairStatus: {},
     records: {
-      'STU-2026-0452': { app: 'APP-2026-0152', name: 'Abad, Carla', initials: 'CA', meta: 'Grade 11 · ABM · Main — Iligan', status: 'pending', category: 'New Student — Regular', ref: 'CSH-0096', bracket: 'Bracket A', req: ['Complete', 'success'], reqDate: 'Aug 6, 2026', attend: ['present', 'present', 'present', 'present', 'present'], attendStatus: 'Verified', confirmable: true, confirmHint: 'Requirements complete AND attendance verified. Ready to confirm enrollment.' },
-      'STU-2026-0453': { app: 'APP-2026-0148', name: 'Dela Cruz, Juan', initials: 'JD', meta: 'Grade 11 · HUMSS · Main — Iligan', status: 'pending', category: 'New Student — Regular', ref: 'CSH-0089', bracket: 'Bracket A', req: ['Incomplete', 'danger'], reqDate: 'Aug 3, 2026', attend: ['present', 'present', 'present', 'present', 'present'], attendStatus: 'Verified', confirmable: false, confirmHint: 'Cannot confirm yet — requirements are still incomplete. Attendance is fully verified.' },
-      'STU-2026-0454': { app: 'APP-2026-0149', name: 'Santos, Maria A.', initials: 'MS', meta: 'Grade 11 · STEM · Main — Iligan', status: 'pending', category: 'Transferee — Voucher (ESC)', ref: 'CSH-0091', bracket: 'Bracket B', req: ['Incomplete', 'danger'], reqDate: 'Aug 5, 2026', attend: ['present', 'present', 'present', 'present', 'pending'], attendStatus: 'Not yet verified', confirmable: false, confirmHint: 'Cannot confirm yet — requirements are incomplete and attendance is not fully verified.' },
-      'STU-2026-0455': { app: 'APP-2026-0150', name: 'Reyes, Pedro', initials: 'PR', meta: 'Grade 11 · TVL-Cookery · Bugo — CDO', status: 'pending', category: 'New Student — Regular', ref: 'CSH-0093', bracket: 'Bracket A', req: ['Complete', 'success'], reqDate: 'Aug 5, 2026', attend: ['present', 'present', 'absent', 'present', 'present'], attendStatus: 'Not yet verified', confirmable: false, confirmHint: 'Requirements complete — attendance is not yet fully verified.' },
-      'STU-2026-0451': { app: 'APP-2026-0151', name: 'Lim, Angela', initials: 'AL', meta: '1st Year · BSOA · Kapatagan', status: 'enrolled', category: 'Returnee — Regular', ref: 'CSH-0095', bracket: 'Bracket B', req: ['Complete', 'success'], reqDate: 'Aug 6, 2026', attend: ['present', 'present', 'present', 'present', 'present'], attendStatus: 'Verified', confirmable: false, confirmHint: 'Student is already officially enrolled. Assign a section to complete sectioning.' },
-      'STU-2026-0457': { app: 'APP-2026-0157', name: 'Tan, Reggie', initials: 'RT', meta: 'Grade 12 · TVL-IT · Bugo — CDO', status: 'enrolled', category: 'Transferee — Regular', ref: 'CSH-0098', bracket: 'Bracket A', req: ['Complete', 'success'], reqDate: 'Aug 6, 2026', attend: ['present', 'present', 'present', 'present', 'present'], attendStatus: 'Verified', confirmable: false, confirmHint: 'Student is already officially enrolled and assigned to a section.' },
-      'STU-2026-0458': { app: 'APP-2026-0154', name: 'Villanueva, Carlo', initials: 'CV', meta: 'Grade 11 · ABM · Main — Iligan', status: 'pending', category: 'New Student — Regular', ref: 'CSH-0099', bracket: 'Bracket A', req: ['Incomplete', 'danger'], reqDate: 'Aug 6, 2026', attend: ['present', 'present', 'present', 'present', 'present'], attendStatus: 'Verified', confirmable: false, confirmHint: 'Cannot confirm yet — the PSA Birth Certificate is still missing.' },
-      'STU-2026-0459': { app: 'APP-2026-0155', name: 'Garcia, Anne', initials: 'AG', meta: 'Grade 11 · STEM · Main — Iligan', status: 'pending', category: 'New Student — Regular', ref: 'CSH-0100', bracket: 'Bracket B', req: ['Complete', 'success'], reqDate: 'Aug 6, 2026', attend: ['absent', 'absent', 'present', 'absent', 'present'], attendStatus: 'Not yet verified', confirmable: false, confirmHint: 'Requirements complete — attendance is below the first-week threshold.' }
+      'STU-2026-0452': { app: 'APP-2026-0152', name: 'Abad, Carla', initials: 'CA', meta: 'Grade 11 / ABM / Main, Iligan', status: 'pending', category: 'New Student: Regular', ref: 'CSH-0096', bracket: 'Bracket A', req: ['Complete', 'success'], reqDate: 'Aug 6, 2026', attend: ['present', 'present', 'present', 'present', 'present'], attendStatus: 'Verified', confirmable: true, confirmHint: 'Requirements complete AND attendance verified. Ready to confirm enrollment.' },
+      'STU-2026-0453': { app: 'APP-2026-0148', name: 'Dela Cruz, Juan', initials: 'JD', meta: 'Grade 11 / HUMSS / Main, Iligan', status: 'pending', category: 'New Student: Regular', ref: 'CSH-0089', bracket: 'Bracket A', req: ['Incomplete', 'danger'], reqDate: 'Aug 3, 2026', attend: ['present', 'present', 'present', 'present', 'present'], attendStatus: 'Verified', confirmable: false, confirmHint: 'Cannot confirm yet: requirements are still incomplete. Attendance is fully verified.' },
+      'STU-2026-0454': { app: 'APP-2026-0149', name: 'Santos, Maria A.', initials: 'MS', meta: 'Grade 11 / STEM / Main, Iligan', status: 'pending', category: 'Transferee: Voucher (ESC)', ref: 'CSH-0091', bracket: 'Bracket B', req: ['Incomplete', 'danger'], reqDate: 'Aug 5, 2026', attend: ['present', 'present', 'present', 'present', 'pending'], attendStatus: 'Not yet verified', confirmable: false, confirmHint: 'Cannot confirm yet: requirements are incomplete and attendance is not fully verified.' },
+      'STU-2026-0455': { app: 'APP-2026-0150', name: 'Reyes, Pedro', initials: 'PR', meta: 'Grade 11 / TVL-Cookery / Bugo, CDO', status: 'pending', category: 'New Student: Regular', ref: 'CSH-0093', bracket: 'Bracket A', req: ['Complete', 'success'], reqDate: 'Aug 5, 2026', attend: ['present', 'present', 'absent', 'present', 'present'], attendStatus: 'Not yet verified', confirmable: false, confirmHint: 'Requirements complete: attendance is not yet fully verified.' },
+      'STU-2026-0451': { app: 'APP-2026-0151', name: 'Lim, Angela', initials: 'AL', meta: '1st Year / BSOA / Kapatagan', status: 'enrolled', category: 'Returnee: Regular', ref: 'CSH-0095', bracket: 'Bracket B', req: ['Complete', 'success'], reqDate: 'Aug 6, 2026', attend: ['present', 'present', 'present', 'present', 'present'], attendStatus: 'Verified', confirmable: false, confirmHint: 'Student is already officially enrolled. Assign a section to complete sectioning.' },
+      'STU-2026-0457': { app: 'APP-2026-0157', name: 'Tan, Reggie', initials: 'RT', meta: 'Grade 12 / TVL-IT / Bugo, CDO', status: 'enrolled', category: 'Transferee: Regular', ref: 'CSH-0098', bracket: 'Bracket A', req: ['Complete', 'success'], reqDate: 'Aug 6, 2026', attend: ['present', 'present', 'present', 'present', 'present'], attendStatus: 'Verified', confirmable: false, confirmHint: 'Student is already officially enrolled and assigned to a section.' },
+      'STU-2026-0458': { app: 'APP-2026-0154', name: 'Villanueva, Carlo', initials: 'CV', meta: 'Grade 11 / ABM / Main, Iligan', status: 'pending', category: 'New Student: Regular', ref: 'CSH-0099', bracket: 'Bracket A', req: ['Incomplete', 'danger'], reqDate: 'Aug 6, 2026', attend: ['present', 'present', 'present', 'present', 'present'], attendStatus: 'Verified', confirmable: false, confirmHint: 'Cannot confirm yet: the PSA Birth Certificate is still missing.' },
+      'STU-2026-0459': { app: 'APP-2026-0155', name: 'Garcia, Anne', initials: 'AG', meta: 'Grade 11 / STEM / Main, Iligan', status: 'pending', category: 'New Student: Regular', ref: 'CSH-0100', bracket: 'Bracket B', req: ['Complete', 'success'], reqDate: 'Aug 6, 2026', attend: ['absent', 'absent', 'present', 'absent', 'present'], attendStatus: 'Not yet verified', confirmable: false, confirmHint: 'Requirements complete: attendance is below the first-week threshold.' }
     },
     sections: { 'STU-2026-0454': 'STEM-B', 'STU-2026-0455': 'Cookery-1', 'STU-2026-0457': 'ICT-2' },
     monitoring: {
@@ -286,8 +280,8 @@
         when: ''
       }
     },    reportLog: [
-      { when: 'Aug 7, 2026 10:42 AM', title: 'Enrollment Summary', criteria: 'Enrollment Summary · 2026-2027 · First Semester · Main Campus · All Tracks · Aug 01, 2026 - Aug 31, 2026', by: 'R. Santos', format: 'PDF' },
-      { when: 'Aug 6, 2026 03:20 PM', title: 'Missing Requirements', criteria: 'Missing Requirements · 2026-2027 · First Semester · All Campuses · All Tracks · Jul 01, 2026 - Aug 31, 2026', by: 'R. Santos', format: 'CSV' }
+      { when: 'Aug 7, 2026 10:42 AM', title: 'Enrollment Summary', criteria: 'Enrollment Summary / 2026-2027 / First Semester / Main Campus / All Tracks / Aug 01, 2026 - Aug 31, 2026', by: 'R. Santos', format: 'PDF' },
+      { when: 'Aug 6, 2026 03:20 PM', title: 'Missing Requirements', criteria: 'Missing Requirements / 2026-2027 / First Semester / All Campuses / All Tracks / Jul 01, 2026 - Aug 31, 2026', by: 'R. Santos', format: 'CSV' }
     ],
     // Form 137 / 138 / TOR requests handled by the registrar. Backs the
     // "Registrar Documents" report so it reads from the store like the rest.
@@ -317,15 +311,15 @@
         ]
       },
       periods: {
-        'SY2026-Q1': { id: 'SY2026-Q1', schoolYear: '2026–2027', label: 'Quarter 1', deadline: 'Aug 7, 2026', status: 'open', openedBy: 'R. Santos', openedAt: 'Jul 29, 2026 8:00 AM', finalizedBy: '', finalizedAt: '' },
-        'SY2025-Q4': { id: 'SY2025-Q4', schoolYear: '2025–2026', label: 'Quarter 4', deadline: 'Mar 28, 2026', status: 'finalized', openedBy: 'R. Santos', openedAt: 'Mar 1, 2026 8:00 AM', finalizedBy: 'R. Santos', finalizedAt: 'Apr 1, 2026 4:30 PM' }
+        'SY2026-Q1': { id: 'SY2026-Q1', schoolYear: '2026-2027', label: 'Quarter 1', deadline: 'Aug 7, 2026', status: 'open', openedBy: 'R. Santos', openedAt: 'Jul 29, 2026 8:00 AM', finalizedBy: '', finalizedAt: '' },
+        'SY2025-Q4': { id: 'SY2025-Q4', schoolYear: '2025-2026', label: 'Quarter 4', deadline: 'Mar 28, 2026', status: 'finalized', openedBy: 'R. Santos', openedAt: 'Mar 1, 2026 8:00 AM', finalizedBy: 'R. Santos', finalizedAt: 'Apr 1, 2026 4:30 PM' }
       },
       students: {
-        'STU-2026-0184': { appId: 'APP-2026-0148', name: 'Dela Cruz, Juan', initials: 'JD', lrn: '119270140008', gradeLevel: 'Grade 11', section: 'STEM A', campus: 'Iligan Main Campus', adviser: 'Nicole Chua', sectionHistory: [{ label: 'Grade 11 · STEM A', detail: 'SY 2026–2027 · Iligan Main Campus' }, { label: 'Grade 10 · Rizal', detail: 'SY 2025–2026 · Previous school' }] },
-        'STU-2026-0185': { appId: 'APP-2026-0149', name: 'Santos, Maria', initials: 'MS', lrn: '108517230184', gradeLevel: 'Grade 11', section: 'STEM A', campus: 'Iligan Main Campus', adviser: 'Nicole Chua', sectionHistory: [{ label: 'Grade 11 · STEM A', detail: 'SY 2026–2027 · Iligan Main Campus' }, { label: 'Grade 10 · STEM', detail: 'SY 2025–2026 · Kapatagan NHS' }] },
-        'STU-2026-0186': { appId: 'APP-2026-0150', name: 'Reyes, Pedro', initials: 'PR', lrn: '120381650117', gradeLevel: 'Grade 11', section: 'STEM A', campus: 'Iligan Main Campus', adviser: 'Nicole Chua', sectionHistory: [{ label: 'Grade 11 · STEM A', detail: 'SY 2026–2027 · Iligan Main Campus' }, { label: 'Grade 10 · Mabini', detail: 'SY 2025–2026 · Previous school' }] },
-        'STU-2026-0187': { appId: 'APP-2026-0151', name: 'Lim, Angela', initials: 'AL', lrn: '112500710292', gradeLevel: 'Grade 11', section: 'STEM A', campus: 'Iligan Main Campus', adviser: 'Nicole Chua', sectionHistory: [{ label: 'Grade 11 · STEM A', detail: 'SY 2026–2027 · Iligan Main Campus' }, { label: 'Grade 10 · Bonifacio', detail: 'SY 2025–2026 · Previous school' }] },
-        'STU-2026-0456': { appId: 'APP-2026-0153', name: 'Bautista, Carlo', initials: 'CB', lrn: '121456789012', gradeLevel: 'Grade 11', section: 'Cookery-1', campus: 'Bugo — CDO', adviser: 'Nicole Chua', sectionHistory: [{ label: 'Grade 11 · Cookery-1', detail: 'SY 2026–2027 · Bugo — CDO' }, { label: 'Grade 10 · Iligan City NHS', detail: 'SY 2025–2026 · Previous school' }] }
+        'STU-2026-0184': { appId: 'APP-2026-0148', name: 'Dela Cruz, Juan', initials: 'JD', lrn: '119270140008', gradeLevel: 'Grade 11', section: 'STEM A', campus: 'Iligan Main Campus', adviser: 'Nicole Chua', sectionHistory: [{ label: 'Grade 11 / STEM A', detail: 'SY 2026-2027 / Iligan Main Campus' }, { label: 'Grade 10 / Rizal', detail: 'SY 2025-2026 / Previous school' }] },
+        'STU-2026-0185': { appId: 'APP-2026-0149', name: 'Santos, Maria', initials: 'MS', lrn: '108517230184', gradeLevel: 'Grade 11', section: 'STEM A', campus: 'Iligan Main Campus', adviser: 'Nicole Chua', sectionHistory: [{ label: 'Grade 11 / STEM A', detail: 'SY 2026-2027 / Iligan Main Campus' }, { label: 'Grade 10 / STEM', detail: 'SY 2025-2026 / Kapatagan NHS' }] },
+        'STU-2026-0186': { appId: 'APP-2026-0150', name: 'Reyes, Pedro', initials: 'PR', lrn: '120381650117', gradeLevel: 'Grade 11', section: 'STEM A', campus: 'Iligan Main Campus', adviser: 'Nicole Chua', sectionHistory: [{ label: 'Grade 11 / STEM A', detail: 'SY 2026-2027 / Iligan Main Campus' }, { label: 'Grade 10 / Mabini', detail: 'SY 2025-2026 / Previous school' }] },
+        'STU-2026-0187': { appId: 'APP-2026-0151', name: 'Lim, Angela', initials: 'AL', lrn: '112500710292', gradeLevel: 'Grade 11', section: 'STEM A', campus: 'Iligan Main Campus', adviser: 'Nicole Chua', sectionHistory: [{ label: 'Grade 11 / STEM A', detail: 'SY 2026-2027 / Iligan Main Campus' }, { label: 'Grade 10 / Bonifacio', detail: 'SY 2025-2026 / Previous school' }] },
+        'STU-2026-0456': { appId: 'APP-2026-0153', name: 'Bautista, Carlo', initials: 'CB', lrn: '121456789012', gradeLevel: 'Grade 11', section: 'Cookery-1', campus: 'Bugo, CDO', adviser: 'Nicole Chua', sectionHistory: [{ label: 'Grade 11 / Cookery-1', detail: 'SY 2026-2027 / Bugo, CDO' }, { label: 'Grade 10 / Iligan City NHS', detail: 'SY 2025-2026 / Previous school' }] }
       },
       classes: {
         'CLS-GM-STEMA': { id: 'CLS-GM-STEMA', subject: 'General Mathematics', section: 'STEM A', gradeLevel: 'Grade 11', room: 'Room 204', teacher: 'Michael Reyes', periodId: 'SY2026-Q1', studentIds: ['STU-2026-0184', 'STU-2026-0185', 'STU-2026-0186', 'STU-2026-0187'], status: 'draft', submittedBy: '', submittedAt: '' },
@@ -355,11 +349,11 @@
         }
       },
       history: {
-        'STU-2026-0184': [{ subject: 'Oral Communication', schoolYear: '2026–2027', quarters: { q1: 89, q2: null, q3: null, q4: null }, finalGrade: null }, { subject: 'General Mathematics', schoolYear: '2026–2027', quarters: { q1: 87, q2: null, q3: null, q4: null }, finalGrade: null }, { subject: 'Earth Science', schoolYear: '2026–2027', quarters: { q1: 86, q2: null, q3: null, q4: null }, finalGrade: null }],
-        'STU-2026-0185': [{ subject: 'Oral Communication', schoolYear: '2026–2027', quarters: { q1: 93, q2: null, q3: null, q4: null }, finalGrade: null }, { subject: 'General Mathematics', schoolYear: '2026–2027', quarters: { q1: 94, q2: null, q3: null, q4: null }, finalGrade: null }, { subject: 'Statistics and Probability', schoolYear: '2026–2027', quarters: { q1: 91, q2: null, q3: null, q4: null }, finalGrade: null }],
-        'STU-2026-0186': [{ subject: 'Oral Communication', schoolYear: '2026–2027', quarters: { q1: 79, q2: null, q3: null, q4: null }, finalGrade: null }, { subject: 'General Mathematics', schoolYear: '2025–2026', quarters: { q1: 76, q2: 75, q3: 74, q4: 74 }, finalGrade: 75 }, { subject: 'Earth Science', schoolYear: '2026–2027', quarters: { q1: 78, q2: null, q3: null, q4: null }, finalGrade: null }],
-        'STU-2026-0187': [{ subject: 'Oral Communication', schoolYear: '2026–2027', quarters: { q1: 86, q2: null, q3: null, q4: null }, finalGrade: null }, { subject: 'General Mathematics', schoolYear: '2026–2027', quarters: { q1: 84, q2: null, q3: null, q4: null }, finalGrade: null }, { subject: 'Statistics and Probability', schoolYear: '2026–2027', quarters: { q1: 84, q2: null, q3: null, q4: null }, finalGrade: null }],
-        'STU-2026-0456': [{ subject: 'Cookery Fundamentals', schoolYear: '2026–2027', quarters: { q1: null, q2: null, q3: null, q4: null }, finalGrade: null }]
+        'STU-2026-0184': [{ subject: 'Oral Communication', schoolYear: '2026-2027', quarters: { q1: 89, q2: null, q3: null, q4: null }, finalGrade: null }, { subject: 'General Mathematics', schoolYear: '2026-2027', quarters: { q1: 87, q2: null, q3: null, q4: null }, finalGrade: null }, { subject: 'Earth Science', schoolYear: '2026-2027', quarters: { q1: 86, q2: null, q3: null, q4: null }, finalGrade: null }],
+        'STU-2026-0185': [{ subject: 'Oral Communication', schoolYear: '2026-2027', quarters: { q1: 93, q2: null, q3: null, q4: null }, finalGrade: null }, { subject: 'General Mathematics', schoolYear: '2026-2027', quarters: { q1: 94, q2: null, q3: null, q4: null }, finalGrade: null }, { subject: 'Statistics and Probability', schoolYear: '2026-2027', quarters: { q1: 91, q2: null, q3: null, q4: null }, finalGrade: null }],
+        'STU-2026-0186': [{ subject: 'Oral Communication', schoolYear: '2026-2027', quarters: { q1: 79, q2: null, q3: null, q4: null }, finalGrade: null }, { subject: 'General Mathematics', schoolYear: '2025-2026', quarters: { q1: 76, q2: 75, q3: 74, q4: 74 }, finalGrade: 75 }, { subject: 'Earth Science', schoolYear: '2026-2027', quarters: { q1: 78, q2: null, q3: null, q4: null }, finalGrade: null }],
+        'STU-2026-0187': [{ subject: 'Oral Communication', schoolYear: '2026-2027', quarters: { q1: 86, q2: null, q3: null, q4: null }, finalGrade: null }, { subject: 'General Mathematics', schoolYear: '2026-2027', quarters: { q1: 84, q2: null, q3: null, q4: null }, finalGrade: null }, { subject: 'Statistics and Probability', schoolYear: '2026-2027', quarters: { q1: 84, q2: null, q3: null, q4: null }, finalGrade: null }],
+        'STU-2026-0456': [{ subject: 'Cookery Fundamentals', schoolYear: '2026-2027', quarters: { q1: null, q2: null, q3: null, q4: null }, finalGrade: null }]
       },
       adviserNotes: {
         'STU-2026-0184': [{ type: 'Attendance follow-up', priority: 'Standard', text: 'Student recorded three absences this period. Coordinate with subject teachers before parent follow-up.', status: 'Active', adviser: 'Nicole Chua', when: 'Aug 4, 2026 2:20 PM' }, { type: 'Parent contacted', priority: 'Standard', text: 'Attendance concern discussed by phone; guardian acknowledged the notice.', status: 'Resolved', adviser: 'Nicole Chua', when: 'Aug 4, 2026 1:45 PM' }],
@@ -373,35 +367,35 @@
         'INC-2026-002': { id: 'INC-2026-002', studentId: 'STU-2026-0456', classId: 'CLS-CA-COOKERY1', periodId: 'SY2026-Q1', assessmentKey: 'pt1', status: 'pending_teacher', notes: [{ text: 'Performance Task 1 score is pending after the transferee’s first practical assessment.', by: 'R. Santos', when: 'Aug 7, 2026 9:15 AM' }], resolvedAt: '', resolvedBy: '' }
       },
       corrections: {
-        'GCR-2026-004': { id: 'GCR-2026-004', studentId: 'STU-2026-0186', subject: 'General Mathematics', schoolYear: '2025–2026', quarterKey: 'q4', periodId: 'SY2025-Q4', currentGrade: 74, proposedGrade: 78, reason: 'Completed requirement', explanation: 'Student completed the documented missing performance task within the authorized completion period.', attachment: { name: 'completion-evidence.pdf', type: 'application/pdf', size: 184320 }, status: 'principal_review', submittedBy: 'Michael Reyes', submittedAt: 'Aug 4, 2026 10:32 AM', audit: [{ action: 'Submitted by subject teacher', by: 'Michael Reyes', when: 'Aug 4, 2026 10:32 AM' }] }
+        'GCR-2026-004': { id: 'GCR-2026-004', studentId: 'STU-2026-0186', subject: 'General Mathematics', schoolYear: '2025-2026', quarterKey: 'q4', periodId: 'SY2025-Q4', currentGrade: 74, proposedGrade: 78, reason: 'Completed requirement', explanation: 'Student completed the documented missing performance task within the authorized completion period.', attachment: { name: 'completion-evidence.pdf', type: 'application/pdf', size: 184320 }, status: 'principal_review', submittedBy: 'Michael Reyes', submittedAt: 'Aug 4, 2026 10:32 AM', audit: [{ action: 'Submitted by subject teacher', by: 'Michael Reyes', when: 'Aug 4, 2026 10:32 AM' }] }
       },
       audit: [{ action: 'Quarter 1 grading period opened', by: 'R. Santos', when: 'Jul 29, 2026 8:00 AM' }]
     }
   };
 
-  // Section catalog — real capacity/building/room data, replacing the old
+  // Section catalog: real capacity/building/room data, replacing the old
   // decorative hardcoded table. `baseline` represents seats already used by
   // other cohorts/programs this prototype doesn't model (kept so the demo
   // still has a genuinely full section to show the capacity block).
   const SECTIONS = {
-    'STEM-A': { track: 'ACADEMIC', strand: 'STEM', campus: 'Main — Iligan', building: 'Iligan Main — Bldg. A (Senior High Wing)', room: 'Room 201', capacity: 40, baseline: 40 },
-    'STEM-B': { track: 'ACADEMIC', strand: 'STEM', campus: 'Main — Iligan', building: 'Iligan Main — Bldg. A (Senior High Wing)', room: 'Room 202', capacity: 40, baseline: 35 },
-    'STEM-C': { track: 'ACADEMIC', strand: 'STEM', campus: 'Main — Iligan', building: 'Iligan Main — Bldg. A (Senior High Wing)', room: 'Room 203', capacity: 40, baseline: 22 },
-    'HUMSS-1': { track: 'ACADEMIC', strand: 'HUMSS', campus: 'Main — Iligan', building: 'Iligan Main — Bldg. B (Annex, rented)', room: 'Room 105', capacity: 40, baseline: 0 },
-    'ABM-1': { track: 'ACADEMIC', strand: 'ABM', campus: 'Main — Iligan', building: 'Iligan Main — Bldg. B (Annex, rented)', room: 'Room 106', capacity: 40, baseline: 0 },
-    'GAS-1': { track: 'ACADEMIC', strand: 'GAS', campus: 'Kapatagan', building: 'Kapatagan Campus — Main Building', room: 'Room 3', capacity: 35, baseline: 0 },
-    'Cookery-1': { track: 'TVL', strand: 'CA', campus: 'Bugo — CDO', building: 'Bugo Campus — TVL Workshop Building', room: 'Culinary Lab 1', capacity: 25, baseline: 18 },
-    'ICT-2': { track: 'TVL', strand: 'IT', campus: 'Bugo — CDO', building: 'Bugo Campus — TVL Workshop Building', room: 'Computer Lab 2', capacity: 30, baseline: 24 },
-    'HRM-1': { track: 'TVL', strand: 'HRM', campus: 'Bugo — CDO', building: 'Bugo Campus — TVL Workshop Building', room: 'Hospitality Lab', capacity: 30, baseline: 12 },
+    'STEM-A': { track: 'ACADEMIC', strand: 'STEM', campus: 'Main, Iligan', building: 'Iligan Main: Bldg. A (Senior High Wing)', room: 'Room 201', capacity: 40, baseline: 40 },
+    'STEM-B': { track: 'ACADEMIC', strand: 'STEM', campus: 'Main, Iligan', building: 'Iligan Main: Bldg. A (Senior High Wing)', room: 'Room 202', capacity: 40, baseline: 35 },
+    'STEM-C': { track: 'ACADEMIC', strand: 'STEM', campus: 'Main, Iligan', building: 'Iligan Main: Bldg. A (Senior High Wing)', room: 'Room 203', capacity: 40, baseline: 22 },
+    'HUMSS-1': { track: 'ACADEMIC', strand: 'HUMSS', campus: 'Main, Iligan', building: 'Iligan Main: Bldg. B (Annex, rented)', room: 'Room 105', capacity: 40, baseline: 0 },
+    'ABM-1': { track: 'ACADEMIC', strand: 'ABM', campus: 'Main, Iligan', building: 'Iligan Main: Bldg. B (Annex, rented)', room: 'Room 106', capacity: 40, baseline: 0 },
+    'GAS-1': { track: 'ACADEMIC', strand: 'GAS', campus: 'Kapatagan', building: 'Kapatagan Campus: Main Building', room: 'Room 3', capacity: 35, baseline: 0 },
+    'Cookery-1': { track: 'TVL', strand: 'CA', campus: 'Bugo, CDO', building: 'Bugo Campus: TVL Workshop Building', room: 'Culinary Lab 1', capacity: 25, baseline: 18 },
+    'ICT-2': { track: 'TVL', strand: 'IT', campus: 'Bugo, CDO', building: 'Bugo Campus: TVL Workshop Building', room: 'Computer Lab 2', capacity: 30, baseline: 24 },
+    'HRM-1': { track: 'TVL', strand: 'HRM', campus: 'Bugo, CDO', building: 'Bugo Campus: TVL Workshop Building', room: 'Hospitality Lab', capacity: 30, baseline: 12 },
     // Kapatagan and the remaining TVL specialisations, so every campus can
     // actually place the strands it accepts applications for.
-    'STEM-K1': { track: 'ACADEMIC', strand: 'STEM', campus: 'Kapatagan', building: 'Kapatagan Campus — Main Building', room: 'Room 5', capacity: 35, baseline: 9 },
-    'HUMSS-K1': { track: 'ACADEMIC', strand: 'HUMSS', campus: 'Kapatagan', building: 'Kapatagan Campus — Main Building', room: 'Room 6', capacity: 35, baseline: 6 },
-    'ABM-K1': { track: 'ACADEMIC', strand: 'ABM', campus: 'Kapatagan', building: 'Kapatagan Campus — Annex', room: 'Room 8', capacity: 35, baseline: 4 },
-    'EIM-1': { track: 'TVL', strand: 'EIM', campus: 'Bugo — CDO', building: 'Bugo Campus — TVL Workshop Building', room: 'Electrical Shop', capacity: 30, baseline: 10 },
-    'OM-1': { track: 'TVL', strand: 'OM', campus: 'Main — Iligan', building: 'Iligan Main — Bldg. B (Annex, rented)', room: 'Room 108', capacity: 30, baseline: 7 },
-    'PN-1': { track: 'TVL', strand: 'PN', campus: 'Main — Iligan', building: 'Iligan Main — Bldg. C (Health Sciences)', room: 'Nursing Skills Lab', capacity: 30, baseline: 11 },
-    'CE-1': { track: 'TVL', strand: 'CE', campus: 'Bugo — CDO', building: 'Bugo Campus — TVL Workshop Building', room: 'Computer Lab 1', capacity: 30, baseline: 15 }
+    'STEM-K1': { track: 'ACADEMIC', strand: 'STEM', campus: 'Kapatagan', building: 'Kapatagan Campus: Main Building', room: 'Room 5', capacity: 35, baseline: 9 },
+    'HUMSS-K1': { track: 'ACADEMIC', strand: 'HUMSS', campus: 'Kapatagan', building: 'Kapatagan Campus: Main Building', room: 'Room 6', capacity: 35, baseline: 6 },
+    'ABM-K1': { track: 'ACADEMIC', strand: 'ABM', campus: 'Kapatagan', building: 'Kapatagan Campus: Annex', room: 'Room 8', capacity: 35, baseline: 4 },
+    'EIM-1': { track: 'TVL', strand: 'EIM', campus: 'Bugo, CDO', building: 'Bugo Campus: TVL Workshop Building', room: 'Electrical Shop', capacity: 30, baseline: 10 },
+    'OM-1': { track: 'TVL', strand: 'OM', campus: 'Main, Iligan', building: 'Iligan Main: Bldg. B (Annex, rented)', room: 'Room 108', capacity: 30, baseline: 7 },
+    'PN-1': { track: 'TVL', strand: 'PN', campus: 'Main, Iligan', building: 'Iligan Main: Bldg. C (Health Sciences)', room: 'Nursing Skills Lab', capacity: 30, baseline: 11 },
+    'CE-1': { track: 'TVL', strand: 'CE', campus: 'Bugo, CDO', building: 'Bugo Campus: TVL Workshop Building', room: 'Computer Lab 1', capacity: 30, baseline: 15 }
   };
 
   // ---------------------------------------------------------------------------
@@ -413,7 +407,7 @@
   // generated below from regional name and address pools (Iligan City, Cagayan
   // de Oro, Lanao del Norte, Misamis Occidental).
   //
-  // Generation is deterministic — a fixed-seed PRNG, never Math.random() — so
+  // Generation is deterministic: a fixed-seed PRNG, never Math.random(): so
   // the same cohort appears on every load and after "Reset Demo". A rehearsed
   // demo therefore shows exactly the same figures as the live one.
   // ---------------------------------------------------------------------------
@@ -438,17 +432,17 @@
   // weight = roughly how many of the cohort come from each locality, so the
   // campus split in the Enrollment Summary looks like a real catchment area.
   const LOCALITIES = [
-    { weight: 34, city: 'Iligan City', province: 'Lanao del Norte', campus: 'Main — Iligan', campusKey: 'main', barangays: ['Pala-o', 'Tibanga', 'Hinaplanon', 'Tubod', 'Saray', 'Mahayahay', 'San Miguel', 'Villa Verde', 'Santiago', 'Bara-as', 'Buru-un', 'Dalipuga', 'Kiwalan', 'Maria Cristina', 'Suarez', 'Ubaldo Laya', 'Acmac', 'Poblacion'], schools: ['Iligan City National High School', 'Iligan City East National High School', 'Lanao del Norte National High School', 'MSU-IIT Integrated Developmental School', 'Saint Peter College'] },
+    { weight: 34, city: 'Iligan City', province: 'Lanao del Norte', campus: 'Main, Iligan', campusKey: 'main', barangays: ['Pala-o', 'Tibanga', 'Hinaplanon', 'Tubod', 'Saray', 'Mahayahay', 'San Miguel', 'Villa Verde', 'Santiago', 'Bara-as', 'Buru-un', 'Dalipuga', 'Kiwalan', 'Maria Cristina', 'Suarez', 'Ubaldo Laya', 'Acmac', 'Poblacion'], schools: ['Iligan City National High School', 'Iligan City East National High School', 'Lanao del Norte National High School', 'MSU-IIT Integrated Developmental School', 'Saint Peter College'] },
     { weight: 3, city: 'Tubod', province: 'Lanao del Norte', campus: 'Kapatagan', campusKey: 'kapatagan', barangays: ['Poblacion', 'Baroy Daku', 'Dalama', 'Pinilingan'], schools: ['Tubod National High School', 'Lanao del Norte National High School'] },
     { weight: 3, city: 'Lala', province: 'Lanao del Norte', campus: 'Kapatagan', campusKey: 'kapatagan', barangays: ['Maranding', 'Poblacion', 'Darumawang Bucana', 'Tenazas'], schools: ['Maranding National High School', 'Lala National High School'] },
     { weight: 5, city: 'Kapatagan', province: 'Lanao del Norte', campus: 'Kapatagan', campusKey: 'kapatagan', barangays: ['Poblacion', 'Bansarvil', 'Buenavista', 'Malinas', 'Taguitic', 'Butadon'], schools: ['Kapatagan National High School', 'Bansarvil National High School'] },
     { weight: 2, city: 'Baroy', province: 'Lanao del Norte', campus: 'Kapatagan', campusKey: 'kapatagan', barangays: ['Poblacion', 'Andil', 'Bagong Bayan'], schools: ['Baroy National High School'] },
     { weight: 2, city: 'Kolambugan', province: 'Lanao del Norte', campus: 'Kapatagan', campusKey: 'kapatagan', barangays: ['Poblacion', 'Inudaran', 'Muntay'], schools: ['Kolambugan National High School'] },
     { weight: 2, city: 'Sultan Naga Dimaporo', province: 'Lanao del Norte', campus: 'Kapatagan', campusKey: 'kapatagan', barangays: ['Payong', 'Pandanan', 'Karim'], schools: ['Sultan Naga Dimaporo National High School'] },
-    { weight: 2, city: 'Linamon', province: 'Lanao del Norte', campus: 'Main — Iligan', campusKey: 'main', barangays: ['Poblacion', 'Larapan', 'Samburon'], schools: ['Linamon National High School'] },
-    { weight: 2, city: 'Bacolod', province: 'Lanao del Norte', campus: 'Main — Iligan', campusKey: 'main', barangays: ['Poblacion', 'Delabayan', 'Esperanza'], schools: ['Bacolod National High School'] },
-    { weight: 2, city: 'Maigo', province: 'Lanao del Norte', campus: 'Main — Iligan', campusKey: 'main', barangays: ['Poblacion', 'Balagatasa', 'Inoboran'], schools: ['Maigo National High School'] },
-    { weight: 26, city: 'Cagayan de Oro', province: 'Misamis Oriental', campus: 'Bugo — CDO', campusKey: 'bugo', barangays: ['Bugo', 'Puerto', 'Gusa', 'Lapasan', 'Carmen', 'Nazareth', 'Kauswagan', 'Balulang', 'Macasandig', 'Agusan', 'Tablon', 'Bulua', 'Patag', 'Camaman-an'], schools: ['Cagayan de Oro City National High School', 'Gusa Regional Science High School', 'Bugo National High School', 'Misamis Oriental General Comprehensive High School'] },
+    { weight: 2, city: 'Linamon', province: 'Lanao del Norte', campus: 'Main, Iligan', campusKey: 'main', barangays: ['Poblacion', 'Larapan', 'Samburon'], schools: ['Linamon National High School'] },
+    { weight: 2, city: 'Bacolod', province: 'Lanao del Norte', campus: 'Main, Iligan', campusKey: 'main', barangays: ['Poblacion', 'Delabayan', 'Esperanza'], schools: ['Bacolod National High School'] },
+    { weight: 2, city: 'Maigo', province: 'Lanao del Norte', campus: 'Main, Iligan', campusKey: 'main', barangays: ['Poblacion', 'Balagatasa', 'Inoboran'], schools: ['Maigo National High School'] },
+    { weight: 26, city: 'Cagayan de Oro', province: 'Misamis Oriental', campus: 'Bugo, CDO', campusKey: 'bugo', barangays: ['Bugo', 'Puerto', 'Gusa', 'Lapasan', 'Carmen', 'Nazareth', 'Kauswagan', 'Balulang', 'Macasandig', 'Agusan', 'Tablon', 'Bulua', 'Patag', 'Camaman-an'], schools: ['Cagayan de Oro City National High School', 'Gusa Regional Science High School', 'Bugo National High School', 'Misamis Oriental General Comprehensive High School'] },
     { weight: 6, city: 'Ozamiz City', province: 'Misamis Occidental', campus: 'Kapatagan', campusKey: 'kapatagan', barangays: ['Aguada', 'Carangan', 'Catadman-Manabay', 'Lam-an', 'Tinago', 'Banadero'], schools: ['Ozamiz City National High School', 'La Salle University Integrated School'] },
     { weight: 4, city: 'Oroquieta City', province: 'Misamis Occidental', campus: 'Kapatagan', campusKey: 'kapatagan', barangays: ['Poblacion I', 'Layawan', 'Taboc Norte', 'Mobod'], schools: ['Oroquieta City National High School', 'Misamis Occidental National High School'] },
     { weight: 3, city: 'Tangub City', province: 'Misamis Occidental', campus: 'Kapatagan', campusKey: 'kapatagan', barangays: ['Maloro', 'Poblacion', 'Migpange'], schools: ['Tangub City National High School'] },
@@ -549,7 +543,7 @@
 
       out.applicants[appId] = {
         name, lrn: `1${pad(between(0, 99999999999), 11)}`, category,
-        programLabel: `${strand} · ${grade}`, program: 'shs',
+        programLabel: `${strand} / ${grade}`, program: 'shs',
         submittedAt,
         campus: place.campus, campusKey: place.campusKey,
         queueStatus, evalStatus: queueStatus === 'enrolled' ? 'ready' : queueStatus === 'review' ? 'review' : 'review', flag: '',
@@ -573,10 +567,10 @@
       DOC_NAMES.forEach((doc, idx) => { docs[doc] = mix[idx]; });
       out.requirements[appId] = { docs, contact, email: `${emailBase}@email.com` };
 
-      const audit = [`Application created by R. Santos — ${submittedAt} ${pad(between(8, 11), 2)}:${pad(between(0, 59), 2)} AM`];
+      const audit = [`Application created by R. Santos: ${submittedAt} ${pad(between(8, 11), 2)}:${pad(between(0, 59), 2)} AM`];
       const flagged = DOC_NAMES.filter(doc => docs[doc] === 'missing');
-      if (flagged.length) audit.unshift(`${flagged[0]} marked Missing by R. Santos — Aug ${Math.min(11, submittedDay + 1)}, 2026 ${pad(between(1, 4), 2)}:${pad(between(0, 59), 2)} PM`);
-      if (mix.every(status => status === 'submitted')) audit.unshift(`All documents verified by R. Santos — Aug ${Math.min(11, submittedDay + 2)}, 2026 ${pad(between(8, 11), 2)}:${pad(between(0, 59), 2)} AM`);
+      if (flagged.length) audit.unshift(`${flagged[0]} marked Missing by R. Santos: Aug ${Math.min(11, submittedDay + 1)}, 2026 ${pad(between(1, 4), 2)}:${pad(between(0, 59), 2)} PM`);
+      if (mix.every(status => status === 'submitted')) audit.unshift(`All documents verified by R. Santos: Aug ${Math.min(11, submittedDay + 2)}, 2026 ${pad(between(8, 11), 2)}:${pad(between(0, 59), 2)} AM`);
       out.audits[appId] = audit;
 
       const attendanceMix = pick(ATTENDANCE_MIXES);
@@ -594,9 +588,9 @@
         const enrolledNow = queueStatus === 'enrolled';
         out.records[studentId] = {
           app: appId, name, initials: `${first[0]}${last[0]}`,
-          meta: `${grade} · ${strand} · ${place.campus}`,
+          meta: `${grade} / ${strand} / ${place.campus}`,
           status: enrolledNow ? 'enrolled' : 'pending',
-          category: `${category} Student — Regular`,
+          category: `${category} Student: Regular`,
           ref: `CSH-${pad(200 + i, 4)}`, bracket: pick(['Bracket A', 'Bracket B', 'Bracket C']),
           req: complete ? ['Complete', 'success'] : ['Incomplete', 'danger'],
           reqDate: submittedAt,
@@ -605,7 +599,7 @@
           confirmable: !enrolledNow && complete && attendanceMix.every(day => day === 'Present'),
           confirmHint: enrolledNow
             ? 'Student is already officially enrolled.'
-            : complete ? 'Requirements complete — check attendance before confirming.' : 'Cannot confirm yet — requirements are still incomplete.'
+            : complete ? 'Requirements complete: check attendance before confirming.' : 'Cannot confirm yet: requirements are still incomplete.'
         };
 
         if (enrolledNow) {
@@ -662,8 +656,8 @@
           appId: record.app, name: record.name, initials: record.initials, lrn: app.lrn,
           gradeLevel: app.grade, section, campus: info.campus, adviser,
           sectionHistory: [
-            { label: `${app.grade} · ${section}`, detail: `SY 2026–2027 · ${info.campus}` },
-            { label: `${app.grade === 'Grade 12' ? 'Grade 11' : 'Grade 10'} · ${app.strand}`, detail: `SY 2025–2026 · ${app.school || 'Previous school'}` }
+            { label: `${app.grade} / ${section}`, detail: `SY 2026-2027 / ${info.campus}` },
+            { label: `${app.grade === 'Grade 12' ? 'Grade 11' : 'Grade 10'} / ${app.strand}`, detail: `SY 2025-2026 / ${app.school || 'Previous school'}` }
           ]
         };
         out.academic.adviserNotes[studentId] = [];
@@ -673,7 +667,7 @@
       subjects.forEach((subject, subjectIdx) => {
         const classId = `CLS-BULK-${section.toUpperCase().replace(/[^A-Z0-9]/g, '')}-${subjectIdx + 1}`;
         out.academic.classes[classId] = {
-          id: classId, subject, section, gradeLevel: members[0].record.meta.split('·')[0].trim(),
+          id: classId, subject, section, gradeLevel: members[0].record.meta.split('/')[0].trim(),
           room: info.room, teacher: TEACHERS[(sectionIdx + subjectIdx) % TEACHERS.length],
           periodId: 'SY2026-Q1', studentIds,
           status: 'submitted', submittedBy: TEACHERS[(sectionIdx + subjectIdx) % TEACHERS.length], submittedAt: 'Aug 6, 2026 10:00 AM'
@@ -701,7 +695,7 @@
             scores, quarterGrade, status: complete ? 'submitted' : 'incomplete', updatedAt: 'Aug 6, 2026 10:00 AM'
           };
           out.academic.history[studentId].push({
-            subject, schoolYear: '2026–2027',
+            subject, schoolYear: '2026-2027',
             quarters: { q1: quarterGrade, q2: null, q3: null, q4: null }, finalGrade: null
           });
         });
@@ -732,7 +726,7 @@
     try {
       const raw = localStorage.getItem(STORE_KEY);
       if (raw) { data = JSON.parse(raw); return; }
-    } catch (e) { /* corrupted storage — reseed */ }
+    } catch (e) { /* corrupted storage: reseed */ }
     data = clone(SEED);
     persist(false);
   }
@@ -750,18 +744,35 @@
   }
 
   function normalize() {
+    const cleanDisplay = value => value === String.fromCharCode(8212) ? 'Not recorded' : value
+      .replaceAll(String.fromCharCode(183), '/')
+      .replaceAll(String.fromCharCode(8211), '-')
+      .replaceAll('Bugo ' + String.fromCharCode(8212) + ' CDO', 'Bugo, CDO')
+      .replaceAll('Main ' + String.fromCharCode(8212) + ' Iligan', 'Main, Iligan')
+      .replaceAll(' ' + String.fromCharCode(8212) + ' ', ': ');
+    const displayFields = new Set(['programLabel', 'campus', 'meta', 'label', 'detail', 'schoolYear', 'lastSchoolYear', 'category', 'action']);
+    function normalizeDisplayFields(value) {
+      if (!value || typeof value !== 'object') return;
+      for (const [key, item] of Object.entries(value)) {
+        if (typeof item === 'string' && displayFields.has(key)) value[key] = cleanDisplay(item);
+        else if (item && typeof item === 'object') normalizeDisplayFields(item);
+      }
+    }
+    normalizeDisplayFields(data);
+    Object.keys(data.audits || {}).forEach(id => {
+      data.audits[id] = data.audits[id].map(entry => typeof entry === 'string' ? cleanDisplay(entry) : entry);
+    });
     Object.keys(data.applicants).forEach(key => { data.applicants[key].id = key; });
     if (!data.academic) data.academic = clone(SEED.academic);
     else mergeMissing(data.academic, SEED.academic);
     if (!data.monitoring) data.monitoring = clone(SEED.monitoring);
     else mergeMissing(data.monitoring, SEED.monitoring);
     if (!data.priorStudents) data.priorStudents = clone(SEED.priorStudents);
-    if (!data.legacyStudents) data.legacyStudents = clone(SEED.legacyStudents);
     recomputeAllPairs();    persist(false);
   }
 
   function persist(emit = true) {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) { /* storage full/unavailable — keep in memory */ }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) { /* storage full/unavailable: keep in memory */ }
     if (emit) document.dispatchEvent(new CustomEvent('store:change'));
   }
 
@@ -777,9 +788,9 @@
   function addApplicant(partial) {
     const id = partial.id || nextAppId();
     data.applicants[id] = Object.assign({
-      name: '', lrn: '', category: 'New', programLabel: '—', program: 'shs',
+      name: '', lrn: '', category: 'New', programLabel: 'Not recorded', program: 'shs',
       submittedAt: '',
-      campus: 'Main — Iligan', campusKey: 'main',
+      campus: 'Main, Iligan', campusKey: 'main',
       queueStatus: 'pre-enlisted', evalStatus: 'ready', flag: '',
       grade: 'Grade 11', track: 'ACADEMIC', strand: '', delivery: [], deliveryOther: '',
       lrnStatus: 'With LRN', psa: '', last: '', first: '', middle: '', ext: '',
@@ -794,9 +805,9 @@
     if (!data.applicants[id].submittedAt) data.applicants[id].submittedAt = stampDate();
     // Give new applicants a default requirement + attendance profile so every screen sees them.
     if (!data.requirements[id]) {
-      data.requirements[id] = { docs: { 'PSA Birth Certificate': 'pending', 'Form 137': 'pending', 'Certificate of Completion': 'pending', 'Good Moral Certificate': 'pending' }, contact: partial.contact || '—', email: partial.email || '' };
+      data.requirements[id] = { docs: { 'PSA Birth Certificate': 'pending', 'Form 137': 'pending', 'Certificate of Completion': 'pending', 'Good Moral Certificate': 'pending' }, contact: partial.contact || 'Not recorded', email: partial.email || '' };
     }
-    if (!data.audits[id]) data.audits[id] = ['Application created by R. Santos — ' + stamp()];
+    if (!data.audits[id]) data.audits[id] = ['Application created by R. Santos: ' + stamp()];
     if (!data.attendance[id]) {
       data.attendance[id] = { req: 'Pending', log: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map(day => ({ day, date: '', status: 'Pending' })) };
     }
@@ -815,9 +826,9 @@
     data.applicants[id] = Object.assign(data.applicants[id], partial, { id });
     if (!data.applicants[id].submittedAt) data.applicants[id].submittedAt = stampDate();
     if (!data.requirements[id]) {
-      data.requirements[id] = { docs: { 'PSA Birth Certificate': 'pending', 'Form 137': 'pending', 'Certificate of Completion': 'pending', 'Good Moral Certificate': 'pending' }, contact: partial.contact || '—', email: partial.email || '' };
+      data.requirements[id] = { docs: { 'PSA Birth Certificate': 'pending', 'Form 137': 'pending', 'Certificate of Completion': 'pending', 'Good Moral Certificate': 'pending' }, contact: partial.contact || 'Not recorded', email: partial.email || '' };
     }
-    if (!data.audits[id]) data.audits[id] = ['Application created by R. Santos — ' + stamp()];
+    if (!data.audits[id]) data.audits[id] = ['Application created by R. Santos: ' + stamp()];
     if (!data.attendance[id]) {
       data.attendance[id] = { req: 'Pending', log: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map(day => ({ day, date: '', status: 'Pending' })) };
     }
@@ -853,7 +864,7 @@
     if (!req) return;
     req.docs[doc] = status;
     if (!data.audits[id]) data.audits[id] = [];
-    data.audits[id].unshift(`${doc} marked ${status} by R. Santos — ${stamp()}`);
+    data.audits[id].unshift(`${doc} marked ${status} by R. Santos: ${stamp()}`);
     deriveRequirements(id);
     persist();
   }
@@ -876,25 +887,12 @@
     persist();
   }
 
-// ============================================================================
-  // ICI2-13 — Duplicate Applicant Detection
-  //
-  // Rules (from the implementation plan, Feature 2.2):
-  //   1. Exact LRN match                          -> LRN_EXACT  (definite)
-  //   2. Fuzzy name (last + first) AND same DOB   -> NAME_DOB   (suspected)
-  //   Anything else (name only, DOB only)         -> no flag
-  // A hit sets the DUPLICATE_FLAG state (flag:'dup', evalStatus:'flag',
-  // queueStatus:'review') and builds a pair for the Duplicate Records screen.
-  //
-  // Scanned: enrolled/pending student records, other applicants, and legacy
-  // students. NOT scanned: priorStudents — a shared LRN there is a continuing
-  // student, handled by findPriorStudent / linkPriorStudent.
-  // ============================================================================
-  const NAME_THRESHOLD = 0.8;
-
+  // ---- name-similarity matching (replaces hand-authored match flags) ----
+  // Simple, explainable Levenshtein-ratio on the normalized full name, with
+  // exact-match bonuses for DOB/LRN (less error-prone identifiers than a
+  // typed name): no external library, deliberately easy to defend live.
   function normalizeName(s) {
-    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-      .replace(/[^a-z\s]/g, '').replace(/\s+/g, ' ').trim();
+    return String(s || '').toLowerCase().replace(/[^a-z\s]/g, '').replace(/\s+/g, ' ').trim();
   }
 
   function levenshtein(a, b) {
@@ -915,62 +913,30 @@
   function nameSimilarity(a, b) {
     const x = normalizeName(a), y = normalizeName(b);
     if (!x || !y) return 0;
+    const dist = levenshtein(x, y);
     const maxLen = Math.max(x.length, y.length);
-    return maxLen ? Math.max(0, 1 - levenshtein(x, y) / maxLen) : 0;
+    return maxLen ? Math.max(0, 1 - dist / maxLen) : 0;
   }
 
-  // 12 digits or nothing — placeholders like '—' or partial typing never match.
-  function normLrn(v) {
-    const d = String(v || '').replace(/\D/g, '');
-    return d.length === 12 ? d : '';
-  }
-
-  // mm/dd/yyyy (tolerates 3/9/2009, 03-09-2009, 03.09.2009) -> yyyy-mm-dd
-  function normDob(v) {
-    const m = String(v || '').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
-    return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : '';
-  }
-
-  // Accepts {last, first} or a "Last, First M." name string.
-  function nameParts(r) {
-    let last = r.last, first = r.first;
-    if ((!last || !first) && r.name) {
-      const [l, ...f] = String(r.name).split(',');
-      last = l;
-      first = f.join(' ');
-    }
-    return { last: normalizeName(last), first: normalizeName(first).split(' ')[0] || '' };
-  }
-
-  // Last AND first name must both be close. Only the first given name is
-  // compared, so "Maria" ~ "Maria Ann" and "Carlo" ~ "Carlos D.".
-  function personNameSimilarity(a, b) {
-    const x = nameParts(a), y = nameParts(b);
-    if (!x.last || !y.last || !x.first || !y.first) return 0;
-    return Math.min(nameSimilarity(x.last, y.last), nameSimilarity(x.first, y.first));
-  }
-
-  // Field-level highlight for the side-by-side screen. Blank/placeholder values
-  // never count as a match.
+  // Full-name fields use fuzzy similarity; every other identifying field
+  // ("Status" excluded: it's contextual, not identity) requires an exact match.
   function deriveFieldMatch(label, a, b) {
     if (label === 'Status') return false;
-    if (label === 'Full name') return personNameSimilarity({ name: a }, { name: b }) >= NAME_THRESHOLD;
-    if (label === 'LRN') { const x = normLrn(a); return Boolean(x) && x === normLrn(b); }
-    if (label === 'Date of birth') { const x = normDob(a); return Boolean(x) && x === normDob(b); }
+    if (label === 'Full name') return nameSimilarity(a, b) >= 0.7;
     const la = String(a || '').trim().toLowerCase();
     const lb = String(b || '').trim().toLowerCase();
-    return Boolean(la) && la !== '—' && la === lb;
+    return Boolean(la) && la === lb;
   }
 
-  // Tiered match of two {name | last+first, dob, lrn} identities.
+  // Composite confidence score for two {name, dob, lrn} identities.
   function computeMatch(a, b) {
-    const nameSim = personNameSimilarity(a, b);
-    const lrnMatch = Boolean(normLrn(a.lrn)) && normLrn(a.lrn) === normLrn(b.lrn);
-    const dobMatch = Boolean(normDob(a.dob)) && normDob(a.dob) === normDob(b.dob);
-    let type = null, score = 0;
-    if (lrnMatch) { type = 'LRN_EXACT'; score = 0.99; }
-    else if (dobMatch && nameSim >= NAME_THRESHOLD) { type = 'NAME_DOB'; score = Math.min(0.98, 0.5 + 0.5 * nameSim); }
-    return { type, score, nameSim, dobMatch, lrnMatch };
+    const nameSim = nameSimilarity(a.name, b.name);
+    let score = nameSim;
+    const dobMatch = Boolean(a.dob) && a.dob === b.dob;
+    const lrnMatch = Boolean(a.lrn) && a.lrn === b.lrn;
+    if (dobMatch) score += (1 - score) * 0.5;
+    if (lrnMatch) score += (1 - score) * 0.6;
+    return { score: Math.min(0.99, score), nameSim, dobMatch, lrnMatch };
   }
 
   function getFieldValue(sub, label) {
@@ -978,7 +944,8 @@
     return row ? row[1] : '';
   }
 
-  // Recomputes a pair's per-field match flags + overall meter from its own values.
+  // Recomputes a pair's per-field match flags + overall meter from its own
+  // field values: keeps seeded names/values intact, derives the rest honestly.
   function recomputePair(pair) {
     if (!pair) return pair;
     pair.incoming.fields = pair.incoming.fields.map(([label, value]) => [label, value, deriveFieldMatch(label, value, getFieldValue(pair.existing, label))]);
@@ -993,90 +960,54 @@
     Object.values(data.pairs).forEach(recomputePair);
   }
 
-  // Every match for a candidate {last, first, name?, dob, lrn}, best first.
-  // Each: { kind: 'record'|'applicant'|'legacy', id, name, type, score }
-  function findDuplicates(candidate, excludeAppId) {
-    const out = [];
-    const seenApps = new Set();
-    const consider = (kind, id, rec) => {
-      const r = computeMatch(candidate, rec);
-      if (r.type) out.push({ kind, id, name: rec.name, type: r.type, score: r.score });
-    };
-    // Student records first, so an applicant who already has a student ID is
-    // reported once, under the student ID.
-    Object.entries(data.records).forEach(([sid, rec]) => {
-      seenApps.add(rec.app);
-      if (rec.app === excludeAppId) return;
-      const linked = data.applicants[rec.app] || {};
-      consider('record', sid, { name: rec.name, dob: linked.dob, lrn: linked.lrn });
-    });
-    Object.values(data.applicants).forEach(app => {
-      if (app.id === excludeAppId || seenApps.has(app.id)) return;
-      consider('applicant', app.id, app);
-    });
-    Object.entries(data.legacyStudents || {}).forEach(([sid, s]) => consider('legacy', sid, s));
-    return out.sort((x, y) => y.score - x.score);
-  }
-
-  // Back-compat wrapper: best single match, or null.
+  // Live scan for a possible duplicate against every other applicant + every
+  // existing student record: used by the Encode Profile "as you type" suggestion.
   function suggestDuplicate(candidate, excludeAppId) {
-    return findDuplicates(candidate, excludeAppId)[0] || null;
+    let best = null;
+    Object.values(data.applicants).forEach(app => {
+      if (app.id === excludeAppId) return;
+      const { score } = computeMatch(candidate, { name: app.name, dob: app.dob, lrn: app.lrn });
+      if (score >= 0.55 && (!best || score > best.score)) best = { kind: 'applicant', id: app.id, name: app.name, score };
+    });
+    Object.entries(data.records).forEach(([sid, rec]) => {
+      if (rec.app === excludeAppId) return;
+      const linked = data.applicants[rec.app];
+      const { score } = computeMatch(candidate, { name: rec.name, dob: linked ? linked.dob : '', lrn: linked ? linked.lrn : '' });
+      if (score >= 0.55 && (!best || score > best.score)) best = { kind: 'record', id: sid, name: rec.name, score };
+    });
+    return best;
   }
 
-  // ICI2-13 entry point: scan, set DUPLICATE_FLAG, build the review pair.
-  function runDuplicateCheck(appId) {
-    const app = data.applicants[appId];
-    if (!app) return null;
-    // Already merged/rejected by the registrar — don't re-flag.
-    if (data.pairStatus[appId]) return { flagged: false, resolved: true, matches: [] };
-    const matches = findDuplicates(app, appId);
-    if (!matches.length) {
-      // Data was corrected and no longer matches: drop the stale flag + pair.
-      if (app.flag === 'dup' || data.pairs[appId]) { delete data.pairs[appId]; app.flag = ''; }
-      persist();
-      return { flagged: false, matches };
-    }
-    delete data.pairs[appId];                 // rebuild from the current form data
-    createPairFromMatch(appId, matches[0]);
-    Object.assign(app, { flag: 'dup', evalStatus: 'flag', queueStatus: 'review' });
-    persist();
-    return { flagged: true, matches };
-  }
-
-  // Builds the side-by-side pair for the Duplicate Records screen from a match.
+  // Builds a real (non-persona) duplicate pair from a live suggestDuplicate() match.
   function createPairFromMatch(appId, match) {
-    if (!match || data.pairs[appId]) return null;
+    if (data.pairs[appId] || !match) return null;
     const app = data.applicants[appId];
     if (!app) return null;
-    const ex = { dob: '', lrn: '', sex: app.sex, school: '—', contact: '—', status: 'Active' };
+    let existingDob = '', existingLrn = '', existingSex = app.sex, existingSchool = app.school || 'Not recorded', existingContact = app.guardianContact || 'Not recorded', existingStatus = 'Active';
     if (match.kind === 'record') {
       const rec = data.records[match.id];
       const linked = rec ? data.applicants[rec.app] : null;
-      if (linked) Object.assign(ex, { dob: linked.dob, lrn: linked.lrn, sex: linked.sex, school: linked.school || '—', contact: linked.guardianContact || '—' });
-      ex.status = rec && rec.status === 'enrolled' ? 'Active' : 'Inactive';
-    } else if (match.kind === 'legacy') {
-      const s = data.legacyStudents[match.id];
-      if (s) Object.assign(ex, { dob: s.dob, lrn: s.lrn, sex: s.sex, school: s.school || '—', contact: s.guardianContact || '—', status: s.status || 'Active' });
+      if (linked) { existingDob = linked.dob; existingLrn = linked.lrn; existingSex = linked.sex; existingSchool = linked.school || 'Not recorded'; existingContact = linked.guardianContact || 'Not recorded'; }
+      existingStatus = rec && rec.status === 'enrolled' ? 'Active' : 'Inactive';
     } else {
       const other = data.applicants[match.id];
-      if (other) Object.assign(ex, { dob: other.dob, lrn: other.lrn, sex: other.sex, school: other.school || '—', contact: other.guardianContact || '—' });
-      ex.status = 'Pre-Enlisted';
+      if (other) { existingDob = other.dob; existingLrn = other.lrn; existingSex = other.sex; existingSchool = other.school || 'Not recorded'; existingContact = other.guardianContact || 'Not recorded'; }
+      existingStatus = 'Pre-Enlisted';
     }
-    const existingLabel = match.kind === 'applicant' ? 'Application ' + match.id : 'Student ' + match.id;
     data.pairs[appId] = {
       meter: '',
       incoming: {
-        sub: `${app.category} · ${appId} · Submitted ${app.submittedAt || stampDate()}`,
+        sub: `${app.category} / ${appId} / Submitted ${stampDate()}`,
         fields: [
-          ['Full name', app.name, false], ['Date of birth', app.dob, false], ['Sex', app.sex, false], ['LRN', app.lrn || '—', false],
-          ['Previous school', app.school || '—', false], ['Guardian contact', app.guardianContact || '—', false], ['Status', 'Pre-Enlisted', false]
+          ['Full name', app.name, false], ['Date of birth', app.dob, false], ['Sex', app.sex, false], ['LRN', app.lrn || 'Not recorded', false],
+          ['Previous school', app.school || 'Not recorded', false], ['Guardian contact', app.guardianContact || 'Not recorded', false], ['Status', 'Pre-Enlisted', false]
         ]
       },
       existing: {
-        sub: `${existingLabel} · ${match.name}`,
+        sub: `${match.kind === 'record' ? 'Student ' + match.id : 'Application ' + match.id} / ${match.name}`,
         fields: [
-          ['Full name', match.name, false], ['Date of birth', ex.dob, false], ['Sex', ex.sex, false], ['LRN', ex.lrn || '—', false],
-          ['Previous school', ex.school, false], ['Guardian contact', ex.contact, false], ['Status', ex.status, false]
+          ['Full name', match.name, false], ['Date of birth', existingDob, false], ['Sex', existingSex, false], ['LRN', existingLrn || 'Not recorded', false],
+          ['Previous school', existingSchool, false], ['Guardian contact', existingContact, false], ['Status', existingStatus, false]
         ]
       }
     };
@@ -1084,6 +1015,7 @@
     persist();
     return data.pairs[appId];
   }
+
   // ---- record helpers ----
   function getRecords() { return data.records; }
   function getRecord(id) { return data.records[id]; }
@@ -1124,7 +1056,7 @@
     return true;
   }
 
-  // Rooms/locations roster — Section | Track/Specialization | Campus | Building | Room | capacity.
+  // Rooms/locations roster: Section | Track/Specialization | Campus | Building | Room | capacity.
   // Enrolled counts are derived live from data.sections, not hardcoded.
   function sectionRoster() {
     return Object.entries(SECTIONS).map(([name, info]) => {
@@ -1187,8 +1119,8 @@
   }
 
   function categoryLabel(app) {
-    const map = { New: 'New Student — Regular', Transferee: 'Transferee — Voucher (ESC)', Returnee: 'Returnee — Regular' };
-    return map[app.category] || app.category || 'New Student — Regular';
+    const map = { New: 'New Student: Regular', Transferee: 'Transferee: Voucher (ESC)', Returnee: 'Returnee: Regular' };
+    return map[app.category] || app.category || 'New Student: Regular';
   }
 
   function createRecord(appId) {
@@ -1202,7 +1134,7 @@
     data.records[sid] = {
       app: appId, name: app.name,
       initials: initialsOf(app.name),
-      meta: `${app.programLabel} · ${app.campus}`,
+      meta: `${app.programLabel} / ${app.campus}`,
       status: 'pending',
       category: categoryLabel(app),
       ref: nextRef(),
@@ -1239,26 +1171,26 @@
     data.pairs[appId] = {
       meter: p.meter || '78% match confidence',
       incoming: {
-        sub: `${app.category} · ${appId} · Submitted ${stampDate()}`,
+        sub: `${app.category} / ${appId} / Submitted ${stampDate()}`,
         fields: [
           ['Full name', app.name, true],
           ['Date of birth', app.dob, true],
           ['Sex', app.sex, true],
-          ['LRN', app.lrn || '—', true],
-          ['Previous school', app.school || '—', true],
-          ['Guardian contact', app.guardianContact || '—', false],
+          ['LRN', app.lrn || 'Not recorded', true],
+          ['Previous school', app.school || 'Not recorded', true],
+          ['Guardian contact', app.guardianContact || 'Not recorded', false],
           ['Status', 'Pre-Enlisted', false]
         ]
       },
       existing: {
-        sub: `Student ${p.existingId} · Record since 2023`,
+        sub: `Student ${p.existingId} / Record since 2023`,
         fields: [
           ['Full name', p.existingName, false],
           ['Date of birth', app.dob, true],
           ['Sex', app.sex, true],
           ['LRN', p.existingLrn, false],
-          ['Previous school', app.school || '—', true],
-          ['Guardian contact', app.guardianContact || '—', false],
+          ['Previous school', app.school || 'Not recorded', true],
+          ['Guardian contact', app.guardianContact || 'Not recorded', false],
           ['Status', 'Active', false]
         ]
       }
@@ -1279,13 +1211,13 @@
     { n: 8, label: 'Enrolled & Assigned', screen: 'enrolled.html' }
   ];
 
-  // Demo personas — realistic applicant data + per-stage scripts.
+  // Demo personas: realistic applicant data + per-stage scripts.
   const PERSONAS = {
     new: {
-      label: 'New Student — Clean Run', dup: false, section: 'STEM-B',
+      label: 'New Student: Clean Run', dup: false, section: 'STEM-B',
       meter: '', existingName: '', existingId: '', existingLrn: '',
       category: 'New', grade: 'Grade 11', track: 'ACADEMIC', strand: 'STEM',
-      campus: 'Main — Iligan', campusKey: 'main', program: 'shs',
+      campus: 'Main, Iligan', campusKey: 'main', program: 'shs',
       last: 'Villanueva', first: 'Bea', middle: 'Marie', ext: '',
       lrnStatus: 'With LRN', lrn: '121567830945', psa: 'PSA-2026-000771',
       dob: '05/12/2009', sex: 'Female', age: '17', contact: '0917 555 0156', email: 'bea.villanueva@email.com',
@@ -1298,10 +1230,10 @@
       uploads: { 'PSA Birth Certificate': 'PSA-Villanueva.pdf', 'Form 137': 'Form137-Villanueva.pdf', 'Certificate of Completion': 'Completion-Villanueva.pdf', 'Good Moral Certificate': 'GoodMoral-Villanueva.pdf' }
     },
     transferee: {
-      label: 'Transferee — Duplicate Flag', dup: true, section: 'Cookery-1',
+      label: 'Transferee: Duplicate Flag', dup: true, section: 'Cookery-1',
       meter: '78% match confidence', existingName: 'Bautista, Carlos D.', existingId: 'STU-2023-1210', existingLrn: '120987654321',
       category: 'Transferee', grade: 'Grade 11', track: 'TVL', strand: 'CA',
-      campus: 'Bugo — CDO', campusKey: 'bugo', program: 'shs',
+      campus: 'Bugo, CDO', campusKey: 'bugo', program: 'shs',
       last: 'Bautista', first: 'Carlo', middle: 'Dizon', ext: '',
       lrnStatus: 'With LRN', lrn: '121456789012', psa: 'PSA-2024-003182',
       dob: '03/09/2009', sex: 'Male', age: '17', contact: '0922 555 0153', email: 'carlo.bautista@email.com',
@@ -1314,7 +1246,7 @@
       uploads: { 'PSA Birth Certificate': 'PSA-Bautista.pdf', 'Form 137': 'Form137-Bautista.pdf', 'Certificate of Completion': 'Completion-Bautista.pdf', 'Good Moral Certificate': 'GoodMoral-Bautista.pdf' }
     },
     returnee: {
-      label: 'Returnee — Follow-Up Needed', dup: false, section: 'GAS-1',
+      label: 'Returnee: Follow-Up Needed', dup: false, section: 'GAS-1',
       meter: '', existingName: '', existingId: '', existingLrn: '',
       category: 'Returnee', grade: 'Grade 12', track: 'ACADEMIC', strand: 'GAS',
       campus: 'Kapatagan', campusKey: 'kapatagan', program: 'shs',
@@ -1397,7 +1329,7 @@
     if (req) {
       req.docs = clone(prior.docs);
       if (!data.audits[appId]) data.audits[appId] = [];
-      data.audits[appId].unshift(`Requirements carried over from prior enrollment — ${priorId}, ${prior.lastGradeLevel}, SY ${prior.lastSchoolYear} — no resubmission required — R. Santos — ${stamp()}`);
+      data.audits[appId].unshift(`Requirements carried over from prior enrollment: ${priorId}, ${prior.lastGradeLevel}, SY ${prior.lastSchoolYear}: no resubmission required: R. Santos: ${stamp()}`);
       deriveRequirements(appId);
     }
     persist();
@@ -1559,9 +1491,9 @@
     Object.entries(data.academic.classes).forEach(([classId, academicClass]) => {
       if (!academicClass.studentIds.includes(studentId) || academicClass.periodId !== 'SY2026-Q1') return;
       const result = calculateAcademicGrade(classId, studentId);
-      let row = history.find(item => item.subject === academicClass.subject && item.schoolYear === '2026–2027');
+      let row = history.find(item => item.subject === academicClass.subject && item.schoolYear === '2026-2027');
       if (!row) {
-        row = { subject: academicClass.subject, schoolYear: '2026–2027', quarters: { q1: null, q2: null, q3: null, q4: null }, finalGrade: null };
+        row = { subject: academicClass.subject, schoolYear: '2026-2027', quarters: { q1: null, q2: null, q3: null, q4: null }, finalGrade: null };
         history.push(row);
       }
       row.quarters.q1 = result.grade;
@@ -1705,7 +1637,7 @@
     getRequirements, setRequirement, getAudits,
     getAttendance, setAttendance,
     startJourney, getJourney, getPersona, flagPair, setStage,
-      getPair, getPairStatus, resolvePair, suggestDuplicate, createPairFromMatch, findDuplicates, runDuplicateCheck,
+    getPair, getPairStatus, resolvePair, suggestDuplicate, createPairFromMatch,
     getRecords, getRecord, confirmRecord, assignSection, removeRecord,
     SECTIONS, sectionRoster,
     getReportLog, addReport, removeReport, getMonitoringCase, recordIntervention,

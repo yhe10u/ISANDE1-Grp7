@@ -1,4 +1,4 @@
-// Requirements Checklist demo interactions — backed by the shared localStorage store.
+// Requirements Checklist demo interactions: backed by the shared localStorage store.
 const tbody = document.querySelector('#req-body');
 const resultCount = document.querySelector('#result-count');
 const search = document.querySelector('#req-search');
@@ -38,12 +38,12 @@ function renderRows() {
   const applicants = Object.values(Store.applicants);
   renderRequirementStats(applicants);
   tbody.innerHTML = applicants.map(app => {
-    const req = Store.getRequirements(app.id) || { docs: {}, contact: '—', email: '' };
+    const req = Store.getRequirements(app.id) || { docs: {}, contact: 'Not recorded', email: '' };
     const [label, tone] = overallStatus(app.id);
     return `<tr data-status="${label.toLowerCase()}" data-program="${app.program}" data-name="${app.name}" data-app="${app.id}" data-category="${app.category}">
       <td>
         <div class="student-cell">
-          <div><strong>${app.name}</strong><small>LRN ${app.lrn || '—'}</small></div>
+          <div><strong>${app.name}</strong><small>LRN ${app.lrn || 'Not recorded'}</small></div>
         </div>
       </td>
       <td>${app.id}</td>
@@ -91,12 +91,12 @@ function showToast(title, detail) {
 }
 toast.querySelector('button').addEventListener('click', () => toast.classList.remove('show'));
 
-// Per-student document state (status per requirement) — stored centrally.
+// Per-student document state (status per requirement): stored centrally.
 const DOCS = ['PSA Birth Certificate', 'Form 137', 'Certificate of Completion', 'Good Moral Certificate'];
 const STATUS_LABEL = { submitted: 'Submitted', missing: 'Missing', pending: 'Pending', invalid: 'Invalid' };
 const STATUS_PILL = { submitted: 'success', missing: 'danger', pending: 'warning', invalid: 'danger' };
 
-function stateFor(id) { return Store.getRequirements(id) || { docs: {}, contact: '—', email: '' }; }
+function stateFor(id) { return Store.getRequirements(id) || { docs: {}, contact: 'Not recorded', email: '' }; }
 
 // ---- Contact Details popup: student's own info + parent/guardian info,
 // so the registrar can see who's actually reachable before following up. ----
@@ -108,9 +108,9 @@ function showContactDetails(appId) {
   const app = Store.applicants[appId];
   if (!app) return;
   document.querySelector('#cd-student-meta').innerHTML =
-    `<span><strong>Name:</strong> ${app.name}</span><span><strong>Contact No.:</strong> ${app.contact || '—'}</span><span><strong>Email:</strong> ${app.email || '—'}</span>`;
+    `<span><strong>Name:</strong> ${app.name}</span><span><strong>Contact No.:</strong> ${app.contact || 'Not recorded'}</span><span><strong>Email:</strong> ${app.email || 'Not recorded'}</span>`;
   document.querySelector('#cd-guardian-meta').innerHTML =
-    `<span><strong>Father:</strong> ${app.father || '—'}</span><span><strong>Mother:</strong> ${app.mother || '—'}</span><span><strong>Guardian:</strong> ${app.guardian || '—'}</span><span><strong>Guardian Contact No.:</strong> ${app.guardianContact || '—'}</span>`;
+    `<span><strong>Father:</strong> ${app.father || 'Not recorded'}</span><span><strong>Mother:</strong> ${app.mother || 'Not recorded'}</span><span><strong>Guardian:</strong> ${app.guardian || 'Not recorded'}</span><span><strong>Guardian Contact No.:</strong> ${app.guardianContact || 'Not recorded'}</span>`;
   document.querySelector('#cd-call-student').href = app.contact ? `tel:${app.contact}` : '#';
   document.querySelector('#cd-call-guardian').href = app.guardianContact ? `tel:${app.guardianContact}` : '#';
   openContactModal();
@@ -228,10 +228,10 @@ function openById(id) {
   [...tbody.querySelectorAll('tr')].forEach(r => r.style.background = '');
   row.style.background = '#eaf3f8';
   showRequirements(row);
-  showToast('Application opened', `${row.dataset.name} (${id}) — requirements checklist loaded from the Enrollment Queue.`);
+  showToast('Application opened', `${row.dataset.name} (${id}): requirements checklist loaded from the Enrollment Queue.`);
   return true;
 }
 const deepLink = new URLSearchParams(location.search).get('app');
 if (deepLink && !openById(deepLink)) {
-  showToast('Application not found', `${deepLink} is not in the queue — showing the full list.`);
+  showToast('Application not found', `${deepLink} is not in the queue: showing the full list.`);
 }

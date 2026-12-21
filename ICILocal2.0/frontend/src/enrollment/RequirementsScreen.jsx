@@ -21,10 +21,11 @@ function ChecklistDialog({id,onClose,onSaved}){
 }
 export default function RequirementsScreen(){
   const [params,setParams]=useSearchParams(),[search,setSearch]=useState(''),[status,setStatus]=useState(''),[program,setProgram]=useState(''),[page,setPage]=useState(0);
+  const [campus,setCampus]=useState(''),[term,setTerm]=useState('');
   const selected=params.get('applicationId');
   const effectiveSearch=useDebouncedValue(search);
   const reference=useResource('/api/enrollment/reference-data');
-  const query=new URLSearchParams({search:effectiveSearch,requirementsStatus:status,programId:program,page:String(page),size:'25'});
+  const query=new URLSearchParams({search:effectiveSearch,requirementsStatus:status,programId:program,campusId:campus,termId:term,page:String(page),size:'25'});
   const directory=useResource(`/api/enrollment/applications?${query}`);
   const rows=directory.data?.items??[];
   return <div className="enrollment-workspace"><header className="page-heading enrollment-heading"><div><p className="eyebrow">Enrollment management</p><h1>Requirements</h1><p>Track submitted credentials and review their verification history.</p></div><Link className="button button-outline" to="/enrollment/queue">Back to Queue</Link></header>
@@ -33,6 +34,8 @@ export default function RequirementsScreen(){
       <div className="enrollment-filters requirements-filters"><label>Search<input type="search" aria-label="Search requirements" maxLength={200} value={search} onChange={event=>{setSearch(event.target.value);setPage(0);}} placeholder="Name, application number or LRN"/></label>
         <label>Status<select aria-label="Filter by requirement status" value={status} onChange={event=>{setStatus(event.target.value);setPage(0);}}><option value="">All statuses</option>{['Complete','Incomplete','Pending'].map(value=><option key={value}>{value}</option>)}</select></label>
         <label>Program<select aria-label="Filter by program" value={program} onChange={event=>{setProgram(event.target.value);setPage(0);}}><option value="">All programs</option>{reference.data?.programs.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <label>Campus<select aria-label="Filter by campus" value={campus} onChange={event=>{setCampus(event.target.value);setPage(0);}}><option value="">All campuses</option>{reference.data?.campuses?.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <label>Academic term<select aria-label="Filter by academic term" value={term} onChange={event=>{setTerm(event.target.value);setPage(0);}}><option value="">All terms</option>{reference.data?.terms?.map(item=><option key={item.id} value={item.id}>{item.academicYear?`${item.academicYear} / `:''}{item.name}</option>)}</select></label>
       </div><Failure error={directory.error} reload={directory.reload}/>{directory.loading&&<p role="status">Loading applications…</p>}
       {!directory.loading&&!directory.error&&(rows.length?<div className="enrollment-table-wrap"><table className="enrollment-table requirements-table"><thead><tr><th>Applicant</th><th>App ID</th><th>Category</th><th>Program</th><th>Overall status</th><th>Last updated</th><th>Action</th></tr></thead><tbody>{rows.map(row=><tr key={row.id}><td><strong>{row.name}</strong><small>LRN {row.lrn||'Not provided'}</small></td><td>{row.applicationNumber}</td><td>{row.category}</td><td>{row.program}</td><td><span className={`status status-${row.requirementsStatus==='Complete'?'success':row.requirementsStatus==='Incomplete'?'danger':'warning'}`}>{row.requirementsStatus}</span></td><td>{row.requirementsUpdatedAt?new Date(row.requirementsUpdatedAt).toLocaleString():'Not recorded'}</td><td><button className="button button-outline enrollment-view" onClick={()=>setParams({applicationId:String(row.id)})} aria-label={`Open ${row.applicationNumber}`}>View</button></td></tr>)}</tbody></table></div>:<div className="empty-state enrollment-empty"><h3>No matching applicants</h3><p>Try changing or clearing the search and filters.</p></div>)}
       <Pager page={page} total={directory.data?.total??0} onChange={setPage} disabled={directory.loading}/>

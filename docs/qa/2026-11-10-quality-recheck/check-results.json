@@ -1,0 +1,29 @@
+{
+  "commit": "7109d2a0aa5e462555302c3645034ce361c7df06",
+  "backend": {
+    "passed": 78,
+    "failed": 0
+  },
+  "frontend": {
+    "passed": 83,
+    "failed": 0
+  },
+  "schema": {
+    "passed": 15,
+    "failed": 0
+  },
+  "browser": {
+    "passed": 13,
+    "skipped": 1,
+    "failed": 0
+  },
+  "builds": [
+    "backend verify/package passed",
+    "frontend production build passed"
+  ],
+  "npmKnownAdvisories": 0,
+  "githubCi": "success",
+  "readSpeedRequests": 42,
+  "httpErrors": 0,
+  "applicationCodeChanged": false
+}

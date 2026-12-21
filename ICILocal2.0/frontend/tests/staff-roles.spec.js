@@ -30,7 +30,9 @@ test('administrator provisions accounts and every staff role signs in to an allo
   await page.goto('/administration/users');await page.getByLabel('Username',{exact:true}).fill(account.username);await page.getByLabel('Password',{exact:true}).fill(password);await page.getByRole('button',{name:'Sign in',exact:true}).click();
   await expect(page.getByRole('heading',{name:account.heading,exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Access denied',exact:true})).toHaveCount(0);
   await page.reload();await expect(page.getByRole('heading',{name:account.heading,exact:true})).toBeVisible();
-  if(!['ROLE_ADMIN','ROLE_REGISTRAR'].includes(account.role))await expect(page.getByText(/You are signed in. This workflow is still under development/)).toBeVisible();
+  const placeholder=page.getByText(/You are signed in. This workflow is still under development/);
+  // Guidance and Cashiering landing screens are still placeholders; every other role now lands on a working screen.
+  if(['ROLE_GUIDANCE','ROLE_CASHIER_REF'].includes(account.role))await expect(placeholder).toBeVisible();else await expect(placeholder).toHaveCount(0);
  }
  expect(errors).toEqual([]);
 });

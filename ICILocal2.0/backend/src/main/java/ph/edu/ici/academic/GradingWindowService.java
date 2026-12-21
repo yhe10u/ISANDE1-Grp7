@@ -33,12 +33,14 @@ public class GradingWindowService {
                s.grade_level AS "gradeLevel",p.id AS "gradingPeriodId",p.code AS period,
                w.deadline,w.locked_at AS "lockedAt",w.locked_by AS "lockedBy",
                w.finalized_at AS "finalizedAt",w.finalized_by AS "finalizedBy",w.reason,
+               lu.full_name AS "lockedByName",fu.full_name AS "finalizedByName",
                coalesce(w.version,0) AS version,
                CASE WHEN w.finalized_at IS NOT NULL THEN 'finalized'
                     WHEN w.locked_at IS NOT NULL OR w.deadline<=clock_timestamp() THEN 'locked'
                     ELSE 'open' END AS status
         FROM sections s JOIN grading_periods p ON p.term_id=s.term_id
         LEFT JOIN section_grading_windows w ON w.section_id=s.id AND w.grading_period_id=p.id
+        LEFT JOIN users lu ON lu.id=w.locked_by LEFT JOIN users fu ON fu.id=w.finalized_by
         """;
 
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
@@ -75,15 +77,17 @@ public class GradingWindowService {
     public Map<String,Object> detail(long sectionId,long periodId){
         var window=current(sectionId,periodId,false);
         var classes=db.queryForList("""
-            SELECT co.id AS "classId",sub.code AS "subjectCode",sub.name AS subject,
+            SELECT co.id AS "classId",sub.code AS "subjectCode",sub.name AS subject,tu.full_name AS teacher,
                    count(e.id) AS students,
+                   count(ic.id) AS "unresolvedInc",
                    count(e.id) FILTER (WHERE g.state='submitted') AS submitted,
                    count(e.id) FILTER (WHERE g.state='finalized') AS finalized
-            FROM class_offerings co JOIN subjects sub ON sub.id=co.subject_id
+            FROM class_offerings co JOIN subjects sub ON sub.id=co.subject_id JOIN users tu ON tu.id=co.teacher_id
             LEFT JOIN class_memberships cm ON cm.class_id=co.id
             LEFT JOIN enrollments e ON e.id=cm.enrollment_id AND e.status IN ('provisional','enrolled')
             LEFT JOIN grades g ON g.class_id=co.id AND g.enrollment_id=e.id AND g.grading_period_id=:period
-            WHERE co.section_id=:section GROUP BY co.id,sub.id ORDER BY co.id
+            LEFT JOIN incomplete_cases ic ON ic.grade_id=g.id AND ic.status<>'resolved'
+            WHERE co.section_id=:section GROUP BY co.id,sub.id,tu.id ORDER BY co.id
             """,Map.of("section",sectionId,"period",periodId));
         return Map.of("window",window,"classes",classes);
     }

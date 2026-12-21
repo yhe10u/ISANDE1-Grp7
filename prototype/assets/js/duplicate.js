@@ -1,4 +1,4 @@
-// Duplicate Records demo interactions — backed by the shared localStorage store.
+// Duplicate Records demo interactions: backed by the shared localStorage store.
 const tbody = document.querySelector('#dup-body');
 const resultCount = document.querySelector('#result-count');
 const search = document.querySelector('#dup-search');
@@ -41,7 +41,7 @@ function renderPairs() {
       <td><strong>${incomingName}</strong></td>
       <td>${app}</td>
       <td><strong>${existingName}</strong></td>
-      <td>${existingId ? existingId[0] : '—'}</td>
+      <td>${existingId ? existingId[0] : 'Not recorded'}</td>
       <td><span class="status-pill ${meterTone}">${meter}%</span></td>
       <td><span class="badge ${badge[1]}">${badge[0]}</span></td>
       <td class="action-cell"><button class="row-action">${status ? 'View' : 'Review'}</button></td>
@@ -107,7 +107,7 @@ function openPair(row) {
 
   if (status) {
     note.className = 'resolve-note show';
-    note.innerHTML = `Resolution: <strong>${status === 'merge' ? 'Merged' : 'Rejected'}</strong> — ${status === 'merge' ? 'application data was merged into the existing student record.' : 'records are distinct; the application continues as a new student record.'} Logged in the audit trail.`;
+    note.innerHTML = `Resolution: <strong>${status === 'merge' ? 'Merged' : 'Rejected'}</strong>: ${status === 'merge' ? 'application data was merged into the existing student record.' : 'records are distinct; the application continues as a new student record.'} Logged in the audit trail.`;
     mergeBtn.disabled = true;
     rejectBtn.disabled = true;
   } else {
@@ -139,8 +139,8 @@ function resolve(action) {
   }
   note.className = 'resolve-note show';
   note.innerHTML = action === 'merge'
-    ? `Resolution: <strong>Merged</strong> — application data merged into the existing record. Student ID preserved. Logged in the audit trail.`
-    : `Resolution: <strong>Rejected</strong> — records are distinct. The application continues as a new student record.`;
+    ? `Resolution: <strong>Merged</strong>: application data merged into the existing record. Student ID preserved. Logged in the audit trail.`
+    : `Resolution: <strong>Rejected</strong>: records are distinct. The application continues as a new student record.`;
   mergeBtn.disabled = true;
   rejectBtn.disabled = true;
   showToast(action === 'merge' ? 'Records merged' : 'Duplicate rejected', `${currentPair} resolved and logged.`);
@@ -152,20 +152,20 @@ rejectBtn.addEventListener('click', () => resolve('reject'));
 document.addEventListener('store:change', renderPairs);
 renderPairs();
 
-// Deep-link support (?app=<ID>) — arrives from either the Enrollment Queue's
+// Deep-link support (?app=<ID>): arrives from either the Enrollment Queue's
 // row action or straight from Evaluate Applications' "Save & Run Duplicate
-// Check" when it finds a match — opens that flagged pair's comparison automatically.
+// Check" when it finds a match: opens that flagged pair's comparison automatically.
 function openById(id) {
   const row = [...tbody.querySelectorAll('tr')].find(r => r.dataset.app === id);
   if (!row || !Store.getPair(id)) return false;
   [...tbody.querySelectorAll('tr')].forEach(r => r.style.background = '');
   row.style.background = '#eaf3f8';
   openPair(row);
-  showToast('Duplicate review opened', `${row.dataset.name} (${id}) — side-by-side comparison ready for review.`);
+  showToast('Duplicate review opened', `${row.dataset.name} (${id}): side-by-side comparison ready for review.`);
   panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   return true;
 }
 const deepLink = new URLSearchParams(location.search).get('app');
 if (deepLink && !openById(deepLink)) {
-  showToast('No duplicate pair', `${deepLink} has no flagged duplicate — showing all flagged pairs.`);
+  showToast('No duplicate pair', `${deepLink} has no flagged duplicate: showing all flagged pairs.`);
 }

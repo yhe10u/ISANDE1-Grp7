@@ -1,4 +1,5 @@
 import {api,configureApiAuth} from './api/client.js';
+import {clearSnapshots,rememberSnapshot,snapshotGeneration} from './readSnapshots.js';
 const catalogs=new Map();
 const pending=new Map();
 let generation=0;
@@ -7,6 +8,7 @@ export function getAccessToken(){return accessToken;}
 export function setAccessToken(token) {
   accessToken=token||'';
   catalogs.clear();
+  clearSnapshots();
   generation++;
   if(accessToken)sessionStorage.setItem('ici_access_token',accessToken);
   else sessionStorage.removeItem('ici_access_token');
@@ -54,18 +56,21 @@ function sharedRead(key,path,options){
 }
 export async function apiRequest(path,options={}) {
   const read=(options.method||'GET').toUpperCase()==='GET';
+  const snapshotEpoch=snapshotGeneration();
   const catalog=read&&/\/reference-data(?:\?|$)/.test(path);
   const key=accessToken+'\n'+generation+'\n'+path;
   const prior=catalogs.get(key);
   if(catalog&&!options.force&&prior&&prior.expires>Date.now())return prior.value;
-  if(!read){catalogs.clear();generation++;}
+  if(!read){catalogs.clear();clearSnapshots();generation++;}
   try{
     const value=read?await sharedRead(key+(options.force?'\nforce':''),path,options):await networkRequest(path,options);
+    if(read&&options.snapshot)rememberSnapshot(path,value,snapshotEpoch);
     // A response started before a write/account change cannot repopulate its cache.
     if(catalog&&key===accessToken+'\n'+generation+'\n'+path)catalogs.set(key,{value,expires:Date.now()+30000});
-    if(!read){catalogs.clear();generation++;}
+    if(!read){catalogs.clear();clearSnapshots();generation++;}
     return value;
   }catch(error){
+    if((error.status===401||error.status===403)&&snapshotEpoch===snapshotGeneration())clearSnapshots();
     if(catalog)catalogs.delete(key);
     throw error;
   }

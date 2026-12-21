@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="ICI Local 2.0 Requirements — track submitted enrollment credentials per student.">
+  <meta name="description" content="ICI Local 2.0 Requirements: track submitted enrollment credentials per student.">
   <title>ICI Local 2.0 | Requirements</title>
   <link rel="stylesheet" href="../assets/css/global.css">
   <link rel="stylesheet" href="../assets/css/layout.css">
@@ -127,7 +127,7 @@
       color: #5c6669
     }
 
-    /* Deliberately not .modal-close — this page's #req-modal has its own
+    /* Deliberately not .modal-close: this page's #req-modal has its own
        global .modal-close handler, and re-using that class here would also
        close the Requirements Checklist modal sitting behind this popup. */
     .cd-modal-close {
@@ -137,7 +137,7 @@
     }
 
     /* Caps the log's own height instead of letting it keep stretching the
-       modal taller with every status change — the modal's footprint stays
+       modal taller with every status change: the modal's footprint stays
        fixed, only this list scrolls once it has more entries than fit. */
     #audit-list {
       max-height: 160px;
@@ -182,7 +182,7 @@
       <div>
         <p class="eyebrow">ENROLLMENT MANAGEMENT</p>
         <h1>Requirements Checklist</h1>
-        <p>Track submitted credentials per student. The system computes the overall status — Complete, Incomplete, or Pending — and flags records needing follow-up.</p>
+        <p>Track submitted credentials per student. The system computes the overall status: Complete, Incomplete, or Pending: and flags records needing follow-up.</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;"><a class="button button-secondary" href="queue.html">← Back to Queue</a></div>
     </section>
@@ -334,7 +334,7 @@
 
         <div id="doc-list"></div>
 
-        <div class="overall-note"><span>Σ</span><div><strong>Computed overall status:</strong> <span id="req-overall"></span> — updated automatically whenever a document status changes.</div></div>
+        <div class="overall-note"><span>Σ</span><div><strong>Computed overall status:</strong> <span id="req-overall"></span>: updated automatically whenever a document status changes.</div></div>
 
         <p class="audit-title">Update log</p>
         <div id="audit-list"></div>
@@ -362,7 +362,7 @@
         <p class="audit-title">Parent / Guardian</p>
         <div class="req-meta" id="cd-guardian-meta"></div>
 
-        <div class="overall-note"><span>i</span><div>Phone contact is preferred over email for this demographic — call the guardian first if the student can't be reached directly.</div></div>
+        <div class="overall-note"><span>i</span><div>Phone contact is preferred over email for this demographic: call the guardian first if the student can't be reached directly.</div></div>
 
         <div class="modal-actions">
           <a class="button button-secondary" id="cd-call-student" href="#">Call Student</a>

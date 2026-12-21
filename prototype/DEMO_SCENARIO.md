@@ -2,13 +2,13 @@
 
 ## Scenario Overview
 
-Carlo Bautista is a 17-year-old Grade 11 transferee applying to the TVL–Culinary Arts program at ICI’s Bugo — CDO campus. His family recently moved closer to Bugo, so Carlo is transferring from Iligan City National High School to continue his senior high school studies.
+Carlo Bautista is a 17-year-old Grade 11 transferee applying to the TVL-Culinary Arts program at ICI’s Bugo, CDO campus. His family recently moved closer to Bugo, so Carlo is transferring from Iligan City National High School to continue his senior high school studies.
 
 Carlo submits his application with LRN `121456789012`, application ID `APP-2026-0153`, and the following initial information:
 
 - Category: Transferee
-- Track and specialization: TVL — Culinary Arts
-- Campus: Bugo — CDO
+- Track and specialization: TVL: Culinary Arts
+- Campus: Bugo, CDO
 - Previous school: Iligan City National High School
 - Guardian: Edwin Bautista
 - Initial documents: PSA Birth Certificate and Certificate of Completion available; Form 137 still being requested from the previous school; Good Moral Certificate to follow
@@ -29,7 +29,7 @@ The objective is to show that one verified student record moves from enrollment 
 
 ## Demo Flow
 
-### Step 1 — Submit the transferee application
+### Step 1: Submit the transferee application
 
 **Module:** Enrollment Management  
 **User:** Carlo Bautista / Prospective Student  
@@ -38,7 +38,7 @@ The objective is to show that one verified student record moves from enrollment 
 **User Action:**
 
 1. Open **Enrollment Submission**.
-2. Select **Transferee — Duplicate Flag** under Scenario.
+2. Select **Transferee: Duplicate Flag** under Scenario.
 3. Select **Step-through (guide me)** as the journey mode.
 4. Start the simulation and fill each application section.
 5. Submit the application.
@@ -47,7 +47,7 @@ The objective is to show that one verified student record moves from enrollment 
 
 **Connection to Next Step:** The application is now available for registrar review and profile encoding.
 
-### Step 2 — Review the Enrollment Queue and encode the profile
+### Step 2: Review the Enrollment Queue and encode the profile
 
 **Module:** Enrollment Management  
 **User:** R. Santos / Registrar Staff  
@@ -65,7 +65,7 @@ The objective is to show that one verified student record moves from enrollment 
 
 **Connection to Next Step:** Because the system found a possible match, the registrar must make an identity decision before the record can proceed.
 
-### Step 3 — Resolve the possible duplicate
+### Step 3: Resolve the possible duplicate
 
 **Module:** Enrollment Management  
 **User:** R. Santos / Registrar Staff  
@@ -83,7 +83,7 @@ The objective is to show that one verified student record moves from enrollment 
 
 **Connection to Next Step:** The registrar can now validate the transferee’s category-specific requirements without creating another student record.
 
-### Step 4 — Validate requirements and send a follow-up
+### Step 4: Validate requirements and send a follow-up
 
 **Module:** Enrollment Management  
 **User:** R. Santos / Registrar Staff  
@@ -102,7 +102,7 @@ The objective is to show that one verified student record moves from enrollment 
 
 **Connection to Next Step:** The missing and pending requirements are now visible to both the registrar and the reporting workflow. The presenter can generate a Missing Requirements snapshot before continuing.
 
-### Step 5 — Generate the missing-requirements snapshot
+### Step 5: Generate the missing-requirements snapshot
 
 **Module:** Reporting & Monitoring  
 **User:** R. Santos / Registrar Staff  
@@ -112,7 +112,7 @@ The objective is to show that one verified student record moves from enrollment 
 
 1. Open **Reporting & Monitoring**.
 2. Select **Missing Requirements**.
-3. Set the school year to `2026-2027`, grade level to `Grade 11`, and campus to `Bugo — CDO`.
+3. Set the school year to `2026-2027`, grade level to `Grade 11`, and campus to `Bugo, CDO`.
 4. Generate the report.
 5. Show Carlo’s row and the missing/pending document names.
 6. Use **Export PDF** or **Export CSV** and point out the report-generation log.
@@ -121,7 +121,7 @@ The objective is to show that one verified student record moves from enrollment 
 
 **Connection to Next Step:** After the follow-up, the registrar returns to Enrollment Management to update the checklist and verify the second enrollment condition: first-week attendance.
 
-### Step 6 — Update the requirements after follow-up
+### Step 6: Update the requirements after follow-up
 
 **Module:** Enrollment Management  
 **User:** R. Santos / Registrar Staff  
@@ -133,7 +133,7 @@ The objective is to show that one verified student record moves from enrollment 
 
 **Connection to Next Step:** The registrar must still verify first-week attendance before confirming official enrollment.
 
-### Step 7 — Demonstrate the attendance gate
+### Step 7: Demonstrate the attendance gate
 
 **Module:** Enrollment Management  
 **User:** R. Santos / Registrar Staff  
@@ -148,9 +148,9 @@ The objective is to show that one verified student record moves from enrollment 
 
 **System Response:** Before correction, the gate displays **Not met** because attendance is not fully verified. After all five days are recorded as Present, the gate changes to **Both met** and the confirmation link becomes available.
 
-**Connection to Next Step:** The two enrollment conditions—complete requirements and verified attendance—are now satisfied.
+**Connection to Next Step:** The two enrollment conditions:complete requirements and verified attendance:are now satisfied.
 
-### Step 8 — Confirm enrollment and assign the section
+### Step 8: Confirm enrollment and assign the section
 
 **Module:** Enrollment Management  
 **User:** R. Santos / Registrar Staff  
@@ -161,14 +161,14 @@ The objective is to show that one verified student record moves from enrollment 
 1. Open **Enrollment Records** and view Carlo’s record.
 2. Confirm that the requirements and attendance indicators are complete.
 3. Click **Confirm Enrollment**.
-4. Click **Auto section (simulate)** or select **Cookery-1 — 18/25 (Open)**.
+4. Click **Auto section (simulate)** or select **Cookery-1: 18/25 (Open)**.
 5. Open **Enrolled & Assigned** to show the journey recap.
 
 **System Response:** The system changes Carlo’s status to **Enrolled**, generates student ID `STU-2026-0456`, assigns him to **Cookery-1**, validates the available capacity, and records the registrar action. The application ID remains linked to the new official student ID.
 
 **Connection to Next Step:** The same student ID and application ID are now available to Academic Records.
 
-### Step 9 — Review the synchronized academic record
+### Step 9: Review the synchronized academic record
 
 **Module:** Academic Records  
 **User:** Nicole Chua / Teacher Adviser  
@@ -182,11 +182,11 @@ The objective is to show that one verified student record moves from enrollment 
 4. Review the Enrollment, Requirements, Academic Standing, Section History, and Quarterly Academic Record panels.
 5. Open **Student Monitoring** and save an **Academic follow-up** note explaining that Carlo needs support completing his first practical assessment.
 
-**System Response:** Academic Records displays Carlo as **Enrolled**, shows his requirements as **Complete**, displays **Cookery-1** and Bugo — CDO, and calculates his initial academic standing as **At risk** because the Cookery Fundamentals record is incomplete. The adviser note is saved with Nicole Chua’s name and timestamp while core record fields remain read-only.
+**System Response:** Academic Records displays Carlo as **Enrolled**, shows his requirements as **Complete**, displays **Cookery-1** and Bugo, CDO, and calculates his initial academic standing as **At risk** because the Cookery Fundamentals record is incomplete. The adviser note is saved with Nicole Chua’s name and timestamp while core record fields remain read-only.
 
 **Connection to Next Step:** The adviser’s view identifies the missing academic score, so the subject teacher can complete the grade entry.
 
-### Step 10 — Enter component scores and submit an incomplete grade
+### Step 10: Enter component scores and submit an incomplete grade
 
 **Module:** Academic Records  
 **User:** Michael Reyes / Subject Teacher  
@@ -195,7 +195,7 @@ The objective is to show that one verified student record moves from enrollment 
 **User Action:**
 
 1. Open **Assigned Classes**.
-2. Open **Cookery Fundamentals — Grade 11 · Cookery-1 · Cookery Lab 1**.
+2. Open **Cookery Fundamentals: Grade 11 / Cookery-1 / Cookery Lab 1**.
 3. Review the 40% Written Work, 50% Performance Tasks, and 10% Recitation/Other weights.
 4. Enter Written Work scores `17` and `38`, Recitation/Other `8`, and leave **Performance Task 1** blank.
 5. Save the draft and submit the class grades.
@@ -204,7 +204,7 @@ The objective is to show that one verified student record moves from enrollment 
 
 **Connection to Next Step:** Because a finalized academic record cannot contain an unresolved missing score, the registrar must monitor and resolve the case.
 
-### Step 11 — Resolve the incomplete academic record
+### Step 11: Resolve the incomplete academic record
 
 **Module:** Academic Records  
 **User:** R. Santos / Registrar Staff  
@@ -223,7 +223,7 @@ The objective is to show that one verified student record moves from enrollment 
 
 **Connection to Next Step:** Reporting & Monitoring can now show both the original concern and the updated post-intervention state.
 
-### Step 12 — Review the consolidated academic history
+### Step 12: Review the consolidated academic history
 
 **Module:** Academic Records  
 **User:** R. Santos / Registrar Staff  
@@ -235,7 +235,7 @@ The objective is to show that one verified student record moves from enrollment 
 
 **Connection to Next Step:** Guidance Staff can now review the student’s remaining monitoring status and document the intervention.
 
-### Step 13 — Generate and review the at-risk report
+### Step 13: Generate and review the at-risk report
 
 **Module:** Reporting & Monitoring  
 **User:** Angela Cruz / Guidance Staff  
@@ -255,7 +255,7 @@ The objective is to show that one verified student record moves from enrollment 
 
 **Connection to Next Step:** The guidance user records the action taken so the concern has an accountable follow-up, not just a report entry.
 
-### Step 14 — Log the intervention and close the loop
+### Step 14: Log the intervention and close the loop
 
 **Module:** Reporting & Monitoring  
 **User:** Angela Cruz / Guidance Staff  
@@ -277,13 +277,13 @@ The objective is to show that one verified student record moves from enrollment 
 
 | Module | Features Demonstrated | Scenario Steps |
 | --- | --- | --- |
-| Enrollment Management | Student application, queue review, profile encoding, duplicate detection and merge, requirements checklist, follow-up, attendance validation, enrollment gate, student ID generation, capacity-aware section assignment | 1–8 |
-| Academic Records | Adviser roster, synchronized enrollment and requirements status, adviser note, weighted grade entry, incomplete-grade creation, registrar verification, grade update, academic history | 9–12 |
-| Reporting & Monitoring | Missing Requirements report, report export and audit log, at-risk filters, risk details, intervention logging, updated monitoring status | 5, 13–14 |
+| Enrollment Management | Student application, queue review, profile encoding, duplicate detection and merge, requirements checklist, follow-up, attendance validation, enrollment gate, student ID generation, capacity-aware section assignment | 1-8 |
+| Academic Records | Adviser roster, synchronized enrollment and requirements status, adviser note, weighted grade entry, incomplete-grade creation, registrar verification, grade update, academic history | 9-12 |
+| Reporting & Monitoring | Missing Requirements report, report export and audit log, at-risk filters, risk details, intervention logging, updated monitoring status | 5, 13-14 |
 
 ## Suggested Demo Narrative
 
-“We will follow Carlo Bautista, a transferee who is applying to ICI’s TVL–Culinary Arts program. The important point is that the process begins with one application ID and ends with one official student record used by the registrar, teachers, advisers, and guidance staff.”
+“We will follow Carlo Bautista, a transferee who is applying to ICI’s TVL-Culinary Arts program. The important point is that the process begins with one application ID and ends with one official student record used by the registrar, teachers, advisers, and guidance staff.”
 
 “During encoding, the system detects that Carlo may already exist under a slightly different name. The registrar can compare the records, validate the identity, and merge the history before a duplicate student record is created.”
 
@@ -296,8 +296,8 @@ The objective is to show that one verified student record moves from enrollment 
 ## Pre-Demo Setup Checklist
 
 1. Click **Reset Demo** from the Enrollment Queue before starting.
-2. Open **Enrollment Submission** and select **Transferee — Duplicate Flag** with **Step-through (guide me)** mode.
-3. Confirm that the Academic Records seed contains Carlo as `STU-2026-0456`, linked to `APP-2026-0153`, Cookery-1, Bugo — CDO, and Nicole Chua.
+2. Open **Enrollment Submission** and select **Transferee: Duplicate Flag** with **Step-through (guide me)** mode.
+3. Confirm that the Academic Records seed contains Carlo as `STU-2026-0456`, linked to `APP-2026-0153`, Cookery-1, Bugo, CDO, and Nicole Chua.
 4. Confirm that the Cookery Fundamentals class is assigned to Michael Reyes and includes the incomplete Performance Task 1 score.
 5. Confirm that the requirements and attendance screens can be updated manually before the enrollment gate is tested.
 6. Confirm that the Reporting & Monitoring screen includes Cookery-1 and Nicole Chua as filter options.

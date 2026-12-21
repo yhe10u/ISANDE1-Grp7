@@ -55,3 +55,13 @@ it('shows intake guardian contacts before a student record exists and does not s
  await screen.findByRole('button',{name:'Contact details for follow-up'});fireEvent.click(screen.getByRole('button',{name:'Contact details for follow-up'}));await screen.findByText('Maria Santos');expect(screen.queryByRole('button',{name:/Send/})).not.toBeInTheDocument();
  expect(apiRequest.mock.calls.every(([,options])=>!options?.method||options.method==='GET')).toBe(true);
 });
+it('filters the queue by academic term as required by the demo checklist',async()=>{
+ show('queue');await screen.findByRole('option',{name:'2026-2027 / Semester 1'});
+ fireEvent.change(screen.getByLabelText('Academic term'),{target:{value:'2'}});
+ await waitFor(()=>expect(apiRequest.mock.calls.some(([path])=>path.startsWith('/api/enrollment/applications?')&&new URLSearchParams(path.split('?')[1]).get('termId')==='2')).toBe(true));
+});
+it('combines campus, term and completeness filters in Requirements',async()=>{
+ render(<MemoryRouter><RequirementsScreen/></MemoryRouter>);await screen.findByRole('option',{name:'2026-2027 / Semester 1'});
+ fireEvent.change(screen.getByLabelText('Filter by campus'),{target:{value:'1'}});fireEvent.change(screen.getByLabelText('Filter by academic term'),{target:{value:'2'}});fireEvent.change(screen.getByLabelText('Filter by requirement status'),{target:{value:'Incomplete'}});
+ await waitFor(()=>expect(apiRequest.mock.calls.some(([path])=>{if(!path.startsWith('/api/enrollment/applications?'))return false;const p=new URLSearchParams(path.split('?')[1]);return p.get('campusId')==='1'&&p.get('termId')==='2'&&p.get('requirementsStatus')==='Incomplete';})).toBe(true));
+});

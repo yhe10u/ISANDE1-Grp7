@@ -42,7 +42,7 @@ body[data-role="registrar"] .main-content:before {
     border-top: 3px solid #006c9c
 }
 
-/* Follow-up and at-risk counters get a tint and coloured figure — the same
+/* Follow-up and at-risk counters get a tint and coloured figure: the same
    emphasis rule used for the enrollment stat cards, so "needs action" reads
    identically across modules. */
 .academic-stat.warning {

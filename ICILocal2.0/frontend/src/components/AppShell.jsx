@@ -1,3 +1,4 @@
+import { logoUrl } from '../branding.js';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -25,8 +26,8 @@ export function AppShell() {
   return <div className={`app-shell${mobileOpen ? ' mobile-open' : ''}${desktopCollapsed ? ' desktop-collapsed' : ''}`}>
     {mobileOpen && <button className="nav-scrim" type="button" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
     <aside className="sidebar" id="primary-navigation" aria-label="Main navigation">
-      <NavLink className="brand" to="/" aria-label="ICI Local home">
-        <span className="brand-mark">ICI</span><span className="brand-copy"><strong>ICI Local</strong><small>Student Information System</small></span>
+      <NavLink className="brand" to="/" aria-label="ICI Local 2.0 home">
+        <img className="brand-logo" src={logoUrl} alt="" />
       </NavLink>
       <nav className="sidebar-nav">
         {sections.map(section => <div className="role-section" key={section.role}>

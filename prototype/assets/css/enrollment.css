@@ -26,7 +26,7 @@
 
 /* Amber and red cards are the outstanding-work counters. They carry a tint and a
    coloured figure so a reader can spot what still needs action without reading
-   every label — the informational cards (blue/green) stay deliberately quiet. */
+   every label: the informational cards (blue/green) stay deliberately quiet. */
 .stat-card.accent-amber {
     border-left: 4px solid #c7952f;
     background: #fdf8ee

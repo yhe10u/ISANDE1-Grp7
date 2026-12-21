@@ -1,4 +1,4 @@
-// Enrollment Queue demo interactions — backed by the shared localStorage store.
+// Enrollment Queue demo interactions: backed by the shared localStorage store.
 const search = document.querySelector('#queue-search');
 const status = document.querySelector('#status-filter');
 const program = document.querySelector('#program-filter');
@@ -29,7 +29,7 @@ function renderQueueStats(applicants) {
   let duplicates = 0;
   applicants.forEach(app => {
     if (counts[app.queueStatus] !== undefined) counts[app.queueStatus] += 1;
-    if (Store.getPair(app.id) && !Store.getPairStatus(app.id)) duplicates += 1;
+    if (Store.getPair(app.id) && Store.getPairStatus(app.id) !== 'merge') duplicates += 1;
   });
   const set = (id, value) => { const el = document.querySelector(id); if (el) el.textContent = String(value); };
   set('#st-pre', counts['pre-enlisted']);
@@ -47,11 +47,11 @@ function renderQueue() {
     return `<tr data-status="${app.queueStatus}" data-program="${app.program}" data-app="${app.id}" title="Click to open in Evaluate Applications">
       <td>
         <div class="student-cell">
-          <div><strong>${app.name}</strong><small>LRN ${app.lrn || '—'}</small></div>
+          <div><strong>${app.name}</strong><small>LRN ${app.lrn || 'Not recorded'}</small></div>
         </div>
       </td>
       <td>${app.id}</td>
-      <td>${app.submittedAt || '—'}</td>
+      <td>${app.submittedAt || 'Not recorded'}</td>
       <td>${app.programLabel}</td>
       <td>${app.category}</td>
       <td><span class="status-pill ${reqClass}">${reqLabel}</span></td>
@@ -115,7 +115,7 @@ document.querySelector('#walkin-form').addEventListener('submit', event => {
   const last = document.querySelector('#w-last').value.trim();
   const track = document.querySelector('#w-track').value;
   const strand = track === 'TVL' ? 'CA' : 'HUMSS';
-  const programLabel = document.querySelector('#w-program').value === 'college' ? 'BSIT · 1st Year' : (strand + ' · Grade 11');
+  const programLabel = document.querySelector('#w-program').value === 'college' ? 'BSIT / 1st Year' : (strand + ' / Grade 11');
   const contact = document.querySelector('#w-contact').value.trim();
   const id = Store.addApplicant({
     name: `${last}, ${first}`, last, first, middle: '', contact, email: '',
@@ -128,7 +128,7 @@ document.querySelector('#walkin-form').addEventListener('submit', event => {
   document.querySelector('#w-contact').value = '';
   document.querySelector('#w-track').value = '';
   renderQueue();
-  showToast('Application created', `${id} — a new walk-in record was added to the queue.`);
+  showToast('Application created', `${id}: a new walk-in record was added to the queue.`);
 });
 
 // Row actions. Clicking a row opens the application in Evaluate; the action
@@ -167,7 +167,7 @@ document.addEventListener('store:change', renderQueue);
 renderQueue();
 
 // Return-from-Evaluate support: after saving in Evaluate Applications, the
-// queue opens with ?highlight=<ID>&saved=<draft|check> — highlight that
+// queue opens with ?highlight=<ID>&saved=<draft|check>: highlight that
 // applicant, scroll it into view, and confirm the save outcome.
 (function handleSavedReturn() {
   const params = new URLSearchParams(location.search);
@@ -181,10 +181,10 @@ renderQueue();
     row.style.background = '#eef6fa';
     row.scrollIntoView({ behavior: 'smooth', block: 'center' });
     if (saved === 'draft') {
-      showToast('Draft saved', `${app.name} (${id}) — profile updated in the queue.`);
+      showToast('Draft saved', `${app.name} (${id}): profile updated in the queue.`);
     } else {
       const flagged = app.evalStatus === 'flag';
-      showToast(flagged ? 'Possible duplicate detected' : 'Saved & checked', `${app.name} (${id}) — ${flagged ? 'routed to Duplicate Records for review.' : 'no duplicate found. Record saved to the queue.'}`);
+      showToast(flagged ? 'Possible duplicate detected' : 'Saved & checked', `${app.name} (${id}): ${flagged ? 'routed to Duplicate Records for review.' : 'no duplicate found. Record saved to the queue.'}`);
     }
   }
   // Remove the params so refreshing / bookmarking doesn't re-flash.

@@ -39,29 +39,7 @@
     z-index: 1
 }
 
-.entry-mark {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border: 2px solid #fff;
-    background: #f8f8f8;
-    color: #005171;
-    font: bold 14px Arial
-}
-
-.entry-brand strong {
-    display: block;
-    font: 600 18px Montserrat, Arial, sans-serif
-}
-
-.entry-brand small {
-    display: block;
-    margin-top: 3px;
-    font-size: 9px;
-    letter-spacing: 1px;
-    text-transform: uppercase
-}
+.entry-logo { display: block; width: 158px; height: auto; padding: 9px 12px; background: white; border-radius: 6px; }
 
 .institution-copy {
     position: relative;
