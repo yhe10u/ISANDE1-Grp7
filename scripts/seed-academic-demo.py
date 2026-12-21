@@ -98,7 +98,13 @@ def main():
         academic = api('/setup/academic-years', 'POST', {'label': f'Demo {stamp}', 'startsOn': f'{year}-01-02', 'endsOn': f'{year + 1}-12-31'})
         term = api('/setup/terms', 'POST', {'academicYearId': academic['id'], 'code': 'DEMO', 'name': f'Demo term {stamp}', 'startsOn': f'{year}-01-02', 'endsOn': f'{year}-12-31'})
         period = api('/setup/grading-periods', 'POST', {'termId': term['id'], 'code': 'Q1', 'sequence': 1, 'startsOn': f'{year}-01-02', 'endsOn': f'{year}-12-31'})
-        subject = api('/setup/subjects', 'POST', {'code': f'GENMATH-{stamp[-6:]}', 'name': 'General Mathematics', 'units': 1, 'active': True})
+        # Subject names are unique, so a second run on the same database needs a distinct name.
+        try:
+            subject = api('/setup/subjects', 'POST', {'code': f'GENMATH-{stamp[-6:]}', 'name': 'General Mathematics', 'units': 1, 'active': True})
+        except RuntimeError as error:
+            if 'HTTP 409' not in str(error):
+                raise
+            subject = api('/setup/subjects', 'POST', {'code': f'GENMATH-{stamp[-6:]}', 'name': f'General Mathematics {stamp[-4:]}', 'units': 1, 'active': True})
 
         # --- staff logins (verified, then signed out)
         def staff(role, label):

@@ -1,17 +1,17 @@
 import {test,expect} from '@playwright/test';
-import {live,password,openContext,must,seedClass} from './helpers/academic.js';
+import {live,password,openContext,must,seedClass,gradeEntryUrl} from './helpers/academic.js';
 
 // Grade Finalization and Grade Approvals run on the live API (no mock data).
 async function pickScope(page,f){
   await page.goto('/academic/finalize-grades');
   await expect(page.getByRole('heading',{name:'Grade Finalization',exact:true})).toBeVisible();
-  await expect(page.getByText(/MOCK DATA/i)).toHaveCount(0);
-  // Choosing the year reloads the scope; wait for it to settle on this test's (only) section before asserting.
+  // The scope bar cascades: choosing the year moves to the first matching term, period, level and section.
   await page.getByLabel('Academic year',{exact:true}).selectOption(f.year.label);
-  await expect(page.getByLabel('Section',{exact:true})).toHaveValue(f.section.name);
+  await expect(page.getByLabel('Section',{exact:true})).toHaveValue(new RegExp(f.section.name));
   await expect(page.getByLabel('Grading period',{exact:true})).toHaveValue('Q1');
   await expect(page.getByLabel('Academic year',{exact:true})).toBeEnabled();
 }
+
 async function teacherSubmit(teach,f,grades){
   const url=`/api/academic/classes/${f.classId}/grades?academicYearId=${f.year.id}&termId=${f.term.id}&gradingPeriodId=${f.period.id}`;
   const book=await must(await teach.page.request.get(url,{headers:teach.headers}),200);
@@ -21,60 +21,62 @@ async function teacherSubmit(teach,f,grades){
   return must(await teach.page.request.get(url,{headers:teach.headers}),200);
 }
 
-test('registrar sets a deadline, locks a section and teachers lose edit access',async({browser})=>{
+test('registrar sets a deadline, locks a section, reopens it with a reason; teachers follow',async({browser})=>{
   test.skip(!live,'Requires a disposable backend and administrator.');test.setTimeout(240000);
   const f=await seedClass(browser),{reg,teacher}=f;
   await pickScope(reg.page,f);
-  await expect(reg.page.getByText('Journey Mathematics')).toBeVisible();await expect(reg.page.getByText('Journey teacher')).toBeVisible();
-  await expect(reg.page.getByText('0 / 1')).toBeVisible();
-  await expect(reg.page.getByRole('button',{name:'Finalize Grades'})).toBeDisabled();   // nothing submitted yet
+  await expect(reg.page.getByText('Journey Mathematics').first()).toBeVisible();await expect(reg.page.getByText('Journey teacher').first()).toBeVisible();
+  await expect(reg.page.getByText('0 / 1').first()).toBeVisible();
+  await expect(reg.page.getByRole('button',{name:'Finalize grades'})).toBeDisabled();   // nothing submitted or approved yet
 
-  // Deadline needs a reason and survives a reload.
+  // The deadline is saved and survives a reload.
   const future=new Date(Date.now()+5*86400000);future.setSeconds(0,0);
   const local=new Date(future.getTime()-future.getTimezoneOffset()*60000).toISOString().slice(0,16);
   await reg.page.getByLabel('Deadline date and time').fill(local);
-  await expect(reg.page.getByRole('button',{name:'Save deadline'})).toBeDisabled();
-  await reg.page.getByLabel('Reason for this deadline').fill('Approved calendar for Q1 submissions');
   await reg.page.getByRole('button',{name:'Save deadline'}).click();
   await expect(reg.page.getByText('Submission deadline saved.')).toBeVisible();
   await pickScope(reg.page,f);
   await expect(reg.page.getByLabel('Deadline date and time')).toHaveValue(local);
-  await expect(reg.page.getByText('Approved calendar for Q1 submissions')).toBeVisible();
 
-  // Manual lock with a reason; teacher grade entry becomes read-only.
-  await reg.page.getByRole('button',{name:'Lock Section Now'}).click();
-  await expect(reg.page.getByRole('button',{name:'Confirm'})).toBeDisabled();
-  await reg.page.getByLabel(/Reason \(recorded/).fill('Early lock for review');
-  await reg.page.getByRole('button',{name:'Confirm'}).click();
-  await expect(reg.page.getByText(/Section locked\./)).toBeVisible();
+  // Manual lock; the deadline is frozen and the teacher's grade entry becomes read-only.
+  await reg.page.getByRole('button',{name:'Lock submissions'}).click();
+  await reg.page.getByRole('button',{name:'Confirm lock'}).click();
+  await expect(reg.page.getByText(/Submissions locked\./)).toBeVisible();
   await expect(reg.page.getByLabel('Deadline date and time')).toBeDisabled();
-  await expect(reg.page.getByRole('button',{name:'Lock Section Now'})).toHaveCount(0);
-  await pickScope(reg.page,f);
-  await expect(reg.page.getByText(/Manual lock/)).toBeVisible();await expect(reg.page.getByText('Early lock for review')).toBeVisible();
+  await expect(reg.page.getByText('Locked manually')).toBeVisible();
 
   const teach=await openContext(browser,teacher.username,password);
-  await teach.page.goto('/academic/grade-entry');
-  await teach.page.getByLabel('Academic year').selectOption(String(f.year.id));await teach.page.getByLabel('Term').selectOption(String(f.term.id));
+  await teach.page.goto(gradeEntryUrl(f));
   await expect(teach.page.getByText('Period locked')).toBeVisible();
   await expect(teach.page.getByRole('button',{name:'Submit grades'})).toBeDisabled();
+
+  // Reopening needs a recorded reason, and the teacher can edit again.
+  await reg.page.getByRole('button',{name:'Reopen submissions'}).click();
+  await expect(reg.page.getByRole('button',{name:'Confirm reopen'})).toBeDisabled();
+  await reg.page.getByLabel('Reason for reopening').fill('Teacher asked for one more day');
+  await reg.page.getByRole('button',{name:'Confirm reopen'}).click();
+  await expect(reg.page.getByText(/Section lock cleared\./)).toBeVisible();
+  await teach.page.reload();
+  await expect(teach.page.getByText('Period open')).toBeVisible();
   for(const c of [reg,teach,f.admin])expect(c.errors).toEqual([]);
   for(const c of [reg,teach,f.admin])await c.context.close();
 });
 
-test('registrar finalizes only after every subject has submitted',async({browser})=>{
+test('registrar approves each subject, then finalizes the section',async({browser})=>{
   test.skip(!live,'Requires a disposable backend and administrator.');test.setTimeout(240000);
   const f=await seedClass(browser,{students:2}),{reg,teacher}=f;
   const teach=await openContext(browser,teacher.username,password);
   await teacherSubmit(teach,f,[88,92]);
   await pickScope(reg.page,f);
-  await expect(reg.page.getByText('2 / 2')).toBeVisible();
-  await reg.page.getByRole('button',{name:'Finalize Grades'}).click();
-  await reg.page.getByLabel(/Reason \(recorded/).fill('All classes submitted and reviewed');
-  await reg.page.getByRole('button',{name:'Confirm'}).click();
-  await expect(reg.page.getByText(/Grades finalized\./)).toBeVisible();
-  await expect(reg.page.getByRole('button',{name:'Finalize Grades'})).toHaveCount(0);
-  await pickScope(reg.page,f);
-  await expect(reg.page.getByText('Grades finalized',{exact:true}).first()).toBeVisible();
+  await expect(reg.page.getByText('2 / 2').first()).toBeVisible();
+  await expect(reg.page.getByText('Needs approval')).toBeVisible();
+  await expect(reg.page.getByRole('button',{name:'Finalize grades'})).toBeDisabled();   // the subject is not approved yet
+  await reg.page.getByRole('button',{name:'Approve Journey Mathematics'}).click();
+  await expect(reg.page.getByText('Journey Mathematics marked as Approved.')).toBeVisible();
+  await reg.page.getByRole('button',{name:'Finalize grades'}).click();
+  await reg.page.getByRole('button',{name:'Confirm finalize'}).click();
+  await expect(reg.page.getByText(/Grades finalized and locked/)).toBeVisible();
+  await expect(reg.page.getByRole('button',{name:'Finalized',exact:true})).toBeDisabled();
   // Finalized grades are final at the API as well.
   const url=`/api/academic/classes/${f.classId}/grades?academicYearId=${f.year.id}&termId=${f.term.id}&gradingPeriodId=${f.period.id}`;
   const book=await must(await teach.page.request.get(url,{headers:teach.headers}),200);expect(book.state).toBe('finalized');
@@ -100,21 +102,20 @@ test('registrar approves one correction request and rejects another with an audi
   await reg.page.goto('/academic/grade-approvals');
   await expect(reg.page.getByRole('heading',{name:'Grade Approvals',exact:true})).toBeVisible();
   await expect(reg.page.getByText(/GCR-2026-01\d\d/)).toHaveCount(0);   // no fictional seed data
-  await reg.page.getByPlaceholder('Filter by student, subject or request number').fill(first.name);
+  await reg.page.getByLabel('Search this page').fill(first.name);
   await reg.page.getByRole('button',{name:`Review request ${one.id}`}).click();
-  await expect(reg.page.getByText('Quiz 4 was encoded under the wrong learner.')).toBeVisible();
+  await expect(reg.page.getByText('Quiz 4 was encoded under the wrong learner.').first()).toBeVisible();
   await expect(reg.page.getByRole('button',{name:'Download class-record.pdf'})).toBeVisible();
-  await reg.page.getByLabel('Decision',{exact:true}).selectOption('approve');
+  await reg.page.locator('#grade-action').selectOption('approve');
   await reg.page.getByLabel('Decision remarks').fill('Verified against the class record.');
   await reg.page.getByRole('button',{name:'Review decision'}).click();
   await reg.page.getByRole('button',{name:'Confirm',exact:true}).click();
   await expect(reg.page.getByText(/Correction approved\./)).toBeVisible();
   await expect(reg.page.getByText('Verified against the class record.').first()).toBeVisible();
 
-  await reg.page.getByPlaceholder('Filter by student, subject or request number').fill(second.name);
-  await reg.page.getByLabel('Request status').selectOption('pending');
-  await reg.page.getByRole('button',{name:`Review request ${two.id}`}).click();
-  await reg.page.getByLabel('Decision',{exact:true}).selectOption('reject');
+  // A request opens from its link, so the second one does not depend on the first one's list filters.
+  await reg.page.goto(`/academic/grade-approvals?requestId=${two.id}`);
+  await reg.page.locator('#grade-action').selectOption('reject');
   await reg.page.getByLabel('Decision remarks').fill('Insufficient justification.');
   await reg.page.getByRole('button',{name:'Review decision'}).click();
   await reg.page.getByRole('button',{name:'Confirm',exact:true}).click();

@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {live,password,openContext,must,seedClass} from './helpers/academic.js';
+import {live,password,openContext,must,seedClass,gradeEntryUrl} from './helpers/academic.js';
 
 // Live academic journey: registrar setup -> teacher grade entry -> submission lock -> finalization -> history/advisory.
 // Requires a disposable backend + administrator (same contract as the other live specs).
@@ -9,16 +9,15 @@ test('teacher encodes and submits, locks edits; registrar finalizes; history and
   const f=await seedClass(browser),{admin,reg,year,term,period,section,teacher,otherTeacher,adviser,classId}=f,first=f.people[0].first;
   // --- teacher: encode in the real UI, save, reload, submit
   const teach=await openContext(browser,teacher.username,password);
-  await teach.page.goto('/academic/grade-entry');
+  await teach.page.goto(gradeEntryUrl(f));
   await expect(teach.page.getByRole('heading',{name:'Grade Entry',exact:true})).toBeVisible();
-  await teach.page.getByLabel('Academic year').selectOption(String(year.id));await teach.page.getByLabel('Term').selectOption(String(term.id));
   const cell=teach.page.getByLabel(new RegExp(`Grade for .*${first}`));
   await expect(cell).toBeVisible();
-  await cell.fill('abc');await expect(teach.page.getByText('Enter 0.00–100.00 or an approved mark.')).toBeVisible();await expect(teach.page.getByRole('button',{name:'Submit grades'})).toBeDisabled();
-  await cell.fill('101');await expect(teach.page.getByText('Numeric grades must be between 0.00 and 100.00.')).toBeVisible();
+  await cell.fill('abc');await expect(teach.page.getByText('Enter 0.00–100.00 or INC, NG, DRP')).toBeVisible();await expect(teach.page.getByRole('button',{name:'Submit grades'})).toBeDisabled();
+  await cell.fill('101');await expect(teach.page.getByText('Max is 100.00')).toBeVisible();
   await cell.fill('91.5');await teach.page.getByRole('button',{name:'Save draft'}).click();
   await expect(teach.page.getByText('Draft grades saved.')).toBeVisible();
-  await teach.page.reload();await teach.page.getByLabel('Academic year').selectOption(String(year.id));await teach.page.getByLabel('Term').selectOption(String(term.id));
+  await teach.page.reload();
   await expect(teach.page.getByLabel(new RegExp(`Grade for .*${first}`))).toHaveValue('91.50');
   await teach.page.getByRole('button',{name:'Submit grades'}).click();await expect(teach.page.getByRole('heading',{name:'Submit grades?'})).toBeVisible();
   await teach.page.getByRole('button',{name:'Confirm',exact:true}).click();
@@ -45,13 +44,13 @@ test('teacher encodes and submits, locks edits; registrar finalizes; history and
 
   // --- registrar history screen shows the finalized grade
   await reg.page.goto('/academic/registrar-records');
-  await reg.page.getByLabel('Name, LRN or student number').fill(first);
+  await reg.page.getByLabel('Find a student').fill(first);
   // Search is debounced: target the row for this student rather than whichever row is first at click time.
-  await reg.page.getByRole('row',{name:new RegExp(first)}).getByRole('button',{name:/Open history for/}).click();
+  await reg.page.getByRole('button',{name:new RegExp(first)}).first().click();
   await expect(reg.page.getByRole('heading',{name:new RegExp(`${first} ${f.people[0].last}`),level:2})).toBeVisible();
-  await expect(reg.page.getByRole('cell',{name:'Journey Mathematics',exact:true})).toBeVisible();
+  await expect(reg.page.getByRole('rowheader',{name:/Journey Mathematics/})).toBeVisible();
   await expect(reg.page.getByRole('cell',{name:/91\.5/})).toBeVisible();
-  await expect(reg.page.getByText('Credential completion')).toBeVisible();
+  await expect(reg.page.getByText('Credentials',{exact:true}).first()).toBeVisible();
 
   // --- adviser sees the roster; only advisory screens, not grade entry
   const adv=await openContext(browser,adviser.username,password);

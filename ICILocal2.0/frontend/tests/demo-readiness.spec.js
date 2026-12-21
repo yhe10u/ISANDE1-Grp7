@@ -9,11 +9,8 @@ const live=process.env.ICI_LIVE_API&&process.env.ICI_TEST_USERNAME&&process.env.
 const password=`Audit-Check-${Date.now()}-Aa1!`;
 
 // Screens that fall through to the "Screen placeholder" card in App.jsx.
-const PLACEHOLDER=new Set([
-  '/enrollment/academic-records','/enrollment/reporting-monitoring','/academic/class-records','/academic/student-monitoring',
-  '/academic/class-list','/academic/progress-reports','/reporting/guidance','/reporting/student-profiles','/reporting/reports',
-  '/academic/withdrawal-approvals','/cashiering/students','/cashiering/clearances','/administration/system-settings','/administration/audit-log',
-]);
+// (None at present: the sprint 3 redesign built every sidebar screen. A new reserved route would be listed here.)
+const PLACEHOLDER=new Set([]);
 // Screens that render, but on fictional in-browser data rather than the live API.
 // (None at present: Grade Finalization and Grade Approvals now use the live API.)
 const MOCK=new Set([]);

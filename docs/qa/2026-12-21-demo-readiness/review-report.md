@@ -41,3 +41,17 @@ Grade Finalization and Grade Approvals no longer use mock data.
 ## Not covered
 
 Real institutional attendance dates and grading policy; honor-roll approval rules; deployed (Supabase) environment; a screen-reader/accessibility audit.
+
+## Update: after merging `main` (2026-12-21)
+
+`main` independently wired Grade Finalization and Grade Approvals and redesigned the sign-in, navigation, enrollment queue, Grade Entry and Academic History screens.
+This branch now uses `main`'s versions of those screens, and the browser specs were rewritten against them.
+
+- Backend 393 tests, frontend unit 416 tests, `vite build`: all pass.
+- Browser suite (serial, fresh database): the eight specs added for this QA pass (academic journey, incomplete grades, access scope, grade controls x3,
+  demo readiness, seeded demo) pass, as do `enrollment`, `qa-acceptance`, `shell` and `user-accounts`.
+- Six older browser tests fail the same way on an untouched `origin/main` (checked in a clean worktree), so they are not caused by this merge:
+  `auth-setup` (create academic calendar: "Add subject" button), `gap-closure` x3 (setup calls rejected; "Role 1" field), `intake-integration`, `staff-roles` (Advisory Class heading).
+- Demo readiness: every sidebar screen is now live for every role (no placeholders), with no server errors, page errors or horizontal overflow at 1440 px and 390 px.
+- Long serial runs on one database can fail `enrollment` and `qa-acceptance` because the Setup section lists paginate; they pass on a fresh database.
+- Fixed: `seed-academic-demo.py` failed on a second run against the same database (the subject name must be unique); it now retries with a distinct name.

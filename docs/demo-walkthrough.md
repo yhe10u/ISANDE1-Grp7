@@ -15,10 +15,11 @@ Scope: the screens that work end to end. Everything here was exercised by the li
    a subject, the three logins, one Grade 11 STEM section with fictional enrolled students, the class offering and the adviser.
    It prints the three usernames and the roster. Nothing is deleted or overwritten, and each run creates a fresh set.
 5. Rehearse once end to end (sign in as the printed Teacher, enter grades). Sign out before you start.
-   If Grade Entry says "No assigned classes", choose the printed demo Academic year in the dropdown; the screen opens on the newest year.
+   If Grade Entry says "No assigned classes", choose the demo's term in the **Term** dropdown (entries read "<year> · <term>"); the screen opens on the newest year.
 
 Roles you will use: Registrar (main), Teacher, Adviser, Administrator.
-Avoid: Principal, Guidance and Cashier logins (their screens are placeholders), Reporting & Monitoring, Grade Corrections.
+Avoid improvising in: Principal, Guidance and Cashier logins, Reporting & Monitoring, teacher Grade Corrections. Every sidebar screen now opens
+without errors for every role (automated check), but only the flows scripted below have been exercised end to end.
 
 ## Act 1: Enrollment (Registrar, about 8 min)
 
@@ -32,6 +33,7 @@ Avoid: Principal, Guidance and Cashier logins (their screens are placeholders), 
 | 6 | Section Configuration / Enrolled & Assigned | Assign the student to the capacity-1 section, then try a second student: it shows Full and is blocked. | Capacity is enforced, even for simultaneous clicks. |
 
 Act 1 uses the sections from `prepare-demo.py` and is independent of the seeded class, so the two demos do not interfere.
+The Act 1 button names were written before the sprint 3 redesign of the enrollment screens. The automated enrollment test passes on the current screens, but rehearse this click-path once and adjust the wording.
 
 ## Act 2: Assignments (optional, about 1 min)
 
@@ -48,10 +50,12 @@ Sign out, sign in as the Teacher. **Grade Entry**:
 
 Sign in as the Registrar.
 1. **Incomplete Grades** (do this *before* finalizing): the INC appears as a case under "LIVE RECORDS". **Review**, log a follow-up (Phone + note).
-   Sign in as the Teacher, open Incomplete Grades, propose a grade with a note. Back as Registrar, **Record final mark and close**.
+   Sign in as the Teacher, open Incomplete Grades, propose a grade with a note. Back as Registrar, **Review**: the proposed grade is shown read-only (the Registrar cannot type a grade), add a remark and **Approve proposed grade**. **Reject and return to teacher** is the alternative.
    Say: INC cases are tracked until resolved, with every contact logged.
-2. **Grade Finalization**: pick the section and period (year, period, grade level, section). Show per-subject progress (for example 2 / 2),
-   set a deadline with a reason, then **Finalize Grades** with a reason. Say: after finalization, direct edits are blocked; changes need a formal correction with evidence.
+2. **Grade Finalization**: pick the scope (academic year, term, period, grade level, section). Show per-subject progress (for example 2 / 2).
+   Step 1 **Save deadline**. Step 2 **Lock submissions** (teachers see "Period locked"; **Reopen submissions** needs a recorded reason).
+   Approve each subject in "Readiness by subject" (**Approve**), then Step 3 **Finalize grades** and **Confirm finalize**.
+   Say: after finalization, direct edits are blocked; changes need a formal correction with evidence.
 3. **Academic History**: search the student, **Open history**: grades per period, section history, credential completion. Click **Export PDF summary**.
 
 ## Act 5: Advisers and access control (about 3 min)
@@ -62,9 +66,8 @@ Sign in as the Registrar.
 
 ## Known limits (say them before you are asked)
 
-- Guidance, Cashiering, Principal oversight, Reporting & Monitoring, Class Records, Student Monitoring and the teacher's Grade Corrections screens are not built yet.
-  The backend for reporting, documents, honor roll and corrections exists and is tested.
-- **Grade Approvals** works, but a correction request can only be created through the API today, so in the demo it shows an empty queue.
+- Guidance, Cashiering, Principal oversight, Reporting & Monitoring, Class Records and Student Monitoring open, but they are not scripted or rehearsed here. Check them yourself before showing them.
+- **Grade Approvals** is live. Its queue is empty until a teacher files a correction request (Teacher > Grade Corrections, needs a finalized period and an evidence file). Rehearse that path before relying on it.
 - Honor-roll rules, real attendance dates and grading policy still await the school's approved values.
 - The demo database is disposable. A production deployment uses the persistent database.
 
@@ -75,4 +78,4 @@ Sign in as the Registrar.
 | Sign-in loops or "session expired" | Sign out, hard reload, sign in again. |
 | "Application failed to start" in the backend terminal | Another process holds port 8081 or 5432. Stop it and rerun `run-review.py`. |
 | No term or section in a selector | Re-run `scripts/prepare-demo.py` and use the printed names. |
-| Finalize Grades is disabled | A subject has missing submissions; submit them first (this is expected behaviour, explain it). |
+| Finalize grades is disabled | Every subject must be submitted by its teacher and then approved in "Readiness by subject" (this is expected behaviour, explain it). |

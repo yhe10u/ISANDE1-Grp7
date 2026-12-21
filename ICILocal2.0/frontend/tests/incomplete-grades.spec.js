@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {live,password,openContext,seedClass} from './helpers/academic.js';
+import {live,password,openContext,seedClass,gradeEntryUrl} from './helpers/academic.js';
 
 // Live journey for the Incomplete (INC) grade lifecycle:
 // teacher records INC -> registrar logs a follow-up -> teacher proposes a grade -> registrar closes the case -> history shows the final mark.
@@ -9,11 +9,10 @@ test('INC mark opens a case that is followed up, proposed by the teacher and clo
 
   // Teacher records INC for one student and a numeric grade for the other, then submits.
   const teach=await openContext(browser,teacher.username,password);
-  await teach.page.goto('/academic/grade-entry');
-  await teach.page.getByLabel('Academic year').selectOption(String(year.id));await teach.page.getByLabel('Term').selectOption(String(term.id));
+  await teach.page.goto(gradeEntryUrl(f));
   const cell=name=>teach.page.getByLabel(new RegExp(`Grade for .*${name}`));
   await expect(cell(inc.first)).toBeVisible();
-  await cell(inc.first).fill('inc');await expect(cell(inc.first)).toHaveValue('INC');await expect(teach.page.getByText('Non-numeric mark')).toBeVisible();
+  await cell(inc.first).fill('inc');await expect(cell(inc.first)).toHaveValue('INC');await expect(teach.page.getByText('Incomplete',{exact:true})).toBeVisible();
   await cell(normal.first).fill('88');
   await teach.page.getByRole('button',{name:'Submit grades'}).click();await teach.page.getByRole('button',{name:'Confirm',exact:true}).click();
   await expect(teach.page.getByText('Grades submitted. This grading period is now read-only.')).toBeVisible();
@@ -50,16 +49,17 @@ test('INC mark opens a case that is followed up, proposed by the teacher and clo
   await open(reg);
   await reg.page.getByRole('button',{name:/^Review /}).click();
   await expect(reg.page.getByText('Proposed grade').first()).toBeVisible();
-  await reg.page.getByLabel('Final grade').fill('85');
-  await reg.page.getByLabel('Resolution note').fill('Make-up exam verified by the registrar.');
-  await reg.page.getByRole('button',{name:'Record final mark and close'}).click();
-  await expect(reg.page.getByText('Final mark and case closure saved.')).toBeVisible();
+  // ICI2-106: the Registrar cannot type a grade; the teacher's proposal is shown read-only and approved.
+  await expect(reg.page.getByLabel(/Proposed grade \(set by the teacher/)).toHaveValue('85');
+  await reg.page.getByLabel('Resolution remark').fill('Make-up exam verified by the registrar.');
+  await reg.page.getByRole('button',{name:/^Approve proposed/}).click();
+  await expect(reg.page.getByText('Proposed grade approved and case closed.')).toBeVisible();
   await expect(reg.page.getByText(/This case is completed\. The final mark is 85/)).toBeVisible();
   await reg.page.reload();await reg.page.getByPlaceholder('Student, case, subject or teacher').fill(inc.first);
   await expect(reg.page.getByText(/Showing 0 /)).toBeVisible();   // completed cases leave the default incomplete list
 
-  await reg.page.goto('/academic/registrar-records');await reg.page.getByLabel('Name, LRN or student number').fill(inc.first);
-  await reg.page.getByRole('row',{name:new RegExp(inc.first)}).getByRole('button',{name:/Open history for/}).click();
+  await reg.page.goto('/academic/registrar-records');await reg.page.getByLabel('Find a student').fill(inc.first);
+  await reg.page.getByRole('button',{name:new RegExp(inc.first)}).first().click();
   await expect(reg.page.getByRole('cell',{name:/^85/})).toBeVisible();
 
   for(const c of [reg,teach,f.admin])expect(c.errors).toEqual([]);
