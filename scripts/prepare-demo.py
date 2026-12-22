@@ -3,6 +3,7 @@
 import argparse
 from datetime import date
 import getpass
+import os
 import json
 import time
 import urllib.error
@@ -38,14 +39,18 @@ def main():
             raise RuntimeError(f'{method} {path}: HTTP {error.code}: {detail}') from None
 
     print('Creates NEW demo catalogs, two sections, one existing student and a registrar. No records are deleted or overwritten.')
-    username = input('Administrator username [linus_admin]: ').strip() or 'linus_admin'
-    admin_password = getpass.getpass('Administrator password: ')
+    # Passwords can come from the environment for unattended runs (never printed); otherwise they are prompted privately.
+    username = os.environ.get('ICI_DEMO_ADMIN_USERNAME') or input('Administrator username [linus_admin]: ').strip() or 'linus_admin'
+    admin_password = os.environ.get('ICI_DEMO_ADMIN_PASSWORD') or getpass.getpass('Administrator password: ')
+    from_env = os.environ.get('ICI_DEMO_REGISTRAR_PASSWORD')
     while True:
-        password = getpass.getpass('Choose demo registrar password (at least 12 characters): ')
+        password = from_env or getpass.getpass('Choose demo registrar password (at least 12 characters): ')
         if len(password) < 12 or len(password.encode()) > 72:
+            if from_env:
+                raise SystemExit('ICI_DEMO_REGISTRAR_PASSWORD must be 12 to 72 bytes. Nothing was created.')
             print('Use at least 12 characters and at most 72 UTF-8 bytes.')
             continue
-        if password != getpass.getpass('Confirm demo registrar password: '):
+        if not from_env and password != getpass.getpass('Confirm demo registrar password: '):
             print('Passwords did not match.')
             continue
         break
