@@ -82,20 +82,9 @@
 
 .guidance-evidence-card {
   border: 1px solid var(--border);
-  border-top: 3px solid var(--border);
   border-radius: 4px;
   padding: 16px;
   background: #fff;
-}
-
-.guidance-evidence-card.is-triggered {
-  border-top-color: #8c303c;
-  background: #fff7f8;
-}
-
-.guidance-evidence-card.is-unconfigured {
-  border-top-color: #b17a16;
-  background: #fffcf4;
 }
 
 .guidance-evidence-card h4 {
