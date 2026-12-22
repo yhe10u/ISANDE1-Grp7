@@ -6,8 +6,10 @@ Creates, as NEW records (nothing is deleted or overwritten):
   * a Subject Teacher, a Teacher Adviser and a Registrar login
   * one Grade 11 STEM section with N fictional students who are enrolled, confirmed and assigned to it
   * a class offering (section + subject + teacher) and the section's adviser
+  * a few applicants still in progress (surname "Sample"), so the Applicants screen is not all enrolled:
+    two waiting for review, two pre-enlisted and one duplicate submission, with documents still open
 
-The demo then starts at Grade Entry: the teacher encodes grades, the registrar reviews and finalizes.
+The grading demo then starts at Grade Entry: the teacher encodes grades, the registrar reviews and finalizes.
 Names, LRNs and dates are fictional. Passwords are prompted for privately and never printed or saved.
 """
 import argparse
@@ -26,6 +28,10 @@ FIRST = ['Maria', 'Jose', 'Angela', 'Miguel', 'Sofia', 'Carlo', 'Isabel', 'Rafae
 LAST = ['Dela Cruz', 'Reyes', 'Bautista', 'Santos', 'Garcia', 'Mendoza', 'Ramos', 'Villanueva', 'Aquino', 'Castillo',
         'Navarro', 'Fernandez', 'Domingo', 'Salazar', 'Pascual', 'Soriano', 'Valdez', 'Corpuz', 'Tolentino', 'Magsaysay']
 MANDATORY = ['PSA', 'FORM137', 'COMPLETION', 'GOOD_MORAL']
+# Applicants still in the pipeline. The shared surname marks them as fictional; no two first names are look-alikes.
+PIPELINE_FIRST = ['Tala', 'Mateo', 'Ligaya', 'Paolo', 'Marikit', 'Dakila', 'Hiraya', 'Bayani', 'Sinta', 'Lakan', 'Amihan', 'Tadhana']
+PIPELINE_LAST = 'Sample'
+PIPELINE = [(0, False), (2, False), (2, True), (4, True)]   # (credentials received, pre-enlisted)
 
 
 def read_password(label, env_name):
@@ -72,7 +78,7 @@ def main():
         except urllib.error.URLError:
             raise RuntimeError(f'Cannot reach {base}. Start the backend first (python3 run-review.py).') from None
 
-    print('Creates NEW demo records: term, subject, three staff logins, one section with enrolled students, a class and an adviser.')
+    print('Creates NEW demo records: term, subject, three staff logins, one section with enrolled students, a class, an adviser and a few applicants in progress.')
     print('No records are deleted or overwritten.')
     username = os.environ.get('ICI_DEMO_ADMIN_USERNAME') or input('Administrator username [linus_admin]: ').strip() or 'linus_admin'
     admin_password = os.environ.get('ICI_DEMO_ADMIN_PASSWORD') or getpass.getpass('Administrator password: ')
@@ -127,17 +133,33 @@ def main():
             if pair not in used and pair[0] not in {n[0] for n in names}:   # distinct first names also avoid look-alike duplicate flags
                 used.add(pair)
                 names.append(pair)
-        roster = []
-        for index, (first, last) in enumerate(names):
-            born = date(2009, rng.randint(1, 12), rng.randint(1, 28)).isoformat()
-            app = api('/intake/applications', 'POST', {'campusId': campus['id'], 'termId': term['id'], 'programId': program['id'], 'category': 'new',
-                                                      'firstName': first, 'lastName': last, 'birthDate': born, 'voucher': 'QVR', 'track': 'ACADEMIC',
-                                                      'gradeLevel': '11', 'guardians': [], 'lrn': '9' + f'{int(stamp[-8:]) + index:011d}'[-11:]})
+        def birth_date():
+            return date(2009, rng.randint(1, 12), rng.randint(1, 28)).isoformat()
+
+        def intake(first, last, born, lrn_offset=None):
+            body = {'campusId': campus['id'], 'termId': term['id'], 'programId': program['id'], 'category': 'new', 'firstName': first, 'lastName': last,
+                    'birthDate': born, 'voucher': 'QVR', 'track': 'ACADEMIC', 'gradeLevel': '11', 'guardians': []}
+            if lrn_offset is not None:
+                body['lrn'] = '9' + f'{int(stamp[-8:]) + lrn_offset:011d}'[-11:]
+            return api('/intake/applications', 'POST', body)
+
+        def new_applicant(first, last, born, lrn_offset):
+            app = intake(first, last, born, lrn_offset)
             if app.get('status') == 'duplicate_flag':
                 raise RuntimeError(f'{first} {last} was flagged as a duplicate of an existing record. Re-run the script for a different random roster.')
-            app = api(f"/intake/applications/{app['id']}/review", 'POST', {'version': app['version']})
-            for code in MANDATORY:
+            return app
+
+        def review(app):
+            return api(f"/intake/applications/{app['id']}/review", 'POST', {'version': app['version']})
+
+        def receive_credentials(app, codes):
+            for code in codes:
                 api(f"/applications/{app['id']}/requirements/{code}", 'PUT', {'status': 'submitted', 'version': 0, 'notes': 'Demo credential (fictional)'})
+
+        roster = []
+        for index, (first, last) in enumerate(names):
+            app = review(new_applicant(first, last, birth_date(), index))
+            receive_credentials(app, MANDATORY)
             api(f"/applications/{app['id']}/attendance/{year}-01-05", 'PUT', {'status': 'present', 'version': 0})
             enrolled = api(f"/applications/{app['id']}/confirm-enrollment", 'POST', {'version': app['version']})
             api(f"/enrollments/{enrolled['enrollment']['id']}/section", 'PUT', {'sectionId': section['id'], 'version': enrolled['enrollment']['version']})
@@ -148,6 +170,23 @@ def main():
         current = api(f"/sections/{section['id']}")
         api(f"/academic/sections/{section['id']}/adviser", 'PUT', {'academicYearId': academic['id'], 'termId': term['id'], 'adviserId': adviser['id'], 'version': current['version']})
 
+        # --- applicants still in progress (none of them joins the class above)
+        pipeline, pre_enlisted = [], []
+        for index, (first, (received, pre_enlist)) in enumerate(zip(rng.sample(PIPELINE_FIRST, len(PIPELINE)), PIPELINE)):
+            born = birth_date()
+            app = new_applicant(first, PIPELINE_LAST, born, args.students + index)
+            if pre_enlist:
+                app = review(app)
+                pre_enlisted.append((first, born))
+            receive_credentials(app, MANDATORY[:received])
+            pipeline.append((first, app['status'], received))
+        # A second form for the first pre-enlisted applicant, without an LRN: name and birth date alone flag it.
+        repeat_first, repeat_born = pre_enlisted[0]
+        repeat = intake(repeat_first, PIPELINE_LAST, repeat_born)
+        if repeat.get('status') != 'duplicate_flag':
+            raise RuntimeError('The repeat submission was not flagged as a duplicate. Check duplicate detection before the demo.')
+        pipeline.append((repeat_first, repeat['status'], 0))
+
         print('\nAcademic demo ready. Keep both app terminals running; do not stop a disposable backend or the data is lost.')
         print('Password for all three logins: the one you chose above (not printed or saved).')
         print(f"  Registrar : {registrar['username']}")
@@ -157,6 +196,9 @@ def main():
         print(f"Section: {section['name']} (Grade 11 STEM) | Class: {subject['name']} (class id {offering.get('id', offering.get('classId'))}) | {len(roster)} students:")
         for name in sorted(roster):
             print('   -', name)
+        print('Applicants still in progress (Applicants screen):')
+        for first, status, received in pipeline:
+            print(f'   * {PIPELINE_LAST}, {first}: {status}, {received} of {len(MANDATORY)} documents')
         print('\nNext: sign in as the Teacher > Grade Entry. Enter grades (use INC for one student), save, then submit.')
         print('Then as the Registrar: Incomplete Grades, Grade Finalization, Academic History. See docs/demo-walkthrough.md.')
         print('Dates and credentials are fictional and not institution-approved.')

@@ -14,7 +14,8 @@ it replaced Enrollment Queue, Evaluate Applications and Requirements. Use fictio
 4. Academic data: `python3 scripts/seed-academic-demo.py` (from the repo root; `--students 6` by default). It prompts privately for the
    administrator password and one password for the demo Registrar, Teacher and Adviser, then creates a term, a Q1 grading period,
    a subject, the three logins, one Grade 11 STEM section with fictional enrolled students, the class offering and the adviser.
-   It prints the three usernames and the roster. Nothing is deleted or overwritten, and each run creates a fresh set.
+   It also creates five fictional applicants still in progress (surname **Sample**) so the Applicants tabs are not all enrolled.
+   It prints the three usernames, the roster and those applicants. Nothing is deleted or overwritten, and each run creates a fresh set.
 5. Rehearse once end to end (sign in as the printed Teacher, enter grades). Sign out before you start.
    If Grade Entry says "No assigned classes", choose the demo's term in the **Term** dropdown (entries read "<year> · <term>"); the screen opens on the newest year.
 
@@ -24,16 +25,28 @@ without errors for every role (automated check), but only the flows scripted bel
 
 ## Act 1: Enrollment (Registrar, about 8 min)
 
+Open **Applicants** first and show the tabs. One run of the seed script leaves these **Sample** applicants:
+
+| Tab | Who | Documents | Next step |
+| --- | --- | --- | --- |
+| Needs review (2) | two submitted | 0 of 4 and 2 of 4 | Review & pre-enlist |
+| Pre-enlisted (2) | two reviewed | 2 of 4 and 4 of 4 | Open checklist, Record attendance |
+| Duplicates (1) | the first pre-enlisted one, submitted again without an LRN | 0 of 4 | Resolve duplicate |
+
+To resolve the Sample duplicate, choose **Reject incoming duplicate; retain canonical record** (**Same person** is refused because that student
+already has a reviewed application this term). Until it is decided, the matching pre-enlisted applicant cannot be confirmed.
+
 | Step | Screen | Do | Say |
 | --- | --- | --- | --- |
 | 1 | Applicant Intake Form | Capture a new Grade 11 STEM applicant with a guardian. Submit. | One record replaces the paper form and spreadsheet. |
 | 2 | Applicants | Search for the applicant. Under **Next step** choose **Review & pre-enlist** to open the record, then **Review and pre-enlist**. Reload. | Everything persists; the registrar decides explicitly. |
-| 3 | Duplicate Records | Capture a second applicant using the prepared existing student's exact name, DOB and LRN. Open Duplicate Records, compare highlighted fields, choose **Same person**, enter a reason. | The system catches repeat students and keeps one identity, with a reason on record. |
-| 4 | Applicants (drawer, **Requirements** tab) | Back on Applicants, choose **Open checklist** for the first applicant. For each of the four mandatory credentials choose **Edit**, set **Submitted**, **Save**. Reload (the drawer reopens). | Completeness is computed; every change is attributed and timestamped. |
+| 3 | Duplicate Records | Capture a second applicant using the prepared existing student's exact name, DOB and LRN. Open Duplicate Records, open the **DemoAlex** case (the Sample case is listed too), compare highlighted fields, choose **Same person**, enter a reason. | The system catches repeat students and keeps one identity, with a reason on record. |
+| 4 | Applicants (drawer, **Requirements** tab) | Back on Applicants, choose **Open checklist** for the applicant from step 1. For each of the four mandatory credentials choose **Edit**, set **Submitted**, **Save**. Reload (the drawer reopens). | Completeness is computed; every change is attributed and timestamped. |
 | 5 | First-Week Attendance | In the drawer choose **Continue to attendance**. Set the fictional campus dates (label them demo-only), record **Present** inside the range, then **Confirm enrollment**. Show that a date in the gap is rejected. | Enrollment cannot be confirmed on missing documents or attendance. |
 | 6 | Section Configuration / Enrolled & Assigned | Assign the student to the capacity-1 section, then try a second student: it shows Full and is blocked. | Capacity is enforced, even for simultaneous clicks. |
 
 Act 1 uses the sections from `prepare-demo.py` and is independent of the seeded class, so the two demos do not interfere.
+The Sample applicants belong to the seeded class's term, so they cannot be placed in the Act 1 sections.
 Clicking an applicant's name opens a drawer with **Summary** and **Requirements** tabs; **Open full record** goes to the applicant's page.
 Rehearse this click-path once before the day.
 

@@ -15,6 +15,9 @@ test('seed-academic-demo.py leaves a class ready for the grading and review demo
   const sectionName=output.match(/Section: (.+?) \(Grade 11 STEM\)/)[1],yearLabel=output.match(/Academic year: (Demo \d+)/)[1];
   const students=[...output.matchAll(/^\s+- (.+), (.+)$/gm)].map(m=>({last:m[1],first:m[2]}));
   expect(students).toHaveLength(4);
+  const termName=output.match(/Term: (.+?) \|/)[1];
+  const pipeline=[...output.matchAll(/^\s+\* (\S+), (\S+): (\S+), (\d) of 4 documents$/gm)].map(m=>({last:m[1],first:m[2],status:m[3],received:Number(m[4])}));
+  expect(pipeline.map(a=>`${a.status} ${a.received}`)).toEqual(['submitted 0','submitted 2','pre_enlisted 2','pre_enlisted 4','duplicate_flag 0']);
 
   // Teacher: the class is there with every student; validation, INC, draft, reload, submit.
   const teach=await openContext(browser,teacherName,staffPassword);
@@ -38,7 +41,8 @@ test('seed-academic-demo.py leaves a class ready for the grading and review demo
   // Adviser sees the roster.
   const adv=await openContext(browser,adviserName,staffPassword);
   await adv.page.goto('/academic/advisory');
-  await adv.page.getByLabel('Academic year',{exact:true}).selectOption({label:yearLabel});
+  // The adviser's only year is preselected; choosing it again would clear the roster without reloading it.
+  await expect(adv.page.getByRole('combobox',{name:/^Academic year/}).locator('option:checked')).toHaveText(yearLabel);
   for(const s of students)await expect(adv.page.getByText(`${s.first}`).first()).toBeVisible();
 
   // Registrar: INC case exists, scope shows 4 / 4 submitted, history shows a grade.
@@ -56,6 +60,14 @@ test('seed-academic-demo.py leaves a class ready for the grading and review demo
   await student0.click();
   await expect(reg.page.getByRole('heading',{name:new RegExp(students[0].last),level:2})).toBeVisible();
   await expect(reg.page.getByRole('cell',{name:/91/})).toBeVisible();
+
+  // Applicants: every tab has this run's records, and each applicant still in progress has a next step.
+  await reg.page.goto('/enrollment/queue');
+  await reg.page.getByLabel('Term',{exact:true}).selectOption({label:`${yearLabel} / ${termName}`});
+  for(const tab of ['All 9','Needs review 2','Pre-enlisted 2','Enrolled 4','Duplicates 1'])
+    await expect(reg.page.getByRole('button',{name:tab,exact:true})).toBeVisible();
+  const steps=['Review & pre-enlist','Review & pre-enlist','Open checklist','Record attendance','Resolve duplicate'];
+  for(const [i,a] of pipeline.entries())await expect(reg.page.getByRole('link',{name:`${steps[i]}: ${a.first} ${a.last}`,exact:true})).toBeVisible();
   for(const c of [teach,adv,reg])expect(c.errors).toEqual([]);
   for(const c of [teach,adv,reg])await c.context.close();
 });
