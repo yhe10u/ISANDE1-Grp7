@@ -16,7 +16,7 @@ export function attendanceStep(row) {
     : { label: 'Place in section', to: `/enrollment/enrolled?applicationId=${id}` };
   if (row.status === 'rejected' || row.status === 'withdrawn') return { label: 'View record', to: `/enrollment/applicants/${id}` };
   if (row.status !== 'pre_enlisted') return { label: 'Review application', to: `/enrollment/applicants/${id}` };
-  if (row.requirementsStatus !== 'Complete') return { label: 'Open checklist', to: `/enrollment/requirements?applicationId=${id}` };
+  if (row.requirementsStatus !== 'Complete') return { label: 'Open checklist', to: `/enrollment/queue?applicationId=${id}&tab=requirements` };
   if (!row.attendancePresent) return { label: 'Record attendance', action: 'select' };
   return { label: 'Confirm enrollment', action: 'confirm' };
 }

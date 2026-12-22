@@ -1,7 +1,8 @@
 # ICI Local 2.0: owner demo walkthrough (about 25 minutes)
 
 Scope: the screens that work end to end. Everything here was exercised by the live browser tests in
-[2026-12-21 demo-readiness QA](qa/2026-12-21-demo-readiness/review-report.md). Use fictional names and labelled demo dates only.
+[2026-12-21 demo-readiness QA](qa/2026-12-21-demo-readiness/review-report.md). The **Applicants** screen is newer than that run:
+it replaced Enrollment Queue, Evaluate Applications and Requirements. Use fictional names and labelled demo dates only.
 
 ## Before the day (about 15 minutes)
 
@@ -26,14 +27,15 @@ without errors for every role (automated check), but only the flows scripted bel
 | Step | Screen | Do | Say |
 | --- | --- | --- | --- |
 | 1 | Applicant Intake Form | Capture a new Grade 11 STEM applicant with a guardian. Submit. | One record replaces the paper form and spreadsheet. |
-| 2 | Enrollment Queue | Find the applicant, open details, **Review and pre-enlist**. Reload. | Everything persists; the registrar decides explicitly. |
+| 2 | Applicants | Search for the applicant. Under **Next step** choose **Review & pre-enlist** to open the record, then **Review and pre-enlist**. Reload. | Everything persists; the registrar decides explicitly. |
 | 3 | Duplicate Records | Capture a second applicant using the prepared existing student's exact name, DOB and LRN. Open Duplicate Records, compare highlighted fields, choose **Same person**, enter a reason. | The system catches repeat students and keeps one identity, with a reason on record. |
-| 4 | Requirements | Mark all four mandatory credentials **Submitted** on the first applicant. Reload. | Completeness is computed; every change is attributed and timestamped. |
-| 5 | First-Week Attendance | Set the fictional campus dates (label them demo-only), record **Present** inside the range, then **Confirm enrollment**. Show that a date in the gap is rejected. | Enrollment cannot be confirmed on missing documents or attendance. |
+| 4 | Applicants (drawer, **Requirements** tab) | Back on Applicants, choose **Open checklist** for the first applicant. For each of the four mandatory credentials choose **Edit**, set **Submitted**, **Save**. Reload (the drawer reopens). | Completeness is computed; every change is attributed and timestamped. |
+| 5 | First-Week Attendance | In the drawer choose **Continue to attendance**. Set the fictional campus dates (label them demo-only), record **Present** inside the range, then **Confirm enrollment**. Show that a date in the gap is rejected. | Enrollment cannot be confirmed on missing documents or attendance. |
 | 6 | Section Configuration / Enrolled & Assigned | Assign the student to the capacity-1 section, then try a second student: it shows Full and is blocked. | Capacity is enforced, even for simultaneous clicks. |
 
 Act 1 uses the sections from `prepare-demo.py` and is independent of the seeded class, so the two demos do not interfere.
-The Act 1 button names were written before the sprint 3 redesign of the enrollment screens. The automated enrollment test passes on the current screens, but rehearse this click-path once and adjust the wording.
+Clicking an applicant's name opens a drawer with **Summary** and **Requirements** tabs; **Open full record** goes to the applicant's page.
+Rehearse this click-path once before the day.
 
 ## Act 2: Assignments (optional, about 1 min)
 

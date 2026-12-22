@@ -2,6 +2,7 @@ import {apiRequest} from '../api.js';
 
 export const send=(path,method,body)=>apiRequest(path,{method,body:JSON.stringify(body)});
 export const statusLabel=value=>({submitted:'Submitted',pre_enlisted:'Pre-enlisted',under_review:'For review',duplicate_flag:'Duplicate flagged',enrolled:'Enrolled',rejected:'Rejected',withdrawn:'Withdrawn'}[value]??value);
+export const applicationStatusTone=value=>({submitted:'attention',under_review:'attention',pre_enlisted:'info',duplicate_flag:'blocked',enrolled:'success'}[value]??'neutral');
 export const VOUCHER_STATUS_OPTIONS=[
   {value:'pending',label:'Pending'},
   {value:'submitted',label:'Submitted'},

@@ -13,7 +13,7 @@ describe('Placeholder (ICI2-105)', () => {
     expect(screen.getByText('Coming soon')).toBeInTheDocument();
     expect(screen.getByText('Request and track official transcripts.')).toBeInTheDocument();
     expect(screen.getByText('ICI2-200')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Go to Enrollment Queue' })).toHaveAttribute('href', '/enrollment/queue');
+    expect(screen.getByRole('link', { name: 'Go to Applicants' })).toHaveAttribute('href', '/enrollment/queue');
   });
 
   it('falls back to a plain explanation when the page has no summary or ticket', () => {

@@ -25,7 +25,10 @@ test('verify credentials, record attendance, confirm and allocate an enrollment'
   await page.getByLabel('Username',{exact:true}).fill(process.env.ICI_TEST_USERNAME);
   await page.getByLabel('Password',{exact:true}).fill(process.env.ICI_TEST_PASSWORD);
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Requirements',exact:true})).toBeVisible();
+  // The retired Requirements URL (still used by notification links) survives sign-in and opens the applicant's checklist.
+  await expect(page).toHaveURL(new RegExp(`/enrollment/queue\\?applicationId=${id}&tab=requirements$`));
+  const drawer=page.getByRole('dialog',{name:nameForConfirmation,exact:true});
+  await expect(drawer.getByRole('tab',{name:'Requirements',exact:true})).toHaveAttribute('aria-selected','true');
   for(const code of ['COMPLETION','FORM137','GOOD_MORAL','PSA']){
     await page.getByRole('button',{name:`Edit ${code}`,exact:true}).click();
     await page.getByLabel(`Status: ${code}`,{exact:true}).selectOption('submitted');

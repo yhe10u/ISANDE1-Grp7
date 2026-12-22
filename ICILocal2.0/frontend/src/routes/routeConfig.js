@@ -10,13 +10,9 @@ export const roleSections = [
     role: 'registrar', label: 'Registrar Staff', office: "Registrar's Office", initials: 'RS',
     groups: [
       { label: 'Applications', pages: [
-        { path: '/enrollment/queue', label: 'Enrollment Queue' },
+        { path: '/enrollment/queue', label: 'Applicants' },
         { path: '/enrollment/intake', label: 'Applicant Intake Form' },
-        { path: '/enrollment/evaluate', label: 'Evaluate Applications' },
         { path: '/enrollment/duplicate', label: 'Duplicate Records' },
-      ] },
-      { label: 'Validation', pages: [
-        { path: '/enrollment/requirements', label: 'Requirements' },
         { path: '/enrollment/attendance', label: 'First-Week Attendance' },
       ] },
       { label: 'Enrollment', pages: [
@@ -95,9 +91,8 @@ export const roleSections = [
     role: 'admin', label: 'System Administrator', office: 'System Administration', initials: 'SA',
     groups: [{ label: 'Enrollment', pages: [
       {path:'/enrollment/duplicate',label:'Duplicate Records'},
-      {path:'/enrollment/queue',label:'Enrollment Queue'},
+      {path:'/enrollment/queue',label:'Applicants'},
       {path:'/enrollment/intake',label:'Applicant Intake Form'},
-      {path:'/enrollment/requirements',label:'Requirements'},
       {path:'/enrollment/attendance',label:'First-Week Attendance'},
       {path:'/enrollment/sections',label:'Section Configuration'},
       {path:'/enrollment/enrolled',label:'Enrolled & Assigned'},
@@ -122,8 +117,8 @@ for(const {role,groups} of roleSections)for(const group of groups)for(const page
 }
 // Icon keys are drawn by ui/icons.jsx; a missing key falls back to a neutral dot.
 const iconByPath={
-  '/enrollment/submission':'intake','/enrollment/queue':'queue','/enrollment/intake':'intake','/enrollment/evaluate':'reqs','/enrollment/duplicate':'dupes',
-  '/enrollment/requirements':'reqs','/enrollment/attendance':'attend','/enrollment/academic-records':'book','/enrollment/enrolled':'place','/enrollment/sections':'sections',
+  '/enrollment/submission':'intake','/enrollment/queue':'queue','/enrollment/intake':'intake','/enrollment/duplicate':'dupes',
+  '/enrollment/attendance':'attend','/enrollment/academic-records':'book','/enrollment/enrolled':'place','/enrollment/sections':'sections',
   '/enrollment/reporting-monitoring':'chart','/academic/assignments':'people','/academic/registrar-records':'history','/academic/incomplete-grades':'alert',
   '/academic/grade-approvals':'shield','/academic/finalize-grades':'lock','/academic/advisory':'people','/academic/class-records':'book','/academic/student-monitoring':'chart',
   '/academic/grade-entry':'edit','/academic/class-list':'book','/academic/progress-reports':'shield','/academic/withdrawal-approvals':'alert',
@@ -135,6 +130,16 @@ const iconByPath={
 const prototypePages=[...routeMap.values()];
 
 export const pages=[...prototypePages,{path:'/setup',label:'Academic setup',allowedRoles:['admin']},{path:'/design-system',label:'Interface components',allowedRoles:knownRoles},{path:'/account/security',label:'Account Security',allowedRoles:knownRoles}];
+
+// Screens merged into Applicants (/enrollment/queue). Bookmarks and backend notification links still arrive on
+// these URLs, so they keep their old role gates and redirect to the matching view.
+export const legacyRoutes = [
+  { path: '/enrollment/evaluate', label: 'Applicants', allowedRoles: ['registrar'], search: () => ({ status: 'submitted' }) },
+  { path: '/enrollment/requirements', label: 'Applicants', allowedRoles: ['registrar', 'admin'], search: params => ({
+    ...(params.get('applicationId') ? { applicationId: params.get('applicationId'), tab: 'requirements' } : {}),
+    ...(params.get('requirements') === 'open' ? { requirements: 'Open' } : {}),
+  }) },
+];
 
 const sharedPaths=['/setup','/design-system','/account/security'];
 
@@ -171,6 +176,6 @@ export function firstAllowedPath(roles) {
 }
 
 export function canAccessPath(path,roles){
-  return pages.some(page=>page.path===path&&page.allowedRoles.some(role=>roles.includes(role)))
+  return [...pages,...legacyRoutes].some(page=>page.path===path&&page.allowedRoles.some(role=>roles.includes(role)))
     || (/^\/enrollment\/applicants\/\d+$/.test(path??'')&&roles.some(role=>['admin','registrar'].includes(role)));
 }

@@ -2,12 +2,12 @@
 // planned screen. Inside the shell they share one empty-state layout; signed out, they use the sign-in card.
 import { Link, useLocation } from 'react-router';
 import { useAuth } from '../auth/AuthContext.jsx';
-import { firstAllowedPath, pages, roleSections } from '../routes/routeConfig.js';
+import { firstAllowedPath, legacyRoutes, pages, roleSections } from '../routes/routeConfig.js';
 import { BrandMark } from './BrandMark.jsx';
 import './status-pages.css';
 
 const roleLabel = role => roleSections.find(section => section.role === role)?.label ?? role;
-const pageLabel = path => pages.find(page => page.path === path)?.label;
+const pageLabel = path => [...pages, ...legacyRoutes].find(page => page.path === path)?.label;
 const joinWords = items => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`;
 
 function Icon({ kind }) {

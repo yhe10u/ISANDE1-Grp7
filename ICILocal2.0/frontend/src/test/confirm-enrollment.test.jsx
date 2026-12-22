@@ -40,7 +40,7 @@ describe('First-Week Attendance table (ICI2-99)', () => {
     const base = { id: 1, status: 'pre_enlisted', requirementsStatus: 'Complete', attendancePresent: true, sectionId: null };
     expect(attendanceStep(base)).toMatchObject({ label: 'Confirm enrollment', action: 'confirm' });
     expect(attendanceStep({ ...base, attendancePresent: false })).toMatchObject({ label: 'Record attendance', action: 'select' });
-    expect(attendanceStep({ ...base, requirementsStatus: 'Pending' })).toMatchObject({ label: 'Open checklist', to: '/enrollment/requirements?applicationId=1' });
+    expect(attendanceStep({ ...base, requirementsStatus: 'Pending' })).toMatchObject({ label: 'Open checklist', to: '/enrollment/queue?applicationId=1&tab=requirements' });
     expect(attendanceStep({ ...base, status: 'submitted' })).toMatchObject({ label: 'Review application', to: '/enrollment/applicants/1' });
     expect(attendanceStep({ ...base, status: 'enrolled' })).toMatchObject({ label: 'Place in section', to: '/enrollment/enrolled?applicationId=1' });
     expect(attendanceStep({ ...base, status: 'enrolled', sectionId: 9 })).toMatchObject({ label: 'View placement' });
@@ -55,7 +55,7 @@ describe('First-Week Attendance table (ICI2-99)', () => {
     const ben = screen.getByText('Ben Cruz').closest('tr');
     expect(within(ben).getByText('Not recorded')).toBeInTheDocument();
     expect(within(ben).getByRole('button', { name: 'Record attendance: Ben Cruz' })).toBeInTheDocument();
-    expect(within(screen.getByText('Cara Lim').closest('tr')).getByRole('link', { name: 'Open checklist: Cara Lim' })).toHaveAttribute('href', '/enrollment/requirements?applicationId=12');
+    expect(within(screen.getByText('Cara Lim').closest('tr')).getByRole('link', { name: 'Open checklist: Cara Lim' })).toHaveAttribute('href', '/enrollment/queue?applicationId=12&tab=requirements');
     expect(screen.queryByText('uuid-10')).not.toBeInTheDocument();
     for (const tr of screen.getAllByRole('row').slice(1)) expect(within(tr).queryAllByRole('button').length + within(tr).queryAllByRole('link').length).toBe(1);
   });

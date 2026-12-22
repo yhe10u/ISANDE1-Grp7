@@ -1,10 +1,9 @@
-/* ICI2-98 requirements drawer. */
+/* Applicant drawer: Summary tab and the ICI2-98 requirements checklist. */
 dialog.ui-drawer.rq-drawer { width: min(560px, 100%); }
 .rq-drawer label { margin: 0; }
 .rq-drawer select, .rq-drawer textarea { margin: 0; }
 .rq-body { display: grid; gap: 12px; }
 .rq-muted { margin: 0; color: var(--ink-2); font-size: 13px; }
-.rq-name { margin: 0; font-size: 16px; font-weight: 700; }
 .rq-heading { margin: 4px 0 0; font-size: 15px; }
 
 .rq-who { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -42,6 +41,13 @@ dialog.ui-drawer.rq-drawer { width: min(560px, 100%); }
 .rq-form-actions { display: flex; gap: 8px; }
 .rq-drawer .ui-drawer-foot .ui-btn { text-decoration: none; }
 .rq-drawer .panel { margin: 0; }
+
+.ap-drawer-tabs { margin-bottom: 16px; }
+.ap-facts { margin: 0; }
+.ap-facts div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.ap-facts dt { color: var(--ink-2); }
+.ap-facts dd { margin: 0; overflow-wrap: anywhere; }
+.ap-facts .ui-chip { white-space: normal; }
 
 @media (max-width: 600px) {
   .rq-who { flex-direction: column; }
