@@ -4,8 +4,8 @@
 }
 
 .corrections-policy {
-  border-left: 4px solid #b17a16;
-  background: #fff7e4;
+  border: 1px solid var(--border);
+  background: #f5f7f9;
   padding: 14px 18px;
   margin-bottom: 20px;
   line-height: 1.55;
@@ -95,24 +95,8 @@
 .corrections-timeline li {
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-left: 4px solid var(--border);
   border-radius: 3px;
   background: #fff;
-}
-
-.corrections-timeline li.is-done {
-  border-left-color: #277a55;
-  background: #f5fbf7;
-}
-
-.corrections-timeline li.is-current {
-  border-left-color: #b17a16;
-  background: #fffaf0;
-}
-
-.corrections-timeline li.is-rejected {
-  border-left-color: #8c303c;
-  background: #fff4f5;
 }
 
 .corrections-timeline li small {

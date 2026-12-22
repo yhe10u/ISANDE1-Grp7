@@ -56,7 +56,7 @@
 .enrollment-detail-list dd{margin:4px 12px 0 0;font-size:13px;font-weight:600;overflow-wrap:anywhere}
 .enrollment-mock-note{color:var(--text-secondary);font-size:12px}
 .enrollment-preview{width:100%;max-width:1400px;min-height:100vh;margin:0 auto;padding:24px;background:var(--background-color)}
-.enrollment-preview-banner{display:flex;gap:12px;align-items:baseline;padding:12px 16px;border:1px solid #b5d7e3;background:#e8f3f7;color:var(--primary-dark);font-size:13px}
+.enrollment-preview-banner{display:flex;gap:12px;align-items:baseline;padding:12px 16px;border: 1px solid var(--border);background: #f5f7f9;color:var(--primary-dark);font-size:13px}
 .enrollment-preview-banner span{color:var(--text-secondary)}
 .enrollment-preview-nav{display:flex;gap:10px;padding:16px 0}
 .enrollment-preview-nav a{padding:8px 12px;color:var(--primary-dark);font-weight:600;text-decoration:none}
@@ -70,7 +70,7 @@
 .requirements-chip.danger{background:#fff3f3;border-color:#cf9a9a;color:#854343}
 .requirements-chip.warning{background:#fffaf0;border-color:#d3b878;color:#765918}
 .requirements-result-count{margin:0;padding:10px 14px;color:var(--text-secondary);font-size:11px}
-.requirements-notice{margin:0 0 14px;padding:9px 11px;border:1px solid #b5d7e3;background:#e8f3f7;color:var(--primary-dark);font-size:12px}
+.requirements-notice{margin:0 0 14px;padding:9px 11px;border: 1px solid var(--border);background: #f5f7f9;color:var(--primary-dark);font-size:12px}
 .requirements-dialog-backdrop{position:fixed;z-index:20;inset:0;display:grid;place-items:center;padding:20px;background:rgba(24,60,67,.42)}
 .requirements-dialog{width:min(640px,100%);max-height:calc(100vh - 40px);overflow:auto;background:#fff;border:1px solid var(--border-color);box-shadow:0 12px 30px rgba(0,0,0,.2)}
 .requirements-contact-dialog{width:min(540px,100%)}
@@ -85,7 +85,7 @@
 .requirements-document-name{flex:1;color:#2f383b;font-size:13px;font-weight:600}
 .requirements-document-row select{height:28px;border:1px solid #8d9597;border-radius:1px;padding:0 5px;background:#fff;font-size:11px}
 .requirements-follow-up{padding:4px 9px;font-size:10px;white-space:nowrap}
-.requirements-overall-note{display:flex;gap:8px;margin:14px 0 4px;padding:9px 11px;border:1px solid #c9b78a;background:#fdfaf1;color:#6b5c2f;font-size:11px;line-height:1.5}
+.requirements-overall-note{display:flex;gap:8px;margin:14px 0 4px;padding:9px 11px;border: 1px solid var(--border);background: #f5f7f9;color:var(--primary-dark);font-size:11px;line-height:1.5}
 .requirements-audit-title{margin:16px 0 6px;color:var(--text-secondary);font:700 11px Roboto,Arial,sans-serif;letter-spacing:.6px;text-transform:uppercase}
 .requirements-audit-list{max-height:160px;overflow-y:auto;padding-right:4px}
 .requirements-audit-item{display:flex;gap:9px;padding:6px 0;border-bottom:1px dotted #d4d9db;color:#4d575a;font-size:11px}

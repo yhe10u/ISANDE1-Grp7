@@ -4,11 +4,10 @@
 }
 
 .guidance-confidential-banner {
-  border-left: 4px solid var(--brand-primary);
-  background: #eaf3f7;
+  background: #f5f7f9;
   padding: 13px 18px;
   margin-bottom: 20px;
-  line-height: 1.55;
+  line-height: 1.55; border: 1px solid var(--border);
 }
 
 .guidance-stats {

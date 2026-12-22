@@ -274,8 +274,8 @@
   margin: 0;
   padding: 8px 10px;
   border-radius: var(--radius-control);
-  background: var(--attention-bg);
-  color: var(--attention);
+  background: #f5f7f9;
+  color: var(--ink);
   font-size: 13px;
   font-weight: 600;
   line-height: 18px;

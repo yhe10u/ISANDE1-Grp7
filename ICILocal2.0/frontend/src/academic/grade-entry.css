@@ -26,7 +26,7 @@
 .ge-sheet-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
 .ge-sheet-head h2 { margin: 0; font-size: 16px; line-height: 24px; }
 .ge-sheet-head p { margin: 0; font-size: 13px; color: var(--ink-2); }
-.ge-sheet-alert { margin: 0; padding: 8px 16px; font-size: 13px; font-weight: 600; color: var(--blocked); background: var(--blocked-bg); border-bottom: 1px solid var(--line); }
+.ge-sheet-alert { margin: 0; padding: 8px 16px; font-size: 13px; font-weight: 600; color: var(--blocked); background: #f5f7f9; border-bottom: 1px solid var(--line); }
 
 .ge-grid { overflow-x: auto; }
 .ge-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }

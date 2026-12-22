@@ -93,8 +93,8 @@
   gap: 0.6rem;
   padding: 0.85rem 1rem;
   border-radius: 8px;
-  border: 1px solid #b9d8e6;
-  background: #edf6fa;
+  border: 1px solid var(--border);
+  background: #f5f7f9;
   font-size: 0.88rem;
 }
 
@@ -335,8 +335,7 @@
 .submission-consent {
   padding: 0.85rem;
   border-radius: 8px;
-  background: #f6f9fb;
-  border-left: 3px solid var(--action, #075b80);
+  background: #f5f7f9;
   font-size: 0.86rem;
   color: var(--muted, #465863);
   line-height: 1.45;
@@ -502,8 +501,8 @@
 }
 
 .submission-ref-banner {
-  background: #edf6fa;
-  border: 1px solid #b5d6e6;
+  background: #f5f7f9;
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 1rem;
   display: flex;

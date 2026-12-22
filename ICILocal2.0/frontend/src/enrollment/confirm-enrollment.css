@@ -23,7 +23,7 @@
 .ce-check small { display: block; color: var(--ink-2); font-size: 12px; }
 .ce-check-mark { display: inline-grid; place-items: center; width: 20px; height: 20px; flex: none; border-radius: 50%; background: var(--blocked-bg); color: var(--blocked); font-size: 12px; font-weight: 700; }
 .ce-check.is-ok .ce-check-mark { background: var(--success-bg); color: var(--success); }
-.ce-other li { padding-left: 10px; border-left: 3px solid var(--blocked); color: var(--blocked); font-size: 13px; }
+.ce-other li { padding-left: 10px; color: var(--blocked); font-size: 13px; }
 .ce-consequence { margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
 .ui-dialog .notice-error { margin: 0; }
 
