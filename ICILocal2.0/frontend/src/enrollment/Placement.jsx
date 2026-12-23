@@ -1,7 +1,8 @@
 // ICI2-100: Enrolled & Assigned as two panes. Students on the left, the sections they can join on the right.
 import { useEffect, useId, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { apiRequest } from '../api.js';
+import { useAuth } from '../auth/AuthContext.jsx';
 import { Failure, Pager, useDebouncedValue, useResource } from '../EnrollmentWorkspace.jsx';
 import { Button, Dialog, ProgressMeter, StatusChip } from '../ui/components.jsx';
 import './placement.css';
@@ -42,6 +43,17 @@ function SectionOption({ section, current, checked, name, onChange }) {
   </label>;
 }
 
+/** Shown while the student's section has classes that do not list them, so no teacher of those classes can grade them. */
+function RosterWarning({ name, section, count, app }) {
+  const registrar = useAuth()?.roles?.includes('registrar');
+  return <div className="notice pl-roster-warning">
+    <p><strong>{name} is not on {count} class roster{count === 1 ? '' : 's'} in {section} yet.</strong> Their teachers cannot grade this student until they are added.</p>
+    {registrar
+      ? <Link to={`/academic/assignments?termId=${app.termId}&campusId=${app.campusId}`}>Open Teacher &amp; Adviser Assignments</Link>
+      : <p>A Registrar can add them in Teacher &amp; Adviser Assignments.</p>}
+  </div>;
+}
+
 function PlacementPane({ id, onPlaced, onSkip, canSkip }) {
   const detail = useResource(`/api/applications/${id}/enrollment`);
   const app = detail.data?.application;
@@ -57,13 +69,13 @@ function PlacementPane({ id, onPlaced, onSkip, canSkip }) {
     setBusy(true);
     setError('');
     try {
-      await apiRequest(`/api/enrollments/${enrollment.id}/section`, { method: 'PUT', body: JSON.stringify({ sectionId, version: enrollment.version }) });
+      const saved = await apiRequest(`/api/enrollments/${enrollment.id}/section`, { method: 'PUT', body: JSON.stringify({ sectionId, version: enrollment.version }) });
       const placedIn = sectionId ? (sections.data?.items ?? []).find(item => item.id === sectionId)?.name ?? target?.name : null;
       setTarget(null);
       setRemoving(false);
       sections.reload();
       detail.reload();
-      onPlaced(app, placedIn);
+      onPlaced(app, placedIn, saved?.enrollment?.missingClasses ?? 0);
     } catch (failure) {
       // The server has the final say on capacity and versions; show why and refresh the live figures.
       setError(failure.message || 'The placement could not be saved.');
@@ -92,6 +104,7 @@ function PlacementPane({ id, onPlaced, onSkip, canSkip }) {
       {enrollment.sectionId && <Button variant="secondary" disabled={busy} onClick={() => setRemoving(true)}>Remove from section</Button>}
     </header>
     {error && <div className="notice notice-error" role="alert">{error}</div>}
+    {enrollment.missingClasses > 0 && <RosterWarning name={app.name} section={enrollment.section} count={enrollment.missingClasses} app={app} />}
     <Failure error={sections.error} reload={sections.reload} />
     {sections.loading && !sections.data && <p role="status">Loading sections…</p>}
     {sections.data && (items.length
@@ -120,6 +133,7 @@ export default function PlacementWorkspace() {
   const [moreFilters, setMoreFilters] = useState(false);
   const [page, setPage] = useState(0);
   const [notice, setNotice] = useState('');
+  const [late, setLate] = useState(null);
   const reference = useResource('/api/enrollment/reference-data');
   const search = useDebouncedValue(filters.search);
   const applied = { ...filters, search };
@@ -129,15 +143,18 @@ export default function PlacementWorkspace() {
   const pane = useRef(null);
 
   const change = key => event => { setFilters(current => ({ ...current, [key]: event.target.value })); setPage(0); };
-  const select = id => { setParams(id ? { applicationId: String(id) } : {}); setNotice(''); };
+  const select = id => { setParams(id ? { applicationId: String(id) } : {}); setNotice(''); setLate(null); };
   const neighbour = () => {
     const index = rows.findIndex(row => String(row.id) === selected);
     return rows[index + 1] ?? (index > 0 ? rows[index - 1] : null);
   };
   useEffect(() => { if (selected && window.matchMedia?.('(max-width: 900px)').matches) pane.current?.scrollIntoView?.({ block: 'start' }); }, [selected]);
 
-  function placed(app, sectionName) {
-    setNotice(sectionName ? `${app.name} placed in ${sectionName}.` : `${app.name} moved back to Needs a section.`);
+  function placed(app, sectionName, missingClasses) {
+    setLate(sectionName && missingClasses > 0 ? { app, section: sectionName, count: missingClasses } : null);
+    // The count is part of the status text so that screen readers announce it too.
+    const missing = missingClasses > 0 ? ` Not on ${missingClasses} class roster${missingClasses === 1 ? '' : 's'} yet.` : '';
+    setNotice(sectionName ? `${app.name} placed in ${sectionName}.${missing}` : `${app.name} moved back to Needs a section.`);
     list.reload();
     Object.values(counts).forEach(resource => resource.reload());
     // In Needs a section, a placed student leaves the list, so move on to the next one.
@@ -163,6 +180,8 @@ export default function PlacementWorkspace() {
     </section>
     <Failure error={reference.error} reload={reference.reload} />
     {notice && <p className="notice" role="status">{notice}</p>}
+    {/* Placing moves on to the next student, so the warning about the last one stays here until the next choice. */}
+    {late && String(late.app.id) !== selected && <RosterWarning name={late.app.name} section={late.section} count={late.count} app={late.app} />}
 
     <div className="pl-layout">
       <section className="pl-list" aria-label="Students">

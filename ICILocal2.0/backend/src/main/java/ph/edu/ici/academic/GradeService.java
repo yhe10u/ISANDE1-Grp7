@@ -194,7 +194,8 @@ public class GradeService {
         requireOpen(period);
         var roster=students(id,input.gradingPeriodId());
         if(roster.isEmpty())throw error(HttpStatus.BAD_REQUEST,"This class has no students to grade.");
-        if(roster.stream().anyMatch(row->!"draft".equals(row.get("state"))&&row.get("version")!=null))
+        // A student added after submission still has to be graded: only the remaining drafts are submitted, the rest stay read-only.
+        if(roster.stream().noneMatch(row->"draft".equals(row.get("state"))))
             throw error(HttpStatus.CONFLICT,"Grades have already been submitted.");
         long missing=roster.stream().filter(row->row.get("value")==null&&row.get("mark")==null).count();
         if(missing>0)throw error(HttpStatus.BAD_REQUEST,missing+" student(s) have no grade or mark. Complete the grades before submitting.");

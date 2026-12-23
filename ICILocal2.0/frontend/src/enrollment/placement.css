@@ -58,3 +58,6 @@
   .pl-actions .ui-btn { flex: 1; min-height: 44px; }
   .pl-student .ui-btn { width: 100%; min-height: 44px; }
 }
+
+.pl-roster-warning { display: grid; gap: 4px; margin: 12px 0; }
+.pl-roster-warning p { margin: 0; }

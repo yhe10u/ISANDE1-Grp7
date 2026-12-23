@@ -58,18 +58,30 @@ Section enrollment and subject-class membership are distinct. This service valid
 
 ## Per-subject class membership (ICI2-94)
 
-Both endpoints require `enrollment.manage` and are campus-scoped (other-campus classes or enrollments return 404). The class's term must match `termId`, and `academicYearId` must own that term.
+All endpoints here require `enrollment.manage` and are campus-scoped (other-campus classes or enrollments return 404). The class's term must match `termId`, and `academicYearId` must own that term.
 
-- `DELETE /api/academic/class-offerings/{id}/members/{enrollmentId}?academicYearId=&termId=&discardDrafts=false` removes one student from one class. Returns the class plus `removedEnrollmentId` and `discardedDrafts`.
-- `POST /api/academic/class-offerings/{id}/members` with `{academicYearId, termId, enrollmentId}` adds one provisional/enrolled student of the same campus and term, including a student from a different section (201). Already a member returns 409; non-active students 409; wrong campus/term 400/404.
+- `DELETE /api/academic/class-offerings/{id}/members/{enrollmentId}?academicYearId=&termId=&discardDrafts=false&expectedDrafts=` removes one student from one class. Returns the class plus `removedEnrollmentId` and `discardedDrafts`. For an active student of the section who is not on the roster yet, it records that they do not take the class; this is also allowed after a period is finalized, because no roster entry or grade changes.
+- `POST /api/academic/class-offerings/{id}/members` with `{academicYearId, termId, enrollmentId}` adds one provisional/enrolled student of the same campus and term, including a student from a different section (201). A student without a section returns 409: a roster entry would block their placement. Already a member returns 409; non-active students 409; wrong campus/term 400/404.
+- `GET /api/academic/class-offerings/{id}/members?academicYearId=&termId=` returns the roster as staff see it: `members` (active students, their home `section`, `homeSection`, and the number of `draftGrades` and `lockedGrades`, never grade values), `missing` (active students of the section who are not on the roster), `removed` (students of the section taken off on purpose) and `finalized` (true once any period of the section is finalized).
+- `GET /api/academic/class-offerings/{id}/member-candidates?academicYearId=&termId=&search=` finds up to 20 active students of the same campus and term who are not on the roster. Students without a section are returned with `section` null and cannot be added until they are placed. `search` takes 2 to 200 characters of a name or student number; `more` is true when others matched.
 
-Grade rule on removal: a submitted or finalized grade always blocks removal (409, message says so). **Draft grades also block by default** (409 naming the draft count); the registrar must pass `discardDrafts=true` to delete the draft rows together with the membership. Drafts are never discarded implicitly. Both changes are rejected (409) once any period of the class's section is finalized.
+`GET /api/academic/assignments` also returns `memberCount` and `missingCount` per class and `missingStudents` per section. `missing`, `missingCount`, `missingStudents` and the enrollment's `missingClasses` all leave out students who were taken off the class on purpose; those are listed under `removed`.
 
-`sync` and class creation skip students deliberately removed from a class of their own section (table `class_membership_exclusions`), so a sync never undoes a removal. Adding the student again clears the exclusion. Cross-section additions need no exclusion.
+Grade rule on removal: a submitted or finalized grade always blocks removal (409, message says so). **Draft grades also block by default** (409 naming the draft count); the registrar must pass `discardDrafts=true` to delete the draft rows together with the membership. Drafts are never discarded implicitly. With `expectedDrafts=n` the removal is refused (409) when the student no longer has exactly `n` drafts, so a grade saved after the roster was opened is not deleted unseen. Adding or removing a single student is rejected (409) once any period of the class's section is finalized.
+
+`sync` and class creation skip students deliberately removed from a class of their own section (table `class_membership_exclusions`), so a sync never undoes a removal. Adding the student again clears the exclusion, and so does any change of section: a student who returns to a section counts as missing from its classes again. Cross-section additions need no exclusion.
 
 Audit: `class_memberships` insert/delete, `class_membership_exclusions` and discarded `grades` rows go through the standard `audit_logs` triggers with the acting user (`app.actor_id`). Grade entry, finalization, honor roll, advisory records, history and official documents all read `class_memberships`, so they reflect the change immediately. Honor roll keeps its "exactly one class membership per configured subject" rule: a removed student reports `missing_subject`, a student in two classes of the same configured subject reports `ambiguous_subject`.
 
 Migration `V26__class_membership_exclusions.sql` replaces the membership-to-enrollment section foreign key with a term-level key (so cross-section members are possible) and creates the exclusions table.
+
+### Late placements
+
+Placing a student in a section does not put them on the rosters of classes that already exist, because a roster entry stops any later section change. The enrollment detail returned by placement carries `missingClasses`, the number of classes in the section that the student is missing from, and Enrolled & Assigned shows a warning while it is above zero. A Registrar adds the student in Teacher & Adviser Assignments, for the whole section with **Add to rosters** or for one class from its roster.
+
+A student added after the class was submitted can still be graded while the period is open. The teacher saves and submits only the remaining drafts; grades already submitted stay read-only. Submitting again returns 409 once nothing is left in draft. The late addition invalidates an existing approval of that class, as any roster change does.
+
+`sync` stays available after a period is finalized, so a late student can join for the remaining periods. They have no grade in the finalized period; recording a credited or not-applicable grade there still needs the academic amendment process, which is not built.
 
 ## Enforcement, concurrency and audit
 

@@ -310,4 +310,170 @@ class AcademicAssignmentsTest {
         db.update("INSERT INTO section_grading_windows(section_id,grading_period_id,term_id,finalized_at,finalized_by,locked_at,locked_by,reason) VALUES (?,?,?,current_timestamp,?,current_timestamp,?,'Finalized for test')",section,periodId,term,registrar,registrar);
         assertThat(call(HttpMethod.POST,members(classId),Map.of("academicYearId",year,"termId",term,"enrollmentId",live),registrarToken).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
     }
+
+    Map roster(long classId){
+        var response=call(HttpMethod.GET,members(classId)+"?"+scopeQuery(),null,registrarToken);
+        assertThat(response.getStatusCode()).as(response.toString()).isEqualTo(HttpStatus.OK);return response.getBody();
+    }
+    List<Long> ids(Map roster,String key){return ((List<Map>)roster.get(key)).stream().map(row->((Number)row.get("enrollmentId")).longValue()).toList();}
+    Map assignmentRow(String list,String idKey,long id){
+        var body=call(HttpMethod.GET,"/api/academic/assignments?"+scopeQuery()+"&campusId="+campus,null,registrarToken).getBody();
+        return ((List<Map>)body.get(list)).stream().filter(row->((Number)row.get(idKey)).longValue()==id).findFirst().orElseThrow();
+    }
+
+    long confirmedWithoutSection(String name){
+        long enrollment=studentEnrollment(name);
+        long application=db.queryForObject("SELECT application_id FROM enrollments WHERE id=?",Long.class,enrollment);
+        db.update("UPDATE applications SET profile=jsonb_build_object('gradeLevel','11') WHERE id=?",application);
+        db.update("INSERT INTO orientation_attendance(application_id,attendance_date,status) VALUES (?,'2026-06-01','present')",application);
+        db.update("""
+            INSERT INTO application_requirements(application_id,requirement_code,status) SELECT ?,code,'submitted' FROM requirement_types
+            ON CONFLICT(application_id,requirement_code) DO UPDATE SET status='submitted'
+            """,application);
+        db.update("UPDATE enrollments SET section_id=NULL,status='enrolled',attendance_verified_at=current_timestamp,attendance_verified_by=?,confirmed_at=current_timestamp,confirmed_by=? WHERE id=?",registrar,registrar,enrollment);
+        return enrollment;
+    }
+    org.springframework.http.ResponseEntity<Map> place(long enrollment,Long target,int version){
+        var body=new HashMap<String,Object>();body.put("sectionId",target);body.put("version",version);
+        var placed=call(HttpMethod.PUT,"/api/enrollments/"+enrollment+"/section",body,registrarToken);
+        assertThat(placed.getStatusCode()).as(placed.toString()).isEqualTo(HttpStatus.OK);return placed;
+    }
+    void finalizeSection(long period){
+        db.update("INSERT INTO section_grading_windows(section_id,grading_period_id,term_id,finalized_at,finalized_by,locked_at,locked_by,reason) VALUES (?,?,?,current_timestamp,?,current_timestamp,?,'Finalized for test')",section,period,term,registrar,registrar);
+    }
+
+    @Test void aStudentWhoReturnsToASectionIsReportedAgain(){
+        long classId=((Number)createOffering(teacher).get("classId")).longValue();
+        long student=confirmedWithoutSection("Returning");place(student,section,0);
+        call(HttpMethod.POST,members(classId)+"/sync?"+scopeQuery(),null,registrarToken);
+        // Leaving the section requires coming off its rosters.
+        assertThat(call(HttpMethod.DELETE,members(classId)+"/"+student+"?"+scopeQuery(),null,registrarToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        place(student,null,1);
+        var back=place(student,section,2);
+        assertThat((Map)back.getBody().get("enrollment")).containsEntry("missingClasses",1);
+        assertThat(ids(roster(classId),"missing")).containsExactly(student);assertThat(ids(roster(classId),"removed")).isEmpty();
+        assertThat(call(HttpMethod.POST,members(classId)+"/sync?"+scopeQuery(),null,registrarToken).getBody()).containsEntry("addedMembers",1);
+        assertThat(rosterIds(classId)).containsExactly(student);
+    }
+
+    @Test void aStudentWithoutASectionCannotJoinAClassAndCanStillBePlaced(){
+        long classId=((Number)createOffering(teacher).get("classId")).longValue();
+        long student=confirmedWithoutSection("Unplaced");
+        var refused=call(HttpMethod.POST,members(classId),Map.of("academicYearId",year,"termId",term,"enrollmentId",student),registrarToken);
+        assertThat(refused.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);assertThat(refused.getBody().toString()).contains("Place this student in a section");
+        place(student,section,0);
+    }
+
+    @Test void aMissingStudentCanBeMarkedAsNotTakingTheClassEvenAfterFinalization(){
+        long classId=((Number)createOffering(teacher).get("classId")).longValue();
+        long credited=studentEnrollment("Credited"),joining=studentEnrollment("Joining");
+        finalizeSection(period());
+        String path=members(classId)+"/"+credited+"?"+scopeQuery();
+        assertThat(call(HttpMethod.DELETE,path,null,teacherToken).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        var marked=call(HttpMethod.DELETE,path,null,registrarToken);
+        assertThat(marked.getStatusCode()).as(marked.toString()).isEqualTo(HttpStatus.OK);
+        assertThat(ids(roster(classId),"missing")).containsExactly(joining);assertThat(ids(roster(classId),"removed")).containsExactly(credited);
+        assertThat(assignmentRow("sections","id",section)).containsEntry("missingStudents",1);
+        assertThat(call(HttpMethod.POST,members(classId)+"/sync?"+scopeQuery(),null,registrarToken).getBody()).containsEntry("addedMembers",1);
+        assertThat(rosterIds(classId)).containsExactly(joining);
+        // A student on the roster stays protected once grades are final.
+        assertThat(call(HttpMethod.DELETE,members(classId)+"/"+joining+"?"+scopeQuery(),null,registrarToken).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(rosterIds(classId)).containsExactly(joining);
+    }
+
+    @Test void removalIsRefusedWhenTheDraftCountIsNotTheOneTheUserSaw(){
+        long student=studentEnrollment("Draft");
+        long classId=((Number)createOffering(teacher).get("classId")).longValue();long period=period();
+        db.update("INSERT INTO grades(class_id,enrollment_id,term_id,grading_period_id,value,state) VALUES (?,?,?,?,77,'draft')",classId,student,term,period);
+        long second=db.queryForObject("INSERT INTO grading_periods(term_id,code,sequence,starts_on,ends_on) VALUES (?,'Q2',2,'2026-08-16','2026-10-15') RETURNING id",Long.class,term);
+        db.update("INSERT INTO grades(class_id,enrollment_id,term_id,grading_period_id,value,state) VALUES (?,?,?,?,78,'draft')",classId,student,term,second);
+        String path=members(classId)+"/"+student+"?"+scopeQuery()+"&discardDrafts=true&expectedDrafts=";
+        assertThat(call(HttpMethod.DELETE,path+1,null,registrarToken).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(db.queryForObject("SELECT count(*) FROM grades WHERE enrollment_id=?",Integer.class,student)).isEqualTo(2);
+        assertThat(call(HttpMethod.DELETE,path+2,null,registrarToken).getBody()).containsEntry("discardedDrafts",2);
+    }
+
+    @Test void aLatePlacementIsReportedUntilTheStudentIsOnEveryRoster(){
+        long early=studentEnrollment("Early");
+        long secondSubject=db.queryForObject("INSERT INTO subjects(code,name,units) VALUES (?,?,1) RETURNING id",Long.class,"SUB"+suffix(),"Second Subject");
+        long first=((Number)createOffering(teacher).get("classId")).longValue(),second=((Number)createOffering(section,secondSubject,teacher).get("classId")).longValue();
+        assertThat(assignmentRow("sections","id",section)).containsEntry("missingStudents",0);
+
+        // Placed through the enrollment API after the classes exist.
+        long late=confirmedWithoutSection("Late");
+        long application=db.queryForObject("SELECT application_id FROM enrollments WHERE id=?",Long.class,late);
+        var placed=place(late,section,0);
+        assertThat((Map)placed.getBody().get("enrollment")).containsEntry("missingClasses",2);
+
+        assertThat(assignmentRow("sections","id",section)).containsEntry("missingStudents",1);
+        assertThat(assignmentRow("classes","classId",first)).containsEntry("memberCount",1).containsEntry("missingCount",1);
+        assertThat(ids(roster(first),"members")).containsExactly(early);assertThat(ids(roster(first),"missing")).containsExactly(late);
+
+        // On one roster only: still reported for the other class.
+        assertThat(call(HttpMethod.POST,members(first)+"/sync?"+scopeQuery(),null,registrarToken).getBody()).containsEntry("addedMembers",1);
+        assertThat(ids(roster(first),"missing")).isEmpty();assertThat(ids(roster(second),"missing")).containsExactly(late);
+        assertThat(assignmentRow("sections","id",section)).containsEntry("missingStudents",1);
+        String detail="/api/applications/"+application+"/enrollment";
+        assertThat((Map)call(HttpMethod.GET,detail,null,registrarToken).getBody().get("enrollment")).containsEntry("missingClasses",1);
+
+        // Taking the student off on purpose settles it as well, and is listed separately.
+        call(HttpMethod.POST,members(second)+"/sync?"+scopeQuery(),null,registrarToken);
+        assertThat(call(HttpMethod.DELETE,members(second)+"/"+late+"?"+scopeQuery(),null,registrarToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(ids(roster(second),"removed")).containsExactly(late);assertThat(ids(roster(second),"missing")).isEmpty();
+        assertThat(assignmentRow("sections","id",section)).containsEntry("missingStudents",0);
+        assertThat((Map)call(HttpMethod.GET,detail,null,registrarToken).getBody().get("enrollment")).containsEntry("missingClasses",0);
+
+        db.update("UPDATE enrollments SET status='withdrawn' WHERE id=?",late);
+        assertThat(ids(roster(first),"members")).containsExactly(early);assertThat(ids(roster(second),"removed")).isEmpty();
+    }
+
+    @Test void theRegistrarRosterShowsWhichGradesBlockRemovalButNoGradeValues(){
+        long draft=studentEnrollment("Draft"),submitted=studentEnrollment("Submitted");
+        long classId=((Number)createOffering(teacher).get("classId")).longValue();long period=period();
+        db.update("INSERT INTO grades(class_id,enrollment_id,term_id,grading_period_id,value,state) VALUES (?,?,?,?,77,'draft')",classId,draft,term,period);
+        db.update("INSERT INTO grades(class_id,enrollment_id,term_id,grading_period_id,value,state) VALUES (?,?,?,?,88,'submitted')",classId,submitted,term,period);
+        var body=roster(classId);
+        assertThat(body).containsEntry("finalized",false);
+        assertThat((List<Map>)body.get("members")).allSatisfy(row->assertThat(row).doesNotContainKeys("value","mark").containsEntry("homeSection",true));
+        var rows=new HashMap<Long,Map>();((List<Map>)body.get("members")).forEach(row->rows.put(((Number)row.get("enrollmentId")).longValue(),row));
+        assertThat(rows.get(draft)).containsEntry("draftGrades",1).containsEntry("lockedGrades",0);
+        assertThat(rows.get(submitted)).containsEntry("draftGrades",0).containsEntry("lockedGrades",1);
+        db.update("INSERT INTO section_grading_windows(section_id,grading_period_id,term_id,finalized_at,finalized_by,locked_at,locked_by,reason) VALUES (?,?,?,current_timestamp,?,current_timestamp,?,'Finalized for test')",section,period,term,registrar,registrar);
+        assertThat(roster(classId)).containsEntry("finalized",true);
+    }
+
+    @Test void candidatesAreActiveStudentsOfTheSameCampusAndTermWhoAreNotOnTheRoster(){
+        String key="Zed"+suffix();
+        long member=studentEnrollment(key+"Member");
+        long classId=((Number)createOffering(teacher).get("classId")).longValue();
+        long unplaced=studentEnrollment(key+"Unplaced");db.update("UPDATE enrollments SET section_id=NULL WHERE id=?",unplaced);
+        long gone=studentEnrollment(key+"Gone");db.update("UPDATE enrollments SET status='withdrawn' WHERE id=?",gone);
+        db.update("UPDATE students SET middle_name='Middle' WHERE id=(SELECT student_id FROM enrollments WHERE id=?)",unplaced);
+        String path="/api/academic/class-offerings/"+classId+"/member-candidates?"+scopeQuery()+"&search=";
+        var found=call(HttpMethod.GET,path+key.toLowerCase(),null,registrarToken);
+        assertThat(found.getStatusCode()).as(found.toString()).isEqualTo(HttpStatus.OK);
+        assertThat(ids(found.getBody(),"items")).containsExactly(unplaced).doesNotContain(member,gone);
+        assertThat(found.getBody()).containsEntry("more",false);
+        assertThat(ids(call(HttpMethod.GET,path+key+"Unplaced Student",null,registrarToken).getBody(),"items")).as("first and last name without the middle name").containsExactly(unplaced);
+        assertThat(ids(call(HttpMethod.GET,path+"%25_",null,registrarToken).getBody(),"items")).as("wildcards are plain text").isEmpty();
+        assertThat(call(HttpMethod.GET,path+"z",null,registrarToken).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+        for(int i=0;i<21;i++)studentEnrollment(key+"Bulk"+i);
+        var many=call(HttpMethod.GET,path+key+"Bulk",null,registrarToken).getBody();
+        assertThat((List)many.get("items")).hasSize(20);assertThat(many).containsEntry("more",true);
+    }
+
+    @Test void rosterReadsNeedEnrollmentAccessAtTheClassCampusAndTheRightTerm(){
+        long classId=((Number)createOffering(teacher).get("classId")).longValue();
+        String foreign=login(staff("ROLE_REGISTRAR",otherCampus));
+        for(String path:List.of(members(classId)+"?"+scopeQuery(),"/api/academic/class-offerings/"+classId+"/member-candidates?"+scopeQuery()+"&search=student")){
+            assertThat(call(HttpMethod.GET,path,null,registrarToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(call(HttpMethod.GET,path,null,teacherToken).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+            assertThat(call(HttpMethod.GET,path,null,null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+            assertThat(call(HttpMethod.GET,path,null,foreign).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+            assertThat(call(HttpMethod.GET,path.replace("termId="+term,"termId="+(term+1000000)),null,registrarToken).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        }
+        long otherTerm=db.queryForObject("INSERT INTO academic_terms(academic_year_id,code,name,starts_on,ends_on) VALUES (?,?,'Second Term','2026-11-01','2027-04-30') RETURNING id",Long.class,year,"U"+suffix());
+        assertThat(call(HttpMethod.GET,members(classId)+"?academicYearId="+year+"&termId="+otherTerm,null,registrarToken).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
 }

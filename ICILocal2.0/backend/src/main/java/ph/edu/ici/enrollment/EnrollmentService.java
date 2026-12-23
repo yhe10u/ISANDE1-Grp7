@@ -192,6 +192,14 @@ public class EnrollmentService {
             result.add("Resolve the "+voucherStatus+" voucher certificate before confirming enrollment.");
         return result;
     }
+    /**
+     * How many classes of the section do not have this student on their roster. Placement does not add them: a roster entry stops
+     * further section changes, so staff do it from Teacher &amp; Adviser Assignments. Deliberate removals do not count.
+     */
+    private static final String MISSING_CLASSES="""
+        (SELECT count(*) FROM class_offerings co WHERE co.section_id=e.section_id AND co.term_id=e.term_id AND e.status IN ('provisional','enrolled')
+          AND NOT EXISTS(SELECT 1 FROM class_memberships cm WHERE cm.class_id=co.id AND cm.enrollment_id=e.id)
+          AND NOT EXISTS(SELECT 1 FROM class_membership_exclusions x WHERE x.class_id=co.id AND x.enrollment_id=e.id))""";
     private Map<String,Object> assemble(Map<String,Object> app){
         long id=number(app,"id");
         var checklist=requirements.checklistForApplication(app);
@@ -206,7 +214,7 @@ public class EnrollmentService {
               EXISTS(SELECT 1 FROM duplicate_cases WHERE (application_id=:id OR matched_application_id=:id) AND status='open') AS duplicate
             """,new org.springframework.jdbc.core.namedparam.MapSqlParameterSource().addValue("id",id).addValue("campus",app.get("campus_id")).addValue("term",app.get("term_id")).addValue("student",app.get("student_id")));
         boolean present=Boolean.TRUE.equals(flags.get("present"));
-        var enrollment=db.queryForList("SELECT e.id,e.status,e.version,e.section_id AS \"sectionId\",s.name AS section,e.confirmed_at AS \"confirmedAt\",e.confirmed_by AS \"confirmedBy\" FROM enrollments e LEFT JOIN sections s ON s.id=e.section_id WHERE e.application_id=:id",Map.of("id",id));
+        var enrollment=db.queryForList("SELECT e.id,e.status,e.version,e.section_id AS \"sectionId\",s.name AS section,e.confirmed_at AS \"confirmedAt\",e.confirmed_by AS \"confirmedBy\","+MISSING_CLASSES+" AS \"missingClasses\" FROM enrollments e LEFT JOIN sections s ON s.id=e.section_id WHERE e.application_id=:id",Map.of("id",id));
         var blockers=blockers(app,checklist.summary().credentialsComplete(),present,Boolean.TRUE.equals(flags.get("active")),Boolean.TRUE.equals(flags.get("duplicate")),checklist.voucherStatus());
         Map<String,Object> result=new LinkedHashMap<>();
         var summary=new LinkedHashMap<String,Object>(Map.of("id",id,"applicationNumber",app.get("application_number"),"name",app.get("first_name")+" "+app.get("last_name"),"status",app.get("status"),"version",app.get("version"),"campusId",app.get("campus_id"),"termId",app.get("term_id"),"programId",app.get("program_id")));
@@ -336,7 +344,11 @@ public class EnrollmentService {
         Map<String,Object> target=null;for(long sectionId:ids){var row=lockSection(sectionId);if(Objects.equals(sectionId,input.sectionId()))target=row;}
         var blockers=transferBlockers(enrollment,target);
         if(!blockers.isEmpty())throw error(blockers.getFirst().status(),blockers.getFirst().message());
-        actor();Map<String,Object> p=new HashMap<>();p.put("id",id);p.put("section",input.sectionId());db.update("UPDATE enrollments SET section_id=:section,version=version+1 WHERE id=:id",p);return assemble(app);
+        actor();Map<String,Object> p=new HashMap<>();p.put("id",id);p.put("section",input.sectionId());db.update("UPDATE enrollments SET section_id=:section,version=version+1 WHERE id=:id",p);
+        // Leaving a section means coming off its rosters first, which records a removal per class. Those removals end with the
+        // placement: otherwise a student who returns is on no roster and nobody is told.
+        db.update("DELETE FROM class_membership_exclusions WHERE enrollment_id=:id",Map.of("id",id));
+        return assemble(app);
     }
 
     /** Why an assignment is refused, as a stable code with the HTTP status and message {@link #assign} answers with. */
