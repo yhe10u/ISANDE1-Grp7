@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Failure } from '../EnrollmentWorkspace.jsx';
-import { Button, StatTile, StatusChip } from '../ui/components.jsx';
+import { Button, Dialog, StatTile, StatusChip } from '../ui/components.jsx';
+import ClassRoster, { studentCount } from './ClassRoster.jsx';
 import {
   assignAdviser,
   assignTeacher,
   createClassOffering,
   loadAssignmentCatalog,
   loadAssignments,
+  syncClassMembers,
 } from './assignmentApi.js';
 import '../ui/redesign-screens.css';
 import './assignments.css';
@@ -44,6 +46,17 @@ export default function AcademicAssignments() {
   const [newOffering, setNewOffering] = useState({ sectionId: '', subjectId: '', teacherId: '' });
   const [teacherChoices, setTeacherChoices] = useState({});
   const [adviserChoices, setAdviserChoices] = useState({});
+  const [rosterRow, setRosterRow] = useState(null);
+  const [rosterChanged, setRosterChanged] = useState(false);
+  const openRoster = useRef(null);
+  const latestFilters = useRef(filters);
+  latestFilters.current = filters;
+  const lastLoad = useRef(0);
+  const message = useRef(null);
+  const focusMessage = useRef(false);
+  const [fillingSection, setFillingSection] = useState(null);
+  // Enrolled & Assigned links here with ?termId=&campusId= after a late placement. Read once on arrival.
+  const requested = useRef(new URLSearchParams(window.location.search));
 
   async function loadCatalog() {
     setLoadingCatalog(true);
@@ -51,10 +64,12 @@ export default function AcademicAssignments() {
     try {
       const result = await loadAssignmentCatalog();
       setCatalog(result);
+      const wantedTerm = result.terms.find(term => optionValue(term.id) === requested.current.get('termId'));
+      const wantedCampus = result.campuses.find(campus => optionValue(campus.id) === requested.current.get('campusId'));
       setFilters(current => ({
-        academicYearId: current.academicYearId || optionValue(result.years[0]?.id),
-        termId: current.termId || optionValue(result.terms[0]?.id),
-        campusId: current.campusId || optionValue(result.campuses[0]?.id),
+        academicYearId: current.academicYearId || optionValue(wantedTerm ? wantedTerm.academic_year_id ?? wantedTerm.academicYearId : result.years[0]?.id),
+        termId: current.termId || optionValue((wantedTerm || result.terms[0])?.id),
+        campusId: current.campusId || optionValue((wantedCampus || result.campuses[0])?.id),
       }));
     } catch (requestFailure) {
       setError(requestError(requestFailure));
@@ -63,15 +78,24 @@ export default function AcademicAssignments() {
     }
   }
 
-  async function load() {
+  /**
+   * `inPlace` refreshes after a roster change: the tables stay on screen, so focus and scroll position survive, and teacher or
+   * adviser choices that are not saved yet are kept.
+   */
+  async function load({ inPlace = false } = {}) {
+    const filters = latestFilters.current;
+    const request = ++lastLoad.current;
     if (!filters.academicYearId || !filters.termId || !filters.campusId) {
       setData(null);
       return;
     }
-    setLoading(true);
-    setError('');
+    if (!inPlace) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const result = await loadAssignments(filters);
+      if (request !== lastLoad.current) return;
       setData(result);
       setNewOffering(current => ({
         ...current,
@@ -79,13 +103,16 @@ export default function AcademicAssignments() {
         subjectId: current.subjectId || optionValue(result.subjects[0]?.id),
         teacherId: current.teacherId || optionValue(result.teachers[0]?.id),
       }));
-      setTeacherChoices({});
-      setAdviserChoices({});
+      if (!inPlace) {
+        setTeacherChoices({});
+        setAdviserChoices({});
+      }
     } catch (requestFailure) {
-      setData(null);
+      if (request !== lastLoad.current) return;
+      if (!inPlace) setData(null);
       setError(requestError(requestFailure));
     } finally {
-      setLoading(false);
+      if (request === lastLoad.current) setLoading(false);
     }
   }
 
@@ -203,6 +230,39 @@ export default function AcademicAssignments() {
     setNotice(message);
   }
 
+  // The list behind the drawer is only reloaded once the drawer closes, so it does not flicker with every change.
+  function closeRoster() {
+    openRoster.current = null;
+    setRosterRow(null);
+    if (!rosterChanged) return;
+    setRosterChanged(false);
+    load({ inPlace: true });
+  }
+
+  function showRoster(row) {
+    openRoster.current = row.classId;
+    setNotice('');
+    setRosterRow(row);
+  }
+
+  function rosterSaved(row, outcome) {
+    if (openRoster.current === row.classId) {
+      setRosterChanged(true);
+      return;
+    }
+    // The drawer was closed while the change was still being saved, so the outcome is shown here.
+    setNotice(outcome.notice || '');
+    setError(outcome.error || '');
+    load({ inPlace: true });
+  }
+
+  // After "Add to rosters" the button that was pressed is usually gone, so focus moves to the outcome once the dialog has closed.
+  useEffect(() => {
+    if (busy || !focusMessage.current) return;
+    focusMessage.current = false;
+    message.current?.focus();
+  }, [busy]);
+
   async function saveTeacher(row) {
     const teacherId = teacherChoices[row.classId] || optionValue(row.teacherId);
     if (!teacherId) return;
@@ -242,6 +302,30 @@ export default function AcademicAssignments() {
     }
   }
 
+  /** Adds the section's late students to each of its classes that lacks them. Already added students stay if a later class fails. */
+  async function fillSection(section) {
+    setBusy(`fill-${section.id}`);
+    setError('');
+    setNotice('');
+    let classes = 0;
+    let failure = null;
+    try {
+      for (const row of data.classes.filter(item => item.sectionId === section.id && item.missingCount > 0)) {
+        const result = await syncClassMembers(row.classId, filters);
+        if (result.addedMembers > 0) classes += 1;
+      }
+    } catch (requestFailure) {
+      failure = requestFailure;
+    }
+    const done = `${section.name}: ${classes} class roster${classes === 1 ? '' : 's'} updated.`;
+    await load({ inPlace: true });
+    setNotice(classes || !failure ? done : '');
+    if (failure) setError(requestError(failure));
+    focusMessage.current = true;
+    setFillingSection(null);
+    setBusy('');
+  }
+
   async function submitOffering(event) {
     event.preventDefault();
     setBusy('create');
@@ -264,6 +348,7 @@ export default function AcademicAssignments() {
   }
 
   const disabled = loadingCatalog || loading || Boolean(busy);
+  const lateStudents = data ? data.sections.reduce((sum, row) => sum + (row.missingStudents || 0), 0) : 0;
   const unassignedAdvisers = data ? data.sections.filter(row => !row.adviserId).length : 0;
 
   return (
@@ -274,12 +359,14 @@ export default function AcademicAssignments() {
         <p>Manage section advisers and class offerings in a two-pane workspace with live overlap checks before saving.</p>
       </header>
 
-      {notice && (
-        <div className="notice" role="status">
-          {notice}
-        </div>
-      )}
-      {error && <Failure error={error} reload={load} />}
+      <div ref={message} tabIndex={-1} className="cr-message">
+        {notice && (
+          <div className="notice" role="status">
+            {notice}
+          </div>
+        )}
+        {error && <Failure error={error} reload={() => load()} />}
+      </div>
 
       {/* Compact scope bar */}
       <section className="rd-bar" aria-label="Academic context">
@@ -338,7 +425,7 @@ export default function AcademicAssignments() {
 
       {!loadingCatalog && !loading && data && (
         <>
-          <section className="rd-tiles" aria-label="Assignments summary">
+          <section className="rd-tiles cr-tiles" aria-label="Assignments summary">
             <StatTile label="Sections" value={String(data.sections.length)} />
             <StatTile label="Class offerings" value={String(data.classes.length)} />
             <StatTile
@@ -350,6 +437,11 @@ export default function AcademicAssignments() {
               label="Overlaps flagged"
               value={String(overlapAnalysis.totalOverlaps)}
               tone={overlapAnalysis.totalOverlaps > 0 ? 'attention' : 'success'}
+            />
+            <StatTile
+              label="Students missing from a roster"
+              value={String(lateStudents)}
+              tone={lateStudents > 0 ? 'attention' : 'success'}
             />
           </section>
 
@@ -382,6 +474,19 @@ export default function AcademicAssignments() {
                             <td>
                               <span className="rd-primary">{row.name}</span>
                               <span className="rd-sub">{row.gradeLevel}</span>
+                              {row.missingStudents > 0 && (
+                                <div className="cr-late">
+                                  <StatusChip tone="attention">{studentCount(row.missingStudents)} not on every roster</StatusChip>
+                                  <Button
+                                    variant="secondary"
+                                    aria-label={`Add late students to the ${row.name} rosters`}
+                                    onClick={() => setFillingSection(row)}
+                                    disabled={disabled}
+                                  >
+                                    Add to rosters
+                                  </Button>
+                                </div>
+                              )}
                             </td>
                             <td>
                               <span>{row.room || 'Not recorded'}</span>
@@ -453,6 +558,17 @@ export default function AcademicAssignments() {
                               <td>
                                 <span className="rd-primary">{row.subjectCode}</span>
                                 <span className="rd-sub">{row.subject}</span>
+                                <div className="cr-late">
+                                  <Button
+                                    variant="secondary"
+                                    aria-label={`${studentCount(row.memberCount ?? 0)}, open roster for ${row.section} ${row.subjectCode}`}
+                                    onClick={() => showRoster(row)}
+                                    disabled={disabled}
+                                  >
+                                    {studentCount(row.memberCount ?? 0)}
+                                  </Button>
+                                  {row.missingCount > 0 && <StatusChip tone="attention">{row.missingCount} missing</StatusChip>}
+                                </div>
                               </td>
                               <td>
                                 <select
@@ -542,6 +658,25 @@ export default function AcademicAssignments() {
           </div>
         </>
       )}
+
+      {rosterRow && <ClassRoster row={rosterRow} filters={filters} onChanged={outcome => rosterSaved(rosterRow, outcome)} onClose={closeRoster} />}
+      <Dialog
+        open={Boolean(fillingSection)}
+        onClose={() => { if (!busy) setFillingSection(null); }}
+        title={`Add late students to the ${fillingSection?.name} rosters?`}
+        actions={
+          <>
+            <Button variant="secondary" disabled={Boolean(busy)} onClick={() => setFillingSection(null)}>Cancel</Button>
+            <Button disabled={Boolean(busy)} onClick={() => fillSection(fillingSection)}>{busy ? 'Adding…' : 'Add to rosters'}</Button>
+          </>
+        }
+      >
+        <p>
+          {studentCount(fillingSection?.missingStudents ?? 0)} will be added to every {fillingSection?.name} class they are missing from, and will
+          appear on each teacher&apos;s grade sheet. Students you removed from a class stay removed.
+        </p>
+        <p>A student who is on any class roster cannot change section, so check the section first.</p>
+      </Dialog>
     </div>
   );
 }

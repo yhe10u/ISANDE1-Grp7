@@ -43,7 +43,8 @@ const saveLabels = {
   submitted: 'Submitted',
 };
 
-function rowChip(result, value) {
+function rowChip(result, value, locked) {
+  if (locked) return <StatusChip tone="info">Submitted</StatusChip>;
   if (result.error) return <StatusChip tone="blocked">Fix value</StatusChip>;
   if (result.kind === 'empty') return <StatusChip tone="neutral">Not graded</StatusChip>;
   if (result.kind === 'mark') return <StatusChip tone="attention">{markLabels[value.trim().toUpperCase()] || 'Mark'}</StatusChip>;
@@ -160,16 +161,23 @@ export default function GradeEntry() {
     setNotice('');
   }
 
+  // Rows submitted before a late student joined are read-only, so the keyboard skips them.
+  function nextEditable(studentIndex, direction) {
+    const students = book?.students || [];
+    for (let index = studentIndex + direction; index >= 0 && index < students.length; index += direction) if (!students[index].locked) return students[index];
+    return null;
+  }
+
   function moveFocus(studentIndex, direction) {
-    const target = book?.students[studentIndex + direction];
+    const target = nextEditable(studentIndex, direction);
     if (target) inputRefs.current[target.id]?.focus();
   }
 
   function handleKeyDown(event, studentIndex) {
     if (event.key === 'ArrowDown' || event.key === 'Enter') { event.preventDefault(); moveFocus(studentIndex, 1); }
     if (event.key === 'ArrowUp') { event.preventDefault(); moveFocus(studentIndex, -1); }
-    if (event.key === 'Tab' && !event.shiftKey && studentIndex < book.students.length - 1) { event.preventDefault(); moveFocus(studentIndex, 1); }
-    if (event.key === 'Tab' && event.shiftKey && studentIndex > 0) { event.preventDefault(); moveFocus(studentIndex, -1); }
+    if (event.key === 'Tab' && !event.shiftKey && nextEditable(studentIndex, 1)) { event.preventDefault(); moveFocus(studentIndex, 1); }
+    if (event.key === 'Tab' && event.shiftKey && nextEditable(studentIndex, -1)) { event.preventDefault(); moveFocus(studentIndex, -1); }
   }
 
   async function save() {
@@ -186,12 +194,16 @@ export default function GradeEntry() {
     if (hasErrors || readOnly) return;
     setSaveState('submitting');
     setError('');
+    let saved = false;
     try {
-      await saveGradeDraft(selectedClassId, periodId, normalizedGrades(grades), book.students, filters);
+      // Keep what the save returned: if the submit is refused, the next save needs the new versions, and a student added
+      // meanwhile has to appear.
+      const draft = await saveGradeDraft(selectedClassId, periodId, normalizedGrades(grades), book.students, filters);
+      setBook(draft); setGrades(draft.grades); saved = true;
       const result = await submitGrades(selectedClassId, periodId, filters);
       setBook(result); setGrades(result.grades); setSaveState('submitted'); setNotice('Grades submitted. This grading period is now read-only.');
       setConfirming(false);
-    } catch (requestFailure) { setSaveState('failed'); setConfirming(false); setError(requestError(requestFailure)); }
+    } catch (requestFailure) { setSaveState(saved ? 'saved' : 'failed'); setConfirming(false); setError(requestError(requestFailure)); }
   }
 
   const loadingClasses = !academic.loaded || (academic.ready && !classesLoaded);
@@ -269,7 +281,7 @@ export default function GradeEntry() {
                       aria-invalid={result.error ? 'true' : 'false'}
                       aria-describedby={result.error ? errorId : undefined}
                       value={item.value}
-                      disabled={readOnly}
+                      disabled={readOnly || student.locked}
                       inputMode="decimal"
                       autoComplete="off"
                       onChange={event => updateGrade(student.id, event.target.value)}
@@ -277,7 +289,7 @@ export default function GradeEntry() {
                     />
                   </div>
                 </td>
-                <td>{rowChip(result, item.value)}</td>
+                <td>{rowChip(result, item.value, student.locked)}</td>
               </tr>;
             })}
           </tbody>

@@ -130,6 +130,46 @@ describe('Grade Entry', () => {
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled();
   });
 
+  it('lets a teacher grade only the student who joined after submission', async () => {
+    api.loadGradeCatalog.mockResolvedValue(catalog);
+    api.loadTeacherClasses.mockResolvedValue(classes);
+    api.loadGradingPeriods.mockResolvedValue(periods);
+    const late = { id: 13, studentNumber: '2026-0003', name: 'Late Reyes', version: null, locked: false };
+    api.loadClassGradebook.mockResolvedValue({ ...book, students: [late, ...book.students.map(student => ({ ...student, locked: true }))], grades: { ...book.grades, 13: { value: '', kind: 'empty' } } });
+    render(<GradeEntry />);
+    const input = await screen.findByRole('textbox', { name: 'Grade for Late Reyes' });
+    expect(input).toBeEnabled();
+    expect(screen.getByRole('textbox', { name: 'Grade for Althea Santos' })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: 'Grade for Brandon Cruz' })).toBeDisabled();
+    expect(screen.getAllByText('Submitted')).toHaveLength(2);
+    input.focus();
+    // No editable row follows, so Tab is left to the browser and Down stays put.
+    expect(fireEvent.keyDown(input, { key: 'Tab' })).toBe(true);
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(input).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Submit grades' })).toBeEnabled();
+  });
+
+  it('keeps the saved draft and shows a newly added student when the submit is refused', async () => {
+    api.loadGradeCatalog.mockResolvedValue(catalog);
+    api.loadTeacherClasses.mockResolvedValue(classes);
+    api.loadGradingPeriods.mockResolvedValue(periods);
+    api.loadClassGradebook.mockResolvedValue(book);
+    const students = [...book.students.map(student => ({ ...student, version: 1 })), { id: 13, studentNumber: '2026-0003', name: 'Late Reyes', version: null }];
+    api.saveGradeDraft.mockResolvedValue({ ...book, students, grades: { ...book.grades, 13: { value: '', kind: 'empty' } } });
+    api.submitGrades.mockRejectedValue(Object.assign(new Error('1 student(s) have no grade or mark.'), { status: 400 }));
+    render(<GradeEntry />);
+    await screen.findByRole('textbox', { name: 'Grade for Althea Santos' });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit grades' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    const late = await screen.findByRole('textbox', { name: 'Grade for Late Reyes' });
+    expect(await screen.findByText(/have no grade or mark/)).toBeInTheDocument();
+    expect(screen.queryByText(/Not saved/)).not.toBeInTheDocument();
+    fireEvent.change(late, { target: { value: '80' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(api.saveGradeDraft).toHaveBeenLastCalledWith('301', '7', expect.anything(), students, expect.anything()));
+  });
+
   it('moves focus with keyboard navigation', async () => {
     renderPage();
     await screen.findByRole('textbox', { name: 'Grade for Althea Santos' });

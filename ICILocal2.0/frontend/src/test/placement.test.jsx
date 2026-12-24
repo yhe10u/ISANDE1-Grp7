@@ -6,6 +6,8 @@ import { seatState } from '../enrollment/Placement.jsx';
 import { apiRequest } from '../api.js';
 
 vi.mock('../api.js', () => ({ apiRequest: vi.fn() }));
+const auth = vi.hoisted(() => vi.fn(() => null));
+vi.mock('../auth/AuthContext.jsx', () => ({ useAuth: auth }));
 
 const reference = { campuses: [{ id: 1, name: 'Iligan Main' }], terms: [{ id: 2, name: 'Semester 1', academicYear: '2026-2027' }], programs: [{ id: 3, name: 'STEM' }], advisers: [] };
 const student = (id, name, extra = {}) => ({ id, name, campusId: 1, campus: 'Iligan Main', termId: 2, programId: 3, program: 'STEM', gradeLevel: '11', status: 'enrolled', sectionId: null, section: null, ...extra });
@@ -46,7 +48,7 @@ beforeEach(() => {
     throw new Error(`Unexpected ${path}`);
   });
 });
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); auth.mockReturnValue(null); });
 
 describe('Enrolled & Assigned placement (ICI2-100)', () => {
   it('flags almost-full and full sections', () => {
@@ -93,6 +95,33 @@ describe('Enrolled & Assigned placement (ICI2-100)', () => {
     expect(c).toHaveTextContent('Full');
     expect(within(c).getByRole('radio')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Choose a section' })).toBeDisabled();
+  });
+
+  it('keeps a warning about a late placement after moving on, and links a registrar to the rosters', async () => {
+    auth.mockReturnValue({ roles: ['registrar'] });
+    const normal = apiRequest.getMockImplementation();
+    apiRequest.mockImplementation(async (path, options) => {
+      const result = await normal(path, options);
+      return options?.method === 'PUT' ? { enrollment: { missingClasses: 3 } } : result;
+    });
+    show('/enrollment/enrolled?applicationId=10');
+    fireEvent.click(within(await screen.findByRole('group', { name: /Sections for this campus/ })).getByRole('radio', { name: /STEM A/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Place in STEM A' }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'Ben Cruz' })).toBeInTheDocument();
+    expect(screen.getByText('Ana Santos is not on 3 class rosters in STEM A yet.')).toBeInTheDocument();
+    expect(screen.getByText('Ana Santos placed in STEM A. Not on 3 class rosters yet.')).toHaveAttribute('role', 'status');
+    expect(screen.getByRole('link', { name: /Teacher & Adviser Assignments/ })).toHaveAttribute('href', '/academic/assignments?termId=2&campusId=1');
+    fireEvent.click(screen.getByRole('button', { name: /Ben Cruz/ }));
+    expect(screen.queryByText(/is not on 3 class rosters/)).not.toBeInTheDocument();
+  });
+
+  it('shows the roster warning on a placed student, without a link for staff who cannot open the screen', async () => {
+    auth.mockReturnValue({ roles: ['admin'] });
+    enrollments[12] = { id: 112, status: 'enrolled', version: 3, sectionId: 30, section: 'STEM A', missingClasses: 1 };
+    show('/enrollment/enrolled?applicationId=12');
+    expect(await screen.findByText('Cara Lim is not on 1 class roster in STEM A yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Teacher & Adviser Assignments/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/A Registrar can add them/)).toBeInTheDocument();
   });
 
   it('places a student with the enrollment version, moves them out of Needs a section and selects the next one', async () => {
