@@ -312,6 +312,7 @@ For deployed hosting, route `/api` to Spring Boot on the same origin and serve t
 | [Implementation status](docs/implementation-status.md) | Delivered areas and remaining task boundaries |
 | [Database schema](docs/database-schema.md) | Entity groups, invariants, assumptions, and migrations |
 | [Core relational map](docs/database-erd.md) | Main entity relationships |
+| [Local CI and CD](docs/local-ci-cd.md) | Run every check and deploy a tested build on your own computer |
 | [Backup and restore](docs/backup-and-restore.md) | Encrypted backups, monthly restore check, and recovery steps |
 | [Authentication](docs/authentication.md) | Token lifecycle, bootstrap, configuration, and security boundaries |
 | [Staff login fix](docs/staff-login-fix.md) | Real role accounts, provisioning, redirects and team handoff |

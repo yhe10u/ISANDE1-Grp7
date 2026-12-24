@@ -89,6 +89,9 @@ class Rules(unittest.TestCase):
         self.assertEqual(tool.expired(['notes.txt', 'ici-old.tar.gpg', 'ici-20200101T000000Z.tar.gpg.partial'], (1, 0, 0)), [])
 
 
+FOLDERS = []  # made by these tests
+
+
 @unittest.skipUnless(os.environ.get('ICI_BACKUP_TEST') == '1', 'Needs a disposable PostgreSQL server and ICI_BACKUP_TEST=1.')
 class WithDatabase(unittest.TestCase):
     @classmethod
@@ -100,6 +103,7 @@ class WithDatabase(unittest.TestCase):
         cls.password = secrets.token_hex(12)
         # gpg's socket path must be short.
         cls.keys = Path(tempfile.mkdtemp(prefix='icigpg', dir='/tmp'))
+        FOLDERS.append(cls.keys)
         psql('postgres', f"CREATE DATABASE {cls.name} TEMPLATE template0 ENCODING 'UTF8'; "
                          f"CREATE ROLE {cls.reader} LOGIN PASSWORD '{cls.password}'; GRANT pg_read_all_data TO {cls.reader}; "
                          f"CREATE ROLE {cls.owner} LOGIN CREATEDB PASSWORD '{cls.password}'")
@@ -129,6 +133,7 @@ class WithDatabase(unittest.TestCase):
 
     def setUp(self):
         self.root = Path(tempfile.mkdtemp(prefix='ici-backup-test-'))
+        FOLDERS.append(self.root)
         self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
         self.first, self.second = self.root / 'first', self.root / 'second'
         self.first.mkdir()
@@ -727,5 +732,16 @@ class WithDatabase(unittest.TestCase):
         return done.stderr
 
 
+def stopped(*_):
+    """Leaves no keys, gpg programs or folders behind when the tests are ended early."""
+    try:
+        for folder in filter(Path.exists, FOLDERS):
+            subprocess.run(['gpgconf', '--homedir', str(folder), '--kill', 'all'], capture_output=True)
+            shutil.rmtree(folder, ignore_errors=True)
+    finally:
+        os._exit(143)
+
+
 if __name__ == '__main__':
+    signal.signal(signal.SIGTERM, stopped)
     unittest.main()
