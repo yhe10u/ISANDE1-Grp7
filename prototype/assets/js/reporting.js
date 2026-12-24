@@ -1,4 +1,4 @@
-// Reporting & Monitoring demo interactions — backed by the shared localStorage store.
+// Reporting & Monitoring demo interactions: backed by the shared localStorage store.
 // Toast helper (shared by all enrollment screens).
 const toast = document.querySelector('#toast');
 let timer;
@@ -16,12 +16,12 @@ const REPORTS = {
   enrollment: {
     title: 'Enrollment Summary', desc: 'Pre-enlisted, pending, and enrolled counts by campus.',
     head: ['Campus', 'Pre-enlisted', 'Pending req.', 'Enrolled', 'Total'],
-    rows: [] // live — see buildEnrollmentRows()
+    rows: [] // live: see buildEnrollmentRows()
   },
   records: {
     title: 'Student Records', desc: 'Directory of active student records.',
     head: ['Student', 'Student ID', 'Track', 'Campus', 'Status'],
-    rows: [] // live — see buildRecordsRows()
+    rows: [] // live: see buildRecordsRows()
   },
   missing: {
     title: 'Missing Requirements', desc: 'Students with incomplete or pending credentials.',
@@ -40,12 +40,12 @@ const REPORTS = {
   honor: {
     title: 'Honor Students', desc: 'Top students by general weighted average (GWA).',
     head: ['Rank', 'Student', 'Section', 'GWA', 'Honor'],
-    rows: [] // live — see buildHonorRows()
+    rows: [] // live: see buildHonorRows()
   },
   docs: {
     title: 'Registrar Documents', desc: 'Form 137 / 138 / TOR requests issued by the registrar.',
     head: ['Request ID', 'Student', 'Document', 'Status', 'Released'],
-    rows: [] // live — see buildDocsRows()
+    rows: [] // live: see buildDocsRows()
   }
 };
 
@@ -73,8 +73,8 @@ function syncCarloReports() {
     REPORTS.records.rows.push([
       app.name,
       syncedScenarioStudentId,
-      String(app.programLabel || '—').split('·')[0].trim(),
-      app.campus || '—',
+      String(app.programLabel || 'Not recorded').split('/')[0].trim(),
+      app.campus || 'Not recorded',
       record?.status === 'enrolled' ? 'Enrolled' : 'Pending confirmation'
     ]);
   }
@@ -87,7 +87,7 @@ function syncCarloReports() {
       appId,
       missing.join(', '),
       app.submittedAt || 'Current',
-      app.contact || '—'
+      app.contact || 'Not recorded'
     ]);
   }
 }
@@ -102,10 +102,10 @@ typeButtons.forEach(button => button.addEventListener('click', () => selectType(
 
 function paramSummary() {
   const selects = [...document.querySelectorAll('.params select')];
-  return selects.map(select => select.options[select.selectedIndex].text).join(' · ');
+  return selects.map(select => select.options[select.selectedIndex].text).join(' / ');
 }
 
-// The params row is [School year, Grading period, Grade level, Campus, Section] —
+// The params row is [School year, Grading period, Grade level, Campus, Section] :
 // only Campus and Grade level map cleanly onto applicant fields, so those are the
 // only ones applied to the live reports below (best-effort, not exhaustive).
 function readFilters() {
@@ -128,13 +128,13 @@ function matchesFilters(app, filters) {
 function lastUpdateFor(appId, app) {
   const audits = Store.getAudits(appId);
   if (audits && audits.length) {
-    const parts = audits[0].split('—');
+    const parts = audits[0].replaceAll(String.fromCharCode(8212), ':').split(': ');
     if (parts.length > 1) return parts[parts.length - 1].trim();
   }
-  return app.submittedAt || '—';
+  return app.submittedAt || 'Not recorded';
 }
 
-// "Missing Requirements" — live: any applicant whose derived requirement status
+// "Missing Requirements": live: any applicant whose derived requirement status
 // isn't Complete, listing the doc names that are not yet submitted.
 function buildMissingRows(filters) {
   return Object.values(Store.applicants)
@@ -145,12 +145,12 @@ function buildMissingRows(filters) {
       const docs = (req && req.docs) || {};
       const missingDocs = Object.entries(docs).filter(([, status]) => status !== 'submitted').map(([doc]) => doc);
       const missingText = missingDocs.length ? missingDocs.join(', ') : 'All documents pending';
-      const contact = (req && req.contact) || app.contact || '—';
+      const contact = (req && req.contact) || app.contact || 'Not recorded';
       return [app.name, app.id, missingText, lastUpdateFor(app.id, app), contact];
     });
 }
 
-// "Enrollment Summary" — live: pre-enlisted / pending-requirements / enrolled
+// "Enrollment Summary": live: pre-enlisted / pending-requirements / enrolled
 // counts per campus, grouped from the applicant queue itself.
 function buildEnrollmentRows(filters) {
   const applicants = Object.values(Store.applicants).filter(app => matchesFilters(app, filters));
@@ -175,7 +175,7 @@ function buildEnrollmentRows(filters) {
   return rows;
 }
 
-// "Attendance" — live, reshaped to one row per applicant (Store.attendance is
+// "Attendance": live, reshaped to one row per applicant (Store.attendance is
 // applicant-level, not section-level): present/absent/pending day counts plus
 // the same verification gate used elsewhere (Store.attendanceVerified).
 function buildAttendanceRows(filters) {
@@ -195,21 +195,21 @@ function buildAttendanceRows(filters) {
     .filter(Boolean);
 }
 
-// "Student Records" — live: the confirmed/pending student directory, read from
+// "Student Records": live: the confirmed/pending student directory, read from
 // the same records the Enrollment Records screen uses.
 function buildRecordsRows(filters) {
   return Object.entries(Store.getRecords())
     .map(([studentId, record]) => {
       const app = record.app ? Store.applicants[record.app] : null;
       if (app && !matchesFilters(app, filters)) return null;
-      // record.meta reads "Grade 11 · TVL-Cookery · Bugo — CDO"; the middle
+      // record.meta reads "Grade 11 / TVL-Cookery / Bugo, CDO"; the middle
       // segment is the track, the last is the campus.
-      const parts = String(record.meta || '').split('·').map(part => part.trim());
+      const parts = String(record.meta || '').split('/').map(part => part.trim());
       return [
         record.name,
         studentId,
-        parts[1] || '—',
-        parts[2] || (app && app.campus) || '—',
+        parts[1] || 'Not recorded',
+        parts[2] || (app && app.campus) || 'Not recorded',
         record.status === 'enrolled' ? 'Enrolled' : 'Pending confirmation'
       ];
     })
@@ -229,7 +229,7 @@ function averageFor(studentId) {
   return grades.length ? Math.round(grades.reduce((sum, grade) => sum + grade, 0) / grades.length) : null;
 }
 
-// "Honor Students" — live: ranked by the computed general weighted average.
+// "Honor Students": live: ranked by the computed general weighted average.
 // Students with an incomplete record have no average and are excluded, which is
 // the same rule that keeps them off a real honor roll.
 const HONOR_TIERS = [
@@ -244,7 +244,7 @@ function buildHonorRows() {
       if (average === null) return null;
       const tier = HONOR_TIERS.find(candidate => average >= candidate.min);
       if (!tier) return null;
-      return { name: student.name, section: student.section || '—', average, honor: tier.label };
+      return { name: student.name, section: student.section || 'Not recorded', average, honor: tier.label };
     })
     .filter(Boolean)
     .sort((a, b) => b.average - a.average)
@@ -257,7 +257,7 @@ function buildHonorRows() {
     ]);
 }
 
-// "Registrar Documents" — live: Form 137 / 138 / TOR requests from the store.
+// "Registrar Documents": live: Form 137 / 138 / TOR requests from the store.
 const DOC_STATUS_TONE = { Issued: 'success', 'For review': 'warning', 'Pending docs': 'attention' };
 function buildDocsRows() {
   return Store.documentRequests.map(request => [
@@ -265,7 +265,7 @@ function buildDocsRows() {
     request.student,
     request.document,
     `<span class="status-pill ${DOC_STATUS_TONE[request.status] || 'neutral'}">${request.status}</span>`,
-    request.released || '—'
+    request.released || 'Not recorded'
   ]);
 }
 
@@ -283,7 +283,7 @@ function renderReportingStats() {
 }
 
 const logPager = Pagination.attach({ controls: '#pager' });
-// Paging the log only re-slices what is already rendered — no re-render needed.
+// Paging the log only re-slices what is already rendered: no re-render needed.
 logPager.setOnChange(() => paintLogPage());
 
 function paintLogPage() {
@@ -310,7 +310,7 @@ function renderLog() {
   paintLogPage();
 }
 
-// Every report type now reads live Store data at generate-time — there are no
+// Every report type now reads live Store data at generate-time: there are no
 // hardcoded preview rows left.
 const LIVE_ROW_BUILDERS = {
   missing: buildMissingRows,
@@ -322,7 +322,7 @@ const LIVE_ROW_BUILDERS = {
 };
 
 // The preview is paged for reading only. Print and export still cover the whole
-// report — the print stylesheet reveals the rows this hides.
+// report: the print stylesheet reveals the rows this hides.
 const previewPager = Pagination.attach({ controls: '#preview-pager' });
 previewPager.setOnChange(() => paintPreviewPage());
 
@@ -332,7 +332,7 @@ function paintPreviewPage() {
   const label = document.querySelector('#preview-count');
   if (!label) return;
   label.textContent = view.total
-    ? `Showing ${view.from}-${view.to} of ${view.total} rows${view.pageCount > 1 ? ' — the full report is printed and exported' : ''}`
+    ? `Showing ${view.from}-${view.to} of ${view.total} rows${view.pageCount > 1 ? ': the full report is printed and exported' : ''}`
     : 'This report returned no rows for the selected criteria.';
 }
 
@@ -367,8 +367,8 @@ document.querySelector('#log-body').addEventListener('click', event => {
 
 document.querySelector('#btn-generate').addEventListener('click', generate);
 document.querySelector('#btn-print').addEventListener('click', () => showToast('Printing', 'The report is being sent to the printer.'));
-document.querySelectorAll('[data-export]').forEach(button => button.addEventListener('click', () => showToast('Export prepared', 'CSV file downloaded — demonstration prototype.')));
-document.querySelectorAll('[data-export-pdf]').forEach(button => button.addEventListener('click', () => showToast('Export prepared', 'PDF file downloaded — demonstration prototype.')));
+document.querySelectorAll('[data-export]').forEach(button => button.addEventListener('click', () => showToast('Export prepared', 'CSV file downloaded: demonstration prototype.')));
+document.querySelectorAll('[data-export-pdf]').forEach(button => button.addEventListener('click', () => showToast('Export prepared', 'PDF file downloaded: demonstration prototype.')));
 
 document.addEventListener('store:change', () => { syncCarloReports(); renderLog(); });
 syncCarloReports();

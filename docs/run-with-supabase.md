@@ -58,3 +58,7 @@ Persistence was verified by seeding nine applicants, restarting the backend and 
 For the currently Codex-managed background backend on the owner's Mac, the old terminal may already be at a prompt while the server remains running. Use `python3 run-supabase.py --stop` to request shutdown of that verified project process, then start normally in your own terminal. Normal terminal-run instances stop with Ctrl+C. The background PID and logs are local, Git-ignored/runtime files.
 
 Supabase connection/security references: [Spring Boot connection guide](https://supabase.com/docs/guides/getting-started/quickstarts/spring-boot), [Data API security](https://supabase.com/docs/guides/api/securing-your-api). Local Docker/disposable alternatives are in [the complete startup guide](run-complete-app.md).
+
+## Loading and freshness
+
+Supabase stays connected for all shared data. The enrollment queue can display a result loaded within the previous 15 seconds immediately while it checks for updates; the page labels this refresh. Every visit still contacts the backend. These display snapshots live only in browser memory, clear on account changes and saves, and are not used to authorize enrollment or capacity decisions. A hard browser refresh or expired snapshot requires a fresh load, which can still take seconds over the remote database connection. If an update check fails, use Reload records and check the error before continuing.

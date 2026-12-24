@@ -1,12 +1,14 @@
-// ICI2-98: the requirements checklist as a right-hand drawer. Credentials are edited inline and follow-up contacts
-// open in a popover, so no modal is ever stacked on another one.
+// The applicant drawer: a Summary tab and the requirements checklist. The checklist is ICI2-98: credentials are
+// edited inline and follow-up contacts open in a popover, so no modal is ever stacked on another one.
 import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Failure, History, useResource } from '../EnrollmentWorkspace.jsx';
-import { Button, Drawer, Popover, ProgressMeter, StatusChip } from '../ui/components.jsx';
+import { Button, Drawer, Popover, ProgressMeter, StatusChip, TabList, TabPanel } from '../ui/components.jsx';
 import { downloadFile } from '../api/download.js';
-import { formatVoucherTag, send } from './enrollmentApi.js';
-import './requirements-drawer.css';
+import { formatDay, parseStamp } from './applicantDates.js';
+import { applicationStatusTone, formatVoucherTag, send, statusLabel } from './enrollmentApi.js';
+import { nextStep } from './EnrollmentScreens.jsx';
+import './applicant-drawer.css';
 
 const statusOptions = ['submitted', 'verified', 'missing', 'pending', 'invalid'];
 const statusTone = { submitted: 'info', verified: 'success', pending: 'attention', missing: 'blocked', invalid: 'blocked' };
@@ -137,18 +139,76 @@ function Contacts({ application, studentId }) {
   </div>;
 }
 
-export default function RequirementsDrawer({ id, onClose, onSaved }) {
+function Summary({ data, voucherTag, referenceData }) {
+  const checklist = data.workflow.checklist.summary;
+  const named = (list, id) => list?.find(item => String(item.id) === String(id))?.name;
+  const section = data.workflow.enrollment?.section;
+  const facts = [
+    ['Status', <StatusChip tone={applicationStatusTone(data.status)}>{statusLabel(data.status)}</StatusChip>],
+    ['Category', label(data.category)],
+    ['Program', named(referenceData.specializations, data.programId) ?? '—'],
+    ['Campus', named(referenceData.campuses, data.campusId) ?? '—'],
+    ['Term', named(referenceData.terms, data.termId) ?? '—'],
+    ...(section ? [['Section', section]] : []),
+    ['Documents', `${checklist.submitted} of ${checklist.mandatoryTotal}`],
+    ['Voucher', voucherTag ? <StatusChip tone={voucherTag.tone}>{voucherTag.label}</StatusChip> : '—'],
+    ['Submitted', formatDay(parseStamp(data.submittedAt))],
+    ['Phone', data.phone || 'Not recorded'],
+    ['Email', data.email || 'Not recorded'],
+  ];
+  return <dl className="ap-facts">{facts.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>;
+}
+
+function Checklist({ data, voucherTag, notice, revision, onSaved }) {
+  const workflow = data.workflow;
+  const checklist = workflow.checklist;
+  const summary = checklist.summary;
+  const application = { ...workflow.application, name: `${data.firstName} ${data.lastName}`, phone: workflow.application?.phone ?? data.phone, email: workflow.application?.email ?? data.email, guardians: data.profile?.guardians };
+
+  return <div className="rq-body">
+    <div className="rq-who">
+      <div>
+        <p className="rq-muted">{label(data.category)}</p>
+        {voucherTag && <div className="rq-voucher"><StatusChip tone={voucherTag.tone}>{voucherTag.label}</StatusChip></div>}
+      </div>
+      <Popover label="Contact for follow-up" align="end" className="rq-contact">
+        <Contacts application={application} studentId={checklist.studentId} />
+      </Popover>
+    </div>
+
+    <div className="rq-progress">
+      <ProgressMeter label="Mandatory documents" value={summary.submitted} max={summary.mandatoryTotal} valueText={`${summary.submitted} of ${summary.mandatoryTotal} submitted`} />
+      <StatusChip tone={overallTone[summary.overallStatus] ?? 'neutral'}>{summary.overallStatus}</StatusChip>
+    </div>
+
+    {notice && <p className="notice" role="status">{notice}</p>}
+    <h3 className="rq-heading">Credentials</h3>
+    <p className="rq-muted">Mark received credentials as Submitted and confirmed certificates (including vouchers) as Verified. Payment verification stays with Cashiering.</p>
+    <ul className="rq-list">
+      {checklist.items.map(item => <CredentialRow key={`${item.code}-${item.version}`} item={item} applicationId={checklist.applicationId} onSaved={onSaved} />)}
+    </ul>
+    <History key={checklist.applicationId} id={checklist.applicationId} revision={revision} />
+  </div>;
+}
+
+/** `row` is the applicant's directory row, when it is on the current page: it names the drawer while the record loads. */
+export default function ApplicantDrawer({ id, row, tab, referenceData, onTabChange, onClose, onSaved }) {
   const detail = useResource(`/api/intake/applications/${id}`);
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState('');
+  const idBase = useId();
+  // Once shown, the checklist stays mounted so an unsaved credential edit survives a visit to Summary.
+  const [checklistShown, setChecklistShown] = useState(tab === 'requirements');
+  if (tab === 'requirements' && !checklistShown) setChecklistShown(true);
+
   const data = detail.data;
   const workflow = data?.workflow;
   const checklist = workflow?.checklist;
-  const summary = checklist?.summary;
   const voucherCode = data?.voucher ?? checklist?.voucher ?? workflow?.voucherState?.code ?? null;
   const voucherStatus = workflow?.voucherState?.status ?? checklist?.voucherStatus ?? null;
   const voucherTag = formatVoucherTag(voucherCode, voucherStatus);
-  const application = data ? { ...workflow.application, name: `${data.firstName} ${data.lastName}`, phone: workflow.application?.phone ?? data.phone, email: workflow.application?.email ?? data.email, guardians: data.profile?.guardians } : null;
+  const known = data ?? row;
+  const step = checklist ? nextStep({ statusCode: data.status, requirements: checklist.summary.overallStatus, attendancePresent: workflow.attendancePresent, sectionId: workflow.enrollment?.sectionId }) : null;
 
   function saved(message) {
     setNotice(message);
@@ -156,38 +216,36 @@ export default function RequirementsDrawer({ id, onClose, onSaved }) {
     detail.reload();
     onSaved();
   }
+  function openChecklist() {
+    onTabChange('requirements');
+    // This button leaves the footer with the Summary tab, so hand focus to the tab it opened.
+    document.getElementById(`${idBase}-tab-requirements`)?.focus();
+  }
 
-  return <Drawer open onClose={onClose} title="Requirements Checklist" className="rq-drawer"
-    footer={<>
-      <Button variant="secondary" onClick={detail.reload} disabled={detail.loading}>Reload checklist</Button>
-      <Link className="ui-btn ui-btn-primary" to={`/enrollment/attendance?applicationId=${id}`}>Continue to attendance</Link>
-    </>}>
+  const recordUrl = `/enrollment/applicants/${id}`;
+  const footer = tab === 'requirements'
+    ? <>
+      <Button key="reload" variant="secondary" onClick={detail.reload} disabled={detail.loading}>Reload checklist</Button>
+      <Link key="attendance" className="ui-btn ui-btn-primary" to={`/enrollment/attendance?applicationId=${id}`}>Continue to attendance</Link>
+    </>
+    : <>
+      <Link key="record" className="ui-btn ui-btn-secondary" to={recordUrl}>Open full record</Link>
+      {step === 'Open checklist' && <Button key="checklist" onClick={openChecklist}>{step}</Button>}
+      {step && step !== 'Open checklist' && step !== 'View record' && <Link key="step" className="ui-btn ui-btn-primary" to={recordUrl}>{step}</Link>}
+    </>;
+
+  return <Drawer open onClose={onClose} className="rq-drawer" footer={footer}
+    title={known ? `${known.firstName} ${known.lastName}` : 'Applicant'}
+    subtitle={known && [known.applicationNumber, known.lrn ? `LRN ${known.lrn}` : 'No LRN'].filter(Boolean).join(' · ')}>
+    <TabList label="Applicant sections" idBase={idBase} value={tab} onChange={onTabChange} className="ap-drawer-tabs"
+      tabs={[{ id: 'summary', label: 'Summary' }, { id: 'requirements', label: 'Requirements' }]} />
     <Failure error={detail.error} reload={detail.reload} />
-    {detail.loading && !data && <p role="status">Loading checklist…</p>}
-    {data && checklist && <div className="rq-body">
-      <div className="rq-who">
-        <div>
-          <p className="rq-name">{data.firstName} {data.lastName}</p>
-          <p className="rq-muted">{label(data.category)}{data.lrn ? ` · LRN ${data.lrn}` : ''}</p>
-          {voucherTag && <div className="rq-voucher"><StatusChip tone={voucherTag.tone}>{voucherTag.label}</StatusChip></div>}
-        </div>
-        <Popover label="Contact for follow-up" align="end" className="rq-contact">
-          <Contacts application={application} studentId={checklist.studentId} />
-        </Popover>
-      </div>
-
-      <div className="rq-progress">
-        <ProgressMeter label="Mandatory documents" value={summary.submitted} max={summary.mandatoryTotal} valueText={`${summary.submitted} of ${summary.mandatoryTotal} submitted`} />
-        <StatusChip tone={overallTone[summary.overallStatus] ?? 'neutral'}>{summary.overallStatus}</StatusChip>
-      </div>
-
-      {notice && <p className="notice" role="status">{notice}</p>}
-      <h3 className="rq-heading">Credentials</h3>
-      <p className="rq-muted">Mark received credentials as Submitted and confirmed certificates (including vouchers) as Verified. Payment verification stays with Cashiering.</p>
-      <ul className="rq-list">
-        {checklist.items.map(item => <CredentialRow key={`${item.code}-${item.version}`} item={item} applicationId={checklist.applicationId} onSaved={saved} />)}
-      </ul>
-      <History key={checklist.applicationId} id={checklist.applicationId} revision={revision} />
-    </div>}
+    {detail.loading && !data && <p role="status">{tab === 'requirements' ? 'Loading checklist…' : 'Loading applicant…'}</p>}
+    <TabPanel idBase={idBase} id="summary" active={tab === 'summary'}>
+      {checklist && <Summary data={data} voucherTag={voucherTag} referenceData={referenceData} />}
+    </TabPanel>
+    <TabPanel idBase={idBase} id="requirements" active={tab === 'requirements'}>
+      {checklistShown && checklist && <Checklist data={data} voucherTag={voucherTag} notice={notice} revision={revision} onSaved={saved} />}
+    </TabPanel>
   </Drawer>;
 }

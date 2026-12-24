@@ -66,7 +66,7 @@ document.querySelectorAll('.upload-item').forEach(item => {
   input.addEventListener('change', () => {
     syncFileState();
     if (input.files && input.files[0]) {
-      showToast('File attached', `${docName} — ${input.files[0].name} selected.`);
+      showToast('File attached', `${docName}: ${input.files[0].name} selected.`);
     }
   });
 
@@ -74,25 +74,25 @@ document.querySelectorAll('.upload-item').forEach(item => {
     input.value = '';
     syncFileState();
     item.querySelector('.pick-label').focus();
-    showToast('File removed', `${docName} cleared — no file attached. Choose a file to re-upload.`);
+    showToast('File removed', `${docName} cleared: no file attached. Choose a file to re-upload.`);
   });
 });
 
 const successBox = document.querySelector('#submit-success');
 
 // ---- Demo-only autofill: Carlo Bautista (transferee scenario) ----
-// Scoped to this one character on purpose — not a general persona engine.
+// Scoped to this one character on purpose: not a general persona engine.
 // Fills every text/select field instantly (no typing animation) so the
 // presenter isn't hand-typing ~30 fields live; the real Submit button still
 // has to be clicked, and the resulting applicant keeps the same App ID
-// (APP-2026-0153) that the rest of the demo's seeded data — the duplicate
-// pair, the Cookery-1 capacity numbers — already assumes.
+// (APP-2026-0153) that the rest of the demo's seeded data: the duplicate
+// pair, the Cookery-1 capacity numbers: already assumes.
 const CARLO_DEMO_ID = 'APP-2026-0153';
 let demoOverrideId = null;
 // Keys match each field's real id suffix exactly (e.g. 'lrn-status' -> #s-lrn-status)
 // so the fill loop below needs no per-field special-casing.
 const CARLO_DEMO_DATA = {
-  grade: 'Grade 11', track: 'TVL', strand: 'CA', campus: 'Bugo — CDO', category: 'Transferee',
+  grade: 'Grade 11', track: 'TVL', strand: 'CA', campus: 'Bugo, CDO', category: 'Transferee',
   'lrn-status': 'With LRN', psa: 'PSA-2024-002091', lrn: '121456789012',
   last: 'Bautista', first: 'Carlo', middle: 'Ramirez', ext: '',
   dob: '03/09/2009', sex: 'Male', age: '17', contact: '0922 555 0554', email: 'carlo.bautista@email.com',
@@ -113,18 +113,18 @@ document.querySelector('#btn-fill-carlo').addEventListener('click', () => {
   deliveryChecks.forEach(c => { c.checked = CARLO_DEMO_DELIVERY.includes(c.value); });
   document.querySelector('#s-ip').dispatchEvent(new Event('change'));
   demoOverrideId = CARLO_DEMO_ID;
-  showToast('Carlo Bautista filled', 'Demo data loaded — review and click Submit Application to continue the scenario.');
+  showToast('Carlo Bautista filled', 'Demo data loaded: review and click Submit Application to continue the scenario.');
 });
 
-// Save Draft — store nothing, just confirm the action.
+// Save Draft: store nothing, just confirm the action.
 document.querySelector('#btn-draft').addEventListener('click', () => {
   const last = document.querySelector('#s-last').value.trim();
   const first = document.querySelector('#s-first').value.trim();
   const who = (last || first) ? `${last}, ${first}` : 'Application';
-  showToast('Draft saved', `${who} — draft stored locally. You can resume any time.`);
+  showToast('Draft saved', `${who}: draft stored locally. You can resume any time.`);
 });
 
-// Submit Application — validate key fields, then simulate the queue entry.
+// Submit Application: validate key fields, then simulate the queue entry.
 document.querySelector('#submission-form').addEventListener('submit', event => {
   event.preventDefault();
   const required = ['s-last', 's-first', 's-middle', 's-dob', 's-age', 's-contact', 's-house', 's-city', 's-barangay', 's-father', 's-mother', 's-guardian-contact', 's-grade', 's-track', 's-strand', 's-campus', 's-category'];
@@ -176,7 +176,7 @@ document.querySelector('#submission-form').addEventListener('submit', event => {
     category: (document.querySelector('#s-category')?.value) || 'New',
     ...collectDelivery(),
     program: document.querySelector('#s-grade').value.includes('11') || document.querySelector('#s-grade').value.includes('12') ? 'shs' : 'college',
-    programLabel: `${document.querySelector('#s-strand').value} · ${document.querySelector('#s-grade').value}`
+    programLabel: `${document.querySelector('#s-strand').value} / ${document.querySelector('#s-grade').value}`
   };
 
   // Carlo uses a fixed ID shared by the reporting walkthrough. Upserting makes
@@ -192,7 +192,7 @@ document.querySelector('#submission-form').addEventListener('submit', event => {
   document.querySelector('.editor-bar').classList.add('hidden');
   previewPanel.classList.remove('show');
   previewPanel.setAttribute('aria-hidden', 'true');
-  showToast('Application submitted', `${id} — entered the Enrollment Queue as Pre-Enlisted.`);
+  showToast('Application submitted', `${id}: entered the Enrollment Queue as Pre-Enlisted.`);
   demoOverrideId = null;
 });
 
@@ -210,7 +210,7 @@ renderStrands(document.querySelector('#s-track').value);
 
 // ---- Editor / Student Preview toggle ----
 // The submission screen acts like a form editor: "Preview as Student" renders
-// the application Google-Forms-style — each form section is one page, with
+// the application Google-Forms-style: each form section is one page, with
 // Next/Back navigation and a progress bar. Read-only by design.
 const tabEdit = document.querySelector('#tab-edit');
 const tabPreview = document.querySelector('#tab-preview');
@@ -312,7 +312,7 @@ function deliveryPreviewValue() {
 function ipPreviewValue() {
   const ip = document.querySelector('#s-ip').value;
   if (ip === 'Yes' && document.querySelector('#s-ip-other').value.trim()) {
-    return 'Yes — ' + document.querySelector('#s-ip-other').value.trim();
+    return 'Yes: ' + document.querySelector('#s-ip-other').value.trim();
   }
   return ip;
 }
@@ -340,7 +340,7 @@ function renderPreviewPage() {
     `<p class="preview-section-note">${section.note}</p>` +
     section.fields.map(([label, spec]) => {
       const value = escapeHtml(fieldValue(spec).trim());
-      return `<div class="preview-row"><span class="q">${escapeHtml(label)}</span><div class="a${value ? '' : ' empty'}">${value || '— no answer —'}</div></div>`;
+      return `<div class="preview-row"><span class="q">${escapeHtml(label)}</span><div class="a${value ? '' : ' empty'}">${value || ': no answer :'}</div></div>`;
     }).join('');
   previewBack.disabled = previewIndex === 0;
   const isLast = previewIndex === PREVIEW_SECTIONS.length - 1;
@@ -373,9 +373,9 @@ previewNext.addEventListener('click', () => {
     return;
   }
   showPreview(false);
-  showToast('Preview finished', 'Returned to the all-fields view — the form is ready for a real submission.');
+  showToast('Preview finished', 'Returned to the all-fields view: the form is ready for a real submission.');
 });
 
-// The Enrollment Submission screen is the applicant's own screen — open on the
+// The Enrollment Submission screen is the applicant's own screen: open on the
 // Google Form view by default.
 showPreview(true);

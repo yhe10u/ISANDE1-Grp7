@@ -6,7 +6,7 @@ const currentFolder = pathParts[pathParts.length - 2] || '';
 const routeTo = (folder, file) => currentFolder === folder ? file : `../${folder}/${file}`;
 const roleConfig = {
   student: { label: 'Prospective Student', office: 'Student Portal', initials: 'PS', items: [[routeTo('enrollment', 'submission.html'), 'Enrollment Submission', 'submission.html']] },
-  // The registrar reaches twelve screens — too many to scan as one list, so they
+  // The registrar reaches twelve screens: too many to scan as one list, so they
   // are grouped in the order the work actually happens: an application arrives,
   // is validated, becomes an enrolment, then feeds academic records and reports.
   registrar: {
@@ -52,8 +52,8 @@ function readNavState() {
   try { return JSON.parse(localStorage.getItem(NAV_STATE_KEY)) || {}; } catch (error) { return {}; }
 }
 
-// A group opens when it holds the current page — you should never land on a
-// screen you cannot see in the sidebar — otherwise it remembers how the user
+// A group opens when it holds the current page: you should never land on a
+// screen you cannot see in the sidebar: otherwise it remembers how the user
 // last left it.
 const navState = readNavState();
 const navItems = config.groups
@@ -90,6 +90,6 @@ shell.querySelectorAll('.nav-group-toggle').forEach(toggle => {
     toggle.parentElement.querySelector('.nav-group-items').hidden = open;
     const state = readNavState();
     state[toggle.dataset.group] = !open;
-    try { localStorage.setItem(NAV_STATE_KEY, JSON.stringify(state)); } catch (error) { /* storage unavailable — the nav still works */ }
+    try { localStorage.setItem(NAV_STATE_KEY, JSON.stringify(state)); } catch (error) { /* storage unavailable: the nav still works */ }
   });
 });

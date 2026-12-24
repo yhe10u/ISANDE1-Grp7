@@ -8,8 +8,10 @@
 }
 
 .submission-standalone-header {
-  background: var(--brand-primary, #005b7f);
-  color: #ffffff;
+  /* White header: the logo and the text keep their contrast (the light brand blue failed WCAG with white text). */
+  background: #ffffff;
+  color: #1c3442;
+  border-bottom: 3px solid var(--brand-primary, #56a9c8);
   padding: 0.9rem 1rem;
   display: flex;
   align-items: center;
@@ -33,15 +35,15 @@
 .submission-standalone-brand span {
   display: block;
   font-size: 0.78rem;
-  opacity: 0.88;
+  color: #4a5f6d;
 }
 
 .submission-standalone-link {
-  color: #ffffff;
+  color: var(--action, #075b80);
   font-size: 0.85rem;
   font-weight: 600;
   text-decoration: none;
-  border: 1px solid rgba(255, 255, 255, 0.45);
+  border: 1px solid var(--action, #075b80);
   border-radius: 6px;
   padding: 0.45rem 0.8rem;
   min-height: 38px;
@@ -51,7 +53,7 @@
 
 .submission-standalone-link:hover,
 .submission-standalone-link:focus-visible {
-  background: rgba(255, 255, 255, 0.14);
+  background: #e6f1f6;
 }
 
 .submission-standalone-main {
@@ -91,8 +93,8 @@
   gap: 0.6rem;
   padding: 0.85rem 1rem;
   border-radius: 8px;
-  border: 1px solid #b9d8e6;
-  background: #edf6fa;
+  border: 1px solid var(--border);
+  background: #f5f7f9;
   font-size: 0.88rem;
 }
 
@@ -125,7 +127,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--brand-primary, #005b7f);
+  color: var(--action, #075b80);
 }
 
 .submission-stepper-title {
@@ -144,7 +146,7 @@
 
 .submission-progress-fill {
   height: 100%;
-  background: var(--brand-primary, #005b7f);
+  background: var(--action, #075b80);
   border-radius: 999px;
   transition: width 0.2s ease;
 }
@@ -176,13 +178,14 @@
 }
 
 .submission-step-pill:disabled {
-  opacity: 0.55;
+  color: #3f525d;
+  opacity: 0.85;
   cursor: not-allowed;
 }
 
 .submission-step-pill.is-active {
-  background: var(--brand-primary, #005b7f);
-  border-color: var(--brand-primary, #005b7f);
+  background: var(--action, #075b80);
+  border-color: var(--action, #075b80);
   color: #ffffff;
 }
 
@@ -273,9 +276,9 @@
 .submission-field input:focus,
 .submission-field select:focus,
 .submission-field textarea:focus {
-  outline: 2px solid var(--brand-primary, #005b7f);
+  outline: 2px solid var(--action, #075b80);
   outline-offset: 1px;
-  border-color: var(--brand-primary, #005b7f);
+  border-color: var(--action, #075b80);
 }
 
 .submission-field input[aria-invalid="true"],
@@ -316,7 +319,7 @@
 .submission-option-pill input {
   width: 18px;
   height: 18px;
-  accent-color: var(--brand-primary, #005b7f);
+  accent-color: var(--action, #075b80);
   flex-shrink: 0;
 }
 
@@ -332,8 +335,7 @@
 .submission-consent {
   padding: 0.85rem;
   border-radius: 8px;
-  background: #f6f9fb;
-  border-left: 3px solid var(--brand-primary, #005b7f);
+  background: #f5f7f9;
   font-size: 0.86rem;
   color: var(--muted, #465863);
   line-height: 1.45;
@@ -499,8 +501,8 @@
 }
 
 .submission-ref-banner {
-  background: #edf6fa;
-  border: 1px solid #b5d6e6;
+  background: #f5f7f9;
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 1rem;
   display: flex;
@@ -513,7 +515,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--brand-primary, #005b7f);
+  color: var(--action, #075b80);
 }
 
 .submission-ref-code {

@@ -35,7 +35,7 @@
 .auth-toggle:disabled { color: var(--ink-3); cursor: not-allowed; }
 .auth-submit { width: 100%; min-height: 44px; }
 .auth-card .notice { margin: 0 0 16px; }
-.auth-session { margin: 0 0 16px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--info-bg); color: var(--info); font-size: 14px; }
+.auth-session { margin: 0 0 16px; padding: 10px 12px; border-radius: var(--radius-control); background: #f5f7f9; color: var(--ink); font-size: 14px; }
 .auth-help { margin: 16px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
 .auth-divider { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
 .auth-divider a { color: var(--ici-blue); font-weight: 600; }

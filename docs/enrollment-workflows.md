@@ -1,8 +1,8 @@
 # Enrollment verification and section allocation: ICI2-16-19
 
-Current November 10 reconciliation: published V1–V7 plus local V8–V11; live permission checks, one versioned account API, and persisted enrollment/attendance. See [migration reconciliation](migration-reconciliation.md) and [demo/manual pass](demo-13-19-checklist.md). Earlier delivery notes below retain their historical version references.
+The current implementation covers ICI2-13–19: persisted intake/review, duplicate adjudication and existing-student linking, credential verification/audit, configured attendance windows, confirmation and section allocation. Published migrations are V1–V11; no new schema migration is required for the latest frontend completion checks. See [current completion/acceptance status](enrollment-completion.md) and [manual pass](demo-13-19-checklist.md).
 
-Current follow-up: identity resolution, existing-student linking, account editing/recovery and attendance configuration are implemented locally. See [gap closure handoff](gap-closure-handoff.md) and [verification](qa/gap-closure/review-report.md). Earlier scope notes below describe the original delivery.
+Linked older handoffs and QA reports retain historical revision/version references. The current contract below takes precedence as implementation documentation; approved campus calendars and attendance policy still require staff confirmation.
 
 ## Delivered workflows
 
@@ -19,7 +19,7 @@ Admin and Registrar roles can use these workflows only in campuses where they ho
 
 ## Intake and duplicate-detection handoff
 
-Application creation and explicit review are now integrated with Pauline’s ICI2-14 screens. The staff intake/review API feeds these verification/allocation services. Full duplicate resolution and existing-student linking remain ICI2-13 follow-up work. See [integration handoff](pauline-enrollment-integration.md) for the intake API and limitations. There are no production demo applicants or default credentials in the migration.
+Application creation and explicit review are now integrated with Pauline’s ICI2-14 screens. The staff intake/review API feeds these verification/allocation services. Persisted same-person linking, distinct-person decisions, incoming duplicate rejection and explicit existing-student linking are implemented with campus scope, versions, reasons and audit history. See [integration handoff](pauline-enrollment-integration.md) for the intake API and limitations. There are no production demo applicants or default credentials in the migration.
 
 For an application to be confirmed, intake must provide:
 

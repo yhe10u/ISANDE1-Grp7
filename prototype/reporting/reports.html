@@ -630,7 +630,7 @@
         riskType = 'academic';
         criterion = 'below-75';
         priority = 1;
-        riskLabel = 'Academic record updated — continue monitoring';
+        riskLabel = 'Academic record updated: continue monitoring';
       }
 
       row.dataset.app = appId;
@@ -643,7 +643,7 @@
       row.dataset.status = status;
       row.dataset.riskLabel = riskLabel;
       row.querySelector('td:first-child strong').textContent = app.name;
-      row.querySelector('td:first-child small').textContent = `LRN ${app.lrn || '—'}`;
+      row.querySelector('td:first-child small').textContent = `LRN ${app.lrn || 'Not recorded'}`;
       row.querySelector('td:nth-child(2)').textContent = `${app.grade || 'Grade 11'} ${section}`;
       row.querySelector('td:nth-child(3)').textContent = riskLabel;
       const priorityEl = row.querySelector('.priority');
@@ -674,7 +674,7 @@
     document.querySelectorAll('.modal-close').forEach(button => button.addEventListener('click', () => closeModal(button.closest('.modal-backdrop'))));
     document.querySelectorAll('.modal-backdrop').forEach(modal => modal.addEventListener('click', event => { if (event.target === modal) closeModal(modal); }));
     reportRows.forEach(row => {
-      row.querySelector('.view-case').addEventListener('click', () => { const monitoring = row.dataset.app ? Store.getMonitoringCase(row.dataset.app) : null; const values = [['Student', row.dataset.student], ['LRN', row.querySelector('small').textContent], ['Section', row.cells[1].textContent], ['Reported concern', row.dataset.riskLabel], ['Priority', row.cells[3].textContent], ['Case status', row.dataset.status], ['Assigned adviser', row.dataset.adviser], ...(monitoring?.action ? [['Last intervention', `${monitoring.action}${monitoring.notes ? ` — ${monitoring.notes}` : ''}`], ['Logged by', `${monitoring.by}${monitoring.when ? ` — ${monitoring.when}` : ''}`]] : [])]; document.getElementById('detail-content').innerHTML = values.map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join(''); openModal('detail-modal'); });
+      row.querySelector('.view-case').addEventListener('click', () => { const monitoring = row.dataset.app ? Store.getMonitoringCase(row.dataset.app) : null; const values = [['Student', row.dataset.student], ['LRN', row.querySelector('small').textContent], ['Section', row.cells[1].textContent], ['Reported concern', row.dataset.riskLabel], ['Priority', row.cells[3].textContent], ['Case status', row.dataset.status], ['Assigned adviser', row.dataset.adviser], ...(monitoring?.action ? [['Last intervention', `${monitoring.action}${monitoring.notes ? `: ${monitoring.notes}` : ''}`], ['Logged by', `${monitoring.by}${monitoring.when ? `: ${monitoring.when}` : ''}`]] : [])]; document.getElementById('detail-content').innerHTML = values.map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join(''); openModal('detail-modal'); });
       row.querySelector('.log-case').addEventListener('click', () => { selectedRow = row; document.getElementById('intervention-student').textContent = `${row.dataset.student} - ${row.dataset.riskLabel}`; openModal('intervention-modal'); });
     });
     // Paint each row from whatever the store has logged for it. Every row is

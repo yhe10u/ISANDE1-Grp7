@@ -63,10 +63,11 @@ test('Pauline intake and requirements UI persists through confirmation and alloc
   await page.getByRole('button',{name:'Review and pre-enlist'}).click();
   await expect(page.getByText('Pre-enlisted',{exact:true})).toBeVisible();
   await page.getByRole('link',{name:'Open requirements',exact:true}).click();
-  await expect(page.getByRole('dialog',{name:'Requirements Checklist'})).toBeVisible();
+  const drawer=page.getByRole('dialog',{name:`${first} Integration`,exact:true});
+  await expect(drawer.getByRole('tab',{name:'Requirements',exact:true})).toHaveAttribute('aria-selected','true');
   await page.getByRole('button',{name:'Contact for follow-up'}).click();
   await expect(page.getByText('Integration Guardian',{exact:true})).toBeVisible();
-  await page.keyboard.press('Escape');await expect(page.getByRole('dialog',{name:'Requirements Checklist'})).toBeVisible();
+  await page.keyboard.press('Escape');await expect(drawer).toBeVisible();
   for(const code of ['COMPLETION','FORM137','GOOD_MORAL','PSA']){
     await page.getByRole('button',{name:`Edit ${code}`,exact:true}).click();
     await page.getByLabel(`Status: ${code}`,{exact:true}).selectOption('submitted');

@@ -6,6 +6,7 @@ import java.util.*;
 import org.apache.pdfbox.pdmodel.*;
 import org.apache.pdfbox.pdmodel.font.*;
 import org.springframework.http.HttpStatus;
+import ph.edu.ici.branding.PdfBranding;
 import org.springframework.web.server.ResponseStatusException;
 
 /** PDFBox 3 font construction follows https://pdfbox.apache.org/3.0/migration.html. */
@@ -34,6 +35,7 @@ public final class ReportDocuments {
     }
     public static byte[] pdf(String title,List<String> lines){
         try(var document=new PDDocument();var bytes=new ByteArrayOutputStream()){
+            var logo = PdfBranding.loadLogo(document);
             PDFont font;
             try(var stream=ReportDocuments.class.getResourceAsStream("/org/apache/pdfbox/resources/ttf/LiberationSans-Regular.ttf")){
                 if(stream==null)throw new IOException("Bundled report font is unavailable");
@@ -51,11 +53,13 @@ public final class ReportDocuments {
                 }
                 wrapped.add(line.toString());
             }
-            for(int offset=0;offset<wrapped.size();offset+=58){
+            final int linesPerPage = 56;
+            for(int offset=0;offset<wrapped.size();offset+=linesPerPage){
                 var page=new PDPage();document.addPage(page);
                 try(var content=new PDPageContentStream(document,page)){
-                    content.beginText();content.setFont(font,9);content.setLeading(12);content.newLineAtOffset(36,750);
-                    for(int i=offset;i<Math.min(offset+58,wrapped.size());i++){content.showText(wrapped.get(i));content.newLine();}content.endText();
+                    content.drawImage(logo, 501, 751, 75, 75f * logo.getHeight() / logo.getWidth());
+                    content.beginText();content.setFont(font,9);content.setLeading(12);content.newLineAtOffset(36,736);
+                    for(int i=offset;i<Math.min(offset+linesPerPage,wrapped.size());i++){content.showText(wrapped.get(i));content.newLine();}content.endText();
                 }
             }
             document.save(bytes);return bytes.toByteArray();

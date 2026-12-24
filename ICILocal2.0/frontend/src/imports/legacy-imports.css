@@ -168,7 +168,6 @@
 .imports-row-detail {
   background: #f8fbfd;
   border: 1px solid var(--border);
-  border-left: 4px solid var(--brand-primary);
   border-radius: 4px;
   padding: 20px;
   margin: 18px 0;
@@ -238,7 +237,6 @@
 .imports-evidence-card {
   background: #fff;
   border: 1px solid var(--border);
-  border-left: 3px solid #c9a94f;
   border-radius: 3px;
   padding: 12px 14px;
   font-size: 14px;
@@ -317,8 +315,9 @@
 }
 
 .imports-discard-banner {
-  border-left: 4px solid #8c303c;
-  background: #fff0f1;
+  background: #f5f7f9;
+  border: 1px solid var(--border);
+  color: #8c303c;
   padding: 14px 18px;
   margin: 16px 0;
   line-height: 1.55;

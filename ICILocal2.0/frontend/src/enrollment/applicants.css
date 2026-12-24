@@ -1,0 +1,43 @@
+/* Applicants screen. The table itself is ui/data-table.css; nothing here may set overflow around it (sticky header). */
+.ap-header { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 8px; }
+.ap-header h1 { margin: 0; font-size: 24px; line-height: 32px; }
+
+.ap-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.ap-toolbar .ap-search { flex: 1 1 240px; max-width: 320px; min-width: 0; height: 34px; margin: 0; padding: 0 12px; border-radius: var(--radius-full); font-size: 13px; }
+.ap-toolbar-end { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.ap-total { margin: 0; color: var(--ink-2); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ap-clear { min-height: 32px; padding: 0 4px; border: 0; background: transparent; color: var(--ici-blue); font-size: 13px; font-weight: 600; }
+.ap-clear:hover { text-decoration: underline; }
+
+/* Cells wrap rather than scroll: beside the sidebar a small desktop leaves under 600px for six columns. */
+.ap-table { background: var(--surface); }
+/* Only the voucher chip is long enough to need a second line. */
+.ap-voucher .ui-chip { min-width: 104px; white-space: normal; }
+.ap-docs { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.ap-docs-track { display: block; width: 56px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.ap-docs-fill { display: block; height: 100%; background: var(--attention); }
+.ap-docs-fill.is-complete { background: var(--success); }
+.ap-docs-text { color: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.ap-loading { margin: 0; padding: 12px 0; }
+.ap-empty { padding: 24px 0; }
+.ap-screen .enrollment-pagination { padding: 10px 0; }
+
+@media (min-width: 701px) and (max-width: 1100px) {
+  .ap-table th, .ap-table td { padding-left: 8px; padding-right: 8px; }
+}
+/* Where the six columns are tightest (just above the card layout, and just after the sidebar appears) chips,
+   dates and long program codes wrap too, so the page never scrolls sideways. */
+@media (min-width: 701px) and (max-width: 760px), (min-width: 901px) and (max-width: 1060px) {
+  .ap-table th, .ap-table td { padding-left: 6px; padding-right: 6px; }
+  .ap-table .ui-chip { min-width: 0; white-space: normal; }
+  .ap-table td.is-right { white-space: normal; }
+  .ap-table .ui-table-sub { min-width: 16ch; overflow-wrap: anywhere; }
+}
+@media (max-width: 900px) {
+  .ap-toolbar .ap-search, .ap-clear { min-height: 44px; }
+}
+@media (max-width: 700px) {
+  .ap-toolbar .ap-search { flex-basis: 100%; max-width: none; }
+  .ap-toolbar-end { width: 100%; justify-content: space-between; }
+}

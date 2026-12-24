@@ -1,0 +1,156 @@
+{
+  "results": [
+    {
+      "path": "/enrollment/applications?termId=1",
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "scenario": "sequential",
+      "samplesMs": [
+        2210.31,
+        1845.13,
+        1800.92,
+        1871.88,
+        1795.76,
+        2195.92,
+        1992.24,
+        1864.54,
+        1811.74,
+        1863.05
+      ]
+    },
+    {
+      "path": "/intake/applications/1",
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "scenario": "sequential",
+      "samplesMs": [
+        2849.15,
+        2390.12,
+        2353.43,
+        2431.83,
+        2277.42,
+        2381.43,
+        2318.64,
+        2391.6,
+        2335.42,
+        2391.54
+      ]
+    },
+    {
+      "path": "/admin/accounts",
+      "statuses": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "scenario": "sequential",
+      "samplesMs": [
+        1564.35,
+        1572.02,
+        1576.29,
+        1569.95,
+        1571.71,
+        1574.61,
+        1571.52,
+        1572.82,
+        1573.45,
+        1570.79
+      ]
+    },
+    {
+      "requests": [
+        {
+          "path": "/enrollment/applications?termId=1",
+          "elapsedMs": 2096.51,
+          "status": 200
+        },
+        {
+          "path": "/intake/applications/1",
+          "elapsedMs": 2844.45,
+          "status": 200
+        },
+        {
+          "path": "/admin/accounts",
+          "elapsedMs": 2848.42,
+          "status": 200
+        },
+        {
+          "path": "/enrollment/applications?termId=1",
+          "elapsedMs": 1804.06,
+          "status": 200
+        },
+        {
+          "path": "/intake/applications/1",
+          "elapsedMs": 2917.81,
+          "status": 200
+        },
+        {
+          "path": "/admin/accounts",
+          "elapsedMs": 1565.64,
+          "status": 200
+        },
+        {
+          "path": "/enrollment/applications?termId=1",
+          "elapsedMs": 1861.96,
+          "status": 200
+        },
+        {
+          "path": "/intake/applications/1",
+          "elapsedMs": 2397.23,
+          "status": 200
+        },
+        {
+          "path": "/admin/accounts",
+          "elapsedMs": 1591.33,
+          "status": 200
+        },
+        {
+          "path": "/enrollment/applications?termId=1",
+          "elapsedMs": 1813.64,
+          "status": 200
+        },
+        {
+          "path": "/intake/applications/1",
+          "elapsedMs": 2322.57,
+          "status": 200
+        },
+        {
+          "path": "/admin/accounts",
+          "elapsedMs": 1551.74,
+          "status": 200
+        }
+      ],
+      "concurrency": 3,
+      "batchWallMs": 9140.5,
+      "scenario": "concurrent"
+    }
+  ],
+  "method": "Read-only HTTP speed probe on published refactor: ten sequential GETs per endpoint, then twelve mixed requests with concurrency three. Per-request timing excludes client executor queue wait; batch wall includes it. Existing current identities, normal auth, no writes; audit tokens remain in memory. Samples are diagnostic, not a production SLA. No connection-pool wait instrumentation."
+}

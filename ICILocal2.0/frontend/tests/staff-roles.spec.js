@@ -10,7 +10,7 @@ test('administrator provisions accounts and every staff role signs in to an allo
  const token=await page.evaluate(()=>sessionStorage.getItem('ici_access_token'));const headers={Authorization:`Bearer ${token}`};
  const reference=await (await page.request.get('/api/admin/accounts/reference-data',{headers})).json();const campus=reference.campuses[0],suffix=Date.now();
  const accounts=[],password=`Temporary-Role-Check-${suffix}`;
- const roles=[['ROLE_REGISTRAR','Enrollment Queue'],['ROLE_PRINCIPAL','Academic History'],['ROLE_ADVISER','Advisory Class'],['ROLE_TEACHER','Grade Entry'],['ROLE_GUIDANCE','Guidance Records'],['ROLE_CASHIER_REF','Enrolled Student Reference'],['ROLE_ADMIN','User Accounts']];
+ const roles=[['ROLE_REGISTRAR','Applicants'],['ROLE_PRINCIPAL','Academic History'],['ROLE_ADVISER','Advisory Class'],['ROLE_TEACHER','Grade Entry'],['ROLE_GUIDANCE','Guidance Records'],['ROLE_CASHIER_REF','Enrolled Student Reference'],['ROLE_ADMIN','User Accounts']];
  // Verify actual UI provisioning for the registrar; use the same API contract for other roles.
  const username=`role_registrar_${suffix}`;
  await page.getByLabel('Username',{exact:true}).fill(username);await page.getByLabel('Full name',{exact:true}).fill('Browser Registrar');await page.getByLabel('Email',{exact:true}).fill(`${username}@example.invalid`);await page.getByLabel('Initial password').fill(password);

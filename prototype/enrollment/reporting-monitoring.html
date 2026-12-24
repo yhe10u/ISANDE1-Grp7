@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="ICI Local 2.0 Reporting & Monitoring — generate registrar reports from the centralized student database.">
+  <meta name="description" content="ICI Local 2.0 Reporting & Monitoring: generate registrar reports from the centralized student database.">
   <title>ICI Local 2.0 | Reporting &amp; Monitoring</title>
   <link rel="stylesheet" href="../assets/css/global.css">
   <link rel="stylesheet" href="../assets/css/layout.css">
@@ -155,7 +155,7 @@
     }
 
     /* The preview is paged for reading, but a printed report must be the whole
-       report — reveal every row and drop the on-screen paging furniture. */
+       report: reveal every row and drop the on-screen paging furniture. */
     @media print {
       #preview-table tbody tr[hidden] {
         display: table-row !important
@@ -193,7 +193,7 @@
       <div>
         <p class="eyebrow">ENROLLMENT MANAGEMENT</p>
         <h1>Reporting &amp; Monitoring</h1>
-        <p>Generate registrar reports directly from the centralized student database. Reports are compiled automatically — view, print, or export as needed.</p>
+        <p>Generate registrar reports directly from the centralized student database. Reports are compiled automatically: view, print, or export as needed.</p>
       </div>
     </section>
 
@@ -232,14 +232,14 @@
         </div>
         <div class="params">
           <label>School year<select><option>2026-2027</option><option selected>2025-2026</option><option>2024-2025</option></select></label>
-          <label>Grading period<select><option>N/A — Enrollment</option><option>1st Quarter</option><option>2nd Quarter</option><option>3rd Quarter</option><option>4th Quarter</option></select></label>
+          <label>Grading period<select><option>N/A: Enrollment</option><option>1st Quarter</option><option>2nd Quarter</option><option>3rd Quarter</option><option>4th Quarter</option></select></label>
           <label>Grade level<select><option selected>All levels</option><option>Grade 11</option><option>Grade 12</option><option>1st Year</option></select></label>
-          <label>Campus<select><option selected>All campuses</option><option>Main — Iligan</option><option>Kapatagan</option><option>Bugo — CDO</option></select></label>
+          <label>Campus<select><option selected>All campuses</option><option>Main, Iligan</option><option>Kapatagan</option><option>Bugo, CDO</option></select></label>
           <label class="wide">Section<select><option selected>All sections</option><option>STEM-A</option><option>STEM-B</option><option>STEM-C</option><option>HUMSS-1</option><option>ABM-1</option></select></label>
         </div>
         <div class="gen-actions">
           <button class="button button-primary" id="btn-generate">Generate Report</button>
-          <span class="hint">Generation is logged — who, when, and which criteria were used.</span>
+          <span class="hint">Generation is logged: who, when, and which criteria were used.</span>
         </div>
       </div>
     </section>
@@ -248,7 +248,7 @@
       <div class="panel-header">
         <div>
           <h2 id="preview-title">Generated Report</h2>
-          <p>Preview below — you can print or export this report.</p>
+          <p>Preview below: you can print or export this report.</p>
         </div>
       </div>
       <div class="preview-meta" id="preview-meta"></div>
@@ -262,7 +262,7 @@
         <div class="pagination" id="preview-pager"></div>
       </div>
       <div class="report-actions">
-        <span class="hint">Prepared by the registrar — verified against the centralized database. Printing and export
+        <span class="hint">Prepared by the registrar: verified against the centralized database. Printing and export
           cover the whole report, not just the page on screen.</span>
         <div class="spacer"></div>
         <button class="button button-outline" data-export>Export CSV</button>
@@ -275,7 +275,7 @@
       <div class="panel-header">
         <div>
           <h2 id="log-title">Recent Report Generation</h2>
-          <p>Every report generation is logged for audit — who, when, and which criteria were used.</p>
+          <p>Every report generation is logged for audit: who, when, and which criteria were used.</p>
         </div>
       </div>
       <div class="table-wrap">

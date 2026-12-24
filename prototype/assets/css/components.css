@@ -92,7 +92,7 @@
     color: #454d50
 }
 
-/* Outstanding work the user still has to act on. Loud on purpose — this is the
+/* Outstanding work the user still has to act on. Loud on purpose: this is the
    one tone that means "nothing happens until someone does something". */
 .status-pill.attention {
     background: #fde3cb;
@@ -309,7 +309,7 @@ td small {
     color: #697478
 }
 
-/* The only actionable element in the toast — given a real button affordance so
+/* The only actionable element in the toast: given a real button affordance so
    it is visibly distinct from the status glyph on the other side. */
 .toast button,
 .toast-dismiss {

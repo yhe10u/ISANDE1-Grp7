@@ -198,7 +198,7 @@ function StudentRecord({ studentId, tab, onTab }) {
 
   async function printRecord() {
     setExporting(true); setExportError('');
-    try { const { downloadHistoryPdf } = await import('./historyPdf.js'); downloadHistoryPdf(data); }
+    try { const { downloadHistoryPdf } = await import('./historyPdf.js'); await downloadHistoryPdf(data); }
     catch (error) { setExportError(error.message || 'The PDF could not be created.'); }
     finally { setExporting(false); }
   }

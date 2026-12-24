@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
+import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from 'react-router';
 import DuplicateRecords from './DuplicateRecords.jsx';
 import AttendanceScreen from './enrollment/AttendanceScreen.jsx';
 import AccountSecurity from './AccountSecurity.jsx';
@@ -6,7 +6,7 @@ import StaffAccounts from './UserAccounts.jsx';
 import AcademicSetup from './AcademicSetup.jsx';
 import EnrollmentWorkspace,{SectionConfiguration} from './EnrollmentWorkspace.jsx';
 import {EnrollmentWorkspace as IntakeWorkspace} from './enrollment/EnrollmentScreens.jsx';
-import RequirementsScreen from './enrollment/RequirementsScreen.jsx';
+import ApplicantsScreen from './enrollment/ApplicantsScreen.jsx';
 import EnrollmentSubmission from './enrollment/EnrollmentSubmission.jsx';
 import AdvisoryClass from './academic/AdvisoryClass.jsx';
 import DesignSystem from './components/DesignSystem.jsx';
@@ -28,7 +28,7 @@ import { LoginPage } from './Auth.jsx';
 import { useAuth } from './auth/AuthContext.jsx';
 import { AppShell } from './components/AppShell.jsx';
 import { AccessDenied, NotFound, Placeholder, StandaloneNotFound } from './components/StatusPages.jsx';
-import { firstAllowedPath, pages } from './routes/routeConfig.js';
+import { firstAllowedPath, legacyRoutes, pages } from './routes/routeConfig.js';
 import AssignedClasses from './academic/AssignedClasses.jsx';
 import EnrollmentRecords from './enrollment/EnrollmentRecords.jsx';
 import ReportingMonitoring from './enrollment/ReportingMonitoring.jsx';
@@ -73,6 +73,12 @@ function HomeRedirect() {
   return <Navigate to={firstAllowedPath(roles)} replace />;
 }
 
+/** A retired screen's URL, sent on to the matching view of the Applicants list. */
+function LegacyRedirect({ search }) {
+  const [params] = useSearchParams();
+  return <Navigate to={{ pathname: '/enrollment/queue', search: `?${new URLSearchParams(search(params))}` }} replace />;
+}
+
 /** Unknown paths: inside the shell when signed in, the standalone card when signed out. */
 function UnknownPath() {
   const { isAuthenticated, loading } = useAuth();
@@ -98,8 +104,9 @@ export default function App() {
         <Route path="/access-denied" element={<AccessDenied />} />
         <Route path="/enrollment/applicants/:applicationId" element={<RoleGate allowedRoles={['admin','registrar']}><IntakeWorkspace screen="details"/></RoleGate>}/>
         <Route path="/account/security" element={<AccountSecurity />}/>
+        {legacyRoutes.map(route => <Route key={route.path} path={route.path} element={<RoleGate allowedRoles={route.allowedRoles}><LegacyRedirect search={route.search} /></RoleGate>}/>)}
         {pages.filter(page=>page.path!=='/account/security').map(page => <Route key={page.path} path={page.path} element={
-          <RoleGate allowedRoles={page.allowedRoles}>{screenByPath[page.path]??(page.path==='/enrollment/duplicate'?<DuplicateRecords />:page.path==='/account/security'?<AccountSecurity />:page.path==='/administration/users'?<StaffAccounts />:page.path==='/administration/system-settings'?<SystemSettings />:page.path==='/administration/audit-log'?<AuditLog />:page.path==='/setup'?<AcademicSetup />:page.path==='/academic/assignments'?<AcademicAssignments />:page.path==='/academic/grade-entry'?<GradeEntry />:page.path==='/academic/incomplete-grades'?<IncompleteGrades />:page.path==='/academic/finalize-grades'?<GradeFinalization />:page.path==='/academic/grade-approvals'?<GradeApprovals />:page.path==='/design-system'?<DesignSystem />:page.path==='/enrollment/queue'?<IntakeWorkspace screen="queue" />:page.path==='/enrollment/evaluate'?<IntakeWorkspace screen="queue" title="Evaluate Applications" />:page.path==='/enrollment/intake'?<IntakeWorkspace screen="intake" />:page.path==='/enrollment/requirements'?<RequirementsScreen />:page.path==='/enrollment/submission'?<EnrollmentSubmission />:page.path==='/enrollment/attendance'?<AttendanceScreen />:page.path==='/enrollment/enrolled'?<EnrollmentWorkspace mode="allocation" />:page.path==='/enrollment/sections'?<SectionConfiguration />:page.path==='/academic/advisory'?<AdvisoryClass />:page.path==='/academic/student-monitoring'?<StudentMonitoring />:page.path==='/academic/registrar-records'?<AcademicHistory />:page.path==='/academic/progress-reports'?<GradeCorrections />:page.path==='/academic/withdrawal-approvals'?<WithdrawalsWorkspace mode="approvals" />:page.path==='/cashiering/clearances'?<WithdrawalsWorkspace mode="clearances" />:page.path==='/reporting/guidance'?<GuidanceRecords />:page.path==='/reporting/student-profiles'?<StudentProfiles />:page.path==='/reporting/reports'?<AtRiskReports />:page.path==='/migration/legacy-imports'?<LegacyImports />:<Placeholder page={page} />)}</RoleGate>
+          <RoleGate allowedRoles={page.allowedRoles}>{screenByPath[page.path]??(page.path==='/enrollment/duplicate'?<DuplicateRecords />:page.path==='/account/security'?<AccountSecurity />:page.path==='/administration/users'?<StaffAccounts />:page.path==='/administration/system-settings'?<SystemSettings />:page.path==='/administration/audit-log'?<AuditLog />:page.path==='/setup'?<AcademicSetup />:page.path==='/academic/assignments'?<AcademicAssignments />:page.path==='/academic/grade-entry'?<GradeEntry />:page.path==='/academic/incomplete-grades'?<IncompleteGrades />:page.path==='/academic/finalize-grades'?<GradeFinalization />:page.path==='/academic/grade-approvals'?<GradeApprovals />:page.path==='/design-system'?<DesignSystem />:page.path==='/enrollment/queue'?<ApplicantsScreen />:page.path==='/enrollment/intake'?<IntakeWorkspace screen="intake" />:page.path==='/enrollment/submission'?<EnrollmentSubmission />:page.path==='/enrollment/attendance'?<AttendanceScreen />:page.path==='/enrollment/enrolled'?<EnrollmentWorkspace mode="allocation" />:page.path==='/enrollment/sections'?<SectionConfiguration />:page.path==='/academic/advisory'?<AdvisoryClass />:page.path==='/academic/student-monitoring'?<StudentMonitoring />:page.path==='/academic/registrar-records'?<AcademicHistory />:page.path==='/academic/progress-reports'?<GradeCorrections />:page.path==='/academic/withdrawal-approvals'?<WithdrawalsWorkspace mode="approvals" />:page.path==='/cashiering/clearances'?<WithdrawalsWorkspace mode="clearances" />:page.path==='/reporting/guidance'?<GuidanceRecords />:page.path==='/reporting/student-profiles'?<StudentProfiles />:page.path==='/reporting/reports'?<AtRiskReports />:page.path==='/migration/legacy-imports'?<LegacyImports />:<Placeholder page={page} />)}</RoleGate>
         } />)}
       </Route>
     </Route>

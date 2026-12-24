@@ -1,4 +1,4 @@
-// First-Week Attendance Monitoring demo interactions — backed by the shared localStorage store.
+// First-Week Attendance Monitoring demo interactions: backed by the shared localStorage store.
 const toast = document.querySelector('#toast');
 let timer;
 function showToast(title, detail) {
@@ -16,7 +16,7 @@ const searchInput = document.querySelector('#att-search');
 const statusFilterEl = document.querySelector('#att-status');
 const resultCountEl = document.querySelector('#att-result-count');
 // Single source of truth for the "requirements complete AND attendance verified"
-// gate — used by the master list, the detail panel, and the confirm handler.
+// gate: used by the master list, the detail panel, and the confirm handler.
 function gateStatus(appId) {
   const att = Store.getAttendance(appId);
   if (!att) {
@@ -111,7 +111,7 @@ function renderDetailTally(data) {
   const present = data.log.filter(d => d.status === 'Present').length;
   const absent = data.log.filter(d => d.status === 'Absent').length;
   const pending = data.log.filter(d => d.status === 'Pending').length;
-  document.querySelector('#log-tally').textContent = `${present} present · ${absent} absent · ${pending} pending (of ${data.log.length} days)`;
+  document.querySelector('#log-tally').textContent = `${present} present / ${absent} absent / ${pending} pending (of ${data.log.length} days)`;
 }
 
 const STATUS_CYCLE = { Present: 'Absent', Absent: 'Pending', Pending: 'Present' };
@@ -130,16 +130,16 @@ function renderLog(appId) {
   renderDetailTally(data);
 
   const app = Store.applicants[appId];
-  document.querySelector('#selected-name').textContent = app ? app.name : '—';
-  document.querySelector('#selected-id').textContent = `· ${appId}`;
+  document.querySelector('#selected-name').textContent = app ? app.name : 'Not recorded';
+  document.querySelector('#selected-id').textContent = `Application ${appId}`;
   document.querySelector('#selected-banner').classList.add('show');
-  document.querySelector('#log-hint').textContent = 'Grade 11 • Week 1 · Aug 3–7, 2026';
+  document.querySelector('#log-hint').textContent = 'Grade 11 • Week 1 / Aug 3-7, 2026';
 
   const container = document.querySelector('#att-log');
   container.innerHTML = data.log.map((d, i) => `
     <div class="att-day-row">
       <span class="day">${d.day}</span>
-      <span class="date">${d.date || '—'}</span>
+      <span class="date">${d.date || 'Not recorded'}</span>
       <button type="button" class="status-pill ${STATUS_TONE[d.status]} day-chip" data-index="${i}" aria-label="${d.day} attendance: ${d.status}. Click to change.">${d.status}</button>
     </div>`).join('');
 
@@ -190,13 +190,13 @@ document.querySelector('#att-log').addEventListener('click', event => {
   renderList();
 
   const gate = gateStatus(activeApp);
-  showToast('Attendance updated', `${Store.applicants[activeApp].name} — ${next} for ${day}. ${gate.present} of ${gate.total} days present.`);
+  showToast('Attendance updated', `${Store.applicants[activeApp].name}: ${next} for ${day}. ${gate.present} of ${gate.total} days present.`);
 });
 
-// "Not met — keep tracking" (disabled when the gate is met).
+// "Not met: keep tracking" (disabled when the gate is met).
 document.querySelector('#btn-keep-tracking').addEventListener('click', () => {
   if (!activeApp) { showToast('Select a student', 'Choose an applicant from the monitoring list first.'); return; }
-  showToast('Still tracking', `${Store.applicants[activeApp].name} — requirements and attendance will keep being monitored until both conditions are met.`);
+  showToast('Still tracking', `${Store.applicants[activeApp].name}: requirements and attendance will keep being monitored until both conditions are met.`);
 });
 
 // Prevent navigation when the confirm gate is not met.
@@ -209,7 +209,7 @@ document.querySelector('#btn-confirm').addEventListener('click', event => {
   const gate = gateStatus(activeApp);
   if (gate.key !== 'ready') {
     event.preventDefault();
-    showToast('Gate not met', `${Store.applicants[activeApp].name} — complete requirements and attendance first, or keep tracking.`);
+    showToast('Gate not met', `${Store.applicants[activeApp].name}: complete requirements and attendance first, or keep tracking.`);
   }
 });
 
@@ -230,9 +230,9 @@ function selectById(id) {
 const deepLink = new URLSearchParams(location.search).get('app');
 if (deepLink && selectById(deepLink)) {
   const app = Store.applicants[deepLink];
-  showToast('Application opened', `${app ? app.name : deepLink} (${deepLink}) — attendance log loaded from the Enrollment Queue.`);
+  showToast('Application opened', `${app ? app.name : deepLink} (${deepLink}): attendance log loaded from the Enrollment Queue.`);
 } else {
-  // No deep link (or unknown ID) — default to the official screen example.
+  // No deep link (or unknown ID): default to the official screen example.
   const firstRow = tbody.querySelector('tr');
   if (firstRow) selectById(firstRow.dataset.app);
 }

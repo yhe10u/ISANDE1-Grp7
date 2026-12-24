@@ -1,4 +1,4 @@
-// Evaluate Applications demo interactions — backed by the shared localStorage store.
+// Evaluate Applications demo interactions: backed by the shared localStorage store.
 const tbody = document.querySelector('#app-body');
 const resultCount = document.querySelector('#result-count');
 const search = document.querySelector('#app-search');
@@ -133,46 +133,38 @@ function applyApplicant(app) {
   document.querySelector('#f-ip-other-wrap').classList.toggle('hidden', app.ip !== 'Yes');
 }
 
-// Candidate identity built from the form's own fields. Carries last/first
-// separately because the duplicate check compares last and first name apart.
+// Builds the candidate {name, dob, lrn} from the form's own fields, in the
+// same "Last, First" format applicant records already use (see app.name).
 function currentCandidate() {
   const last = document.querySelector('#f-last').value.trim();
   const first = document.querySelector('#f-first').value.trim();
   return {
-    last,
-    first,
     name: (last || first) ? `${last}, ${first}` : '',
     dob: document.querySelector('#f-dob').value.trim(),
     lrn: document.querySelector('#f-lrn').value.trim()
   };
 }
 
-// Live "as you type" suggestion banner. Uses the same rules as the Save & Run
-// Duplicate Check button (exact LRN, or fuzzy name + same DOB).
 function refreshDuplicateSuggestion() {
   const suggest = document.querySelector('#dup-suggest');
   const link = suggest.querySelector('strong a');
   const note = suggest.querySelector('span');
+  const seedFlag = Boolean(activeApp && APPLICANTS[activeApp].flag === 'dup');
   const candidate = currentCandidate();
-  const match = (candidate.last || candidate.lrn) ? Store.findDuplicates(candidate, activeApp)[0] : null;
-  const pair = activeApp ? Store.getPair(activeApp) : null;
-  const openPair = Boolean(pair && !Store.getPairStatus(activeApp));
-  suggest.classList.toggle('show', Boolean(match || openPair));
-  link.href = activeApp ? `duplicate.html?app=${encodeURIComponent(activeApp)}` : 'duplicate.html';
+  const match = candidate.name ? Store.suggestDuplicate(candidate, activeApp) : null;
+  suggest.classList.toggle('show', Boolean(seedFlag || match));
   if (match) {
     const pct = Math.round(match.score * 100);
     link.textContent = match.name;
-    note.textContent = match.type === 'LRN_EXACT'
-      ? `Same LRN as ${match.name} (${match.id}) — ${pct}% confidence. Review before saving this application.`
-      : `Similar name and the same birth date as ${match.name} (${match.id}) — ${pct}% confidence. Review before saving this application.`;
-  } else if (openPair) {
-    link.textContent = pair.existing.fields[0][1];
-    note.textContent = 'This application is already flagged as a possible duplicate. Review before saving.';
-  }
-}
-['#f-last', '#f-first', '#f-dob', '#f-lrn'].forEach(sel => {
-  document.querySelector(sel).addEventListener('input', refreshDuplicateSuggestion);
-});
+    link.href = `duplicate.html?app=${encodeURIComponent(activeApp)}`;
+    note.textContent = `Possible match: ${match.name}: ${pct}% confidence. Review before saving this application.`;
+  } else if (seedFlag) {
+    const seeded = APPLICANTS[activeApp];
+    link.textContent = seeded.name;
+    link.href = `duplicate.html?app=${encodeURIComponent(activeApp)}`;
+    note.textContent = 'Same name and birth date. Review before saving this application.';
+  }}
+document.querySelector('#f-last').addEventListener('input', refreshDuplicateSuggestion);
 
 // Load an application into the encode form, highlight its row, and show the banner.
 function selectApplication(id) {
@@ -184,7 +176,7 @@ function selectApplication(id) {
   activeApp = id;
   applyApplicant(app);
   document.querySelector('#selected-name').textContent = app.name;
-  document.querySelector('#selected-id').textContent = `· ${id}`;
+  document.querySelector('#selected-id').textContent = `Application ${id}`;
   document.querySelector('#selected-banner').classList.add('show');
   document.querySelector('#prior-banner').classList.remove('show');
   refreshDuplicateSuggestion();
@@ -231,7 +223,7 @@ document.querySelector('#clear-form').addEventListener('click', () => {
 // Prevent Enter-key form submission from reloading the page.
 document.querySelector('#profile-form').addEventListener('submit', event => event.preventDefault());
 
-// Save actions — persist edits back into the shared store.
+// Save actions: persist edits back into the shared store.
 function collectForm() {
   const out = {};
   Object.entries(FIELD_MAP).forEach(([id, key]) => {
@@ -239,31 +231,30 @@ function collectForm() {
     if (el) out[key] = el.value;
   });
   out.delivery = deliveryChecks.filter(c => c.checked).map(c => c.value);
-  // Keep the display name in step with the encoded last/first name, but only
-  // when they actually changed (so "Santos, Maria A." isn't rewritten needlessly).
-  const current = APPLICANTS[activeApp];
-  if ((out.last || out.first) && (!current || current.last !== out.last || current.first !== out.first)) {
-    out.name = `${out.last}, ${out.first}`;
-  }
   return out;
 }
 
-// Save actions — persist edits to the shared store, then route back to the
+// Save actions: persist edits to the shared store, then route back to the
 // Enrollment Queue with the updated applicant highlighted (?highlight=<ID>).
 function saveAndReturn(kind) {
   if (!activeApp) { showToast('No application selected', 'Select an application from the list first.'); return; }
   Store.updateApplicant(activeApp, collectForm());
+  let duplicate = false;
   if (kind === 'check') {
-    // ICI2-13: exact LRN, or fuzzy name + same DOB, against every student
-    // record, applicant and legacy student across all campuses.
-    const result = Store.runDuplicateCheck(activeApp);
-    // A flagged duplicate needs a decision before anything else can proceed —
-    // send the registrar straight to the side-by-side comparison.
-    if (result && result.flagged) {
-      location.href = `duplicate.html?app=${encodeURIComponent(activeApp)}`;
-      return;
+    const seedFlag = APPLICANTS[activeApp].flag === 'dup';
+    const candidate = currentCandidate();
+    const match = candidate.name ? Store.suggestDuplicate(candidate, activeApp) : null;
+    if (match && match.score >= 0.75 && !Store.getPair(activeApp)) {
+      Store.createPairFromMatch(activeApp, match);
     }
-    Store.updateApplicant(activeApp, { evalStatus: 'ready', queueStatus: 'review' });
+    duplicate = Boolean(seedFlag || match);
+    Store.updateApplicant(activeApp, duplicate ? { evalStatus: 'flag' } : { evalStatus: 'ready', queueStatus: 'review' });  }
+  // A flagged duplicate needs a decision before anything else can proceed :
+  // send the registrar straight to the comparison instead of back to the
+  // queue, so they don't have to find their way there themselves.
+  if (kind === 'check' && duplicate) {
+    location.href = `duplicate.html?app=${encodeURIComponent(activeApp)}`;
+    return;
   }
   location.href = `queue.html?highlight=${encodeURIComponent(activeApp)}&saved=${kind}`;
 }
@@ -271,7 +262,7 @@ function saveAndReturn(kind) {
 document.querySelector('#btn-draft').addEventListener('click', () => saveAndReturn('draft'));
 document.querySelector('#btn-check').addEventListener('click', () => saveAndReturn('check'));
 
-// Check for prior ICI record — for continuing students (e.g. Grade 11 -> 12
+// Check for prior ICI record: for continuing students (e.g. Grade 11 -> 12
 // at the same school) who already have requirements on file. Looks up the
 // typed LRN against the prior-enrollment catalog and, on a match, links the
 // record so the checklist doesn't ask for documents already submitted.
@@ -286,9 +277,9 @@ document.querySelector('#btn-check-prior').addEventListener('click', () => {
     return;
   }
   Store.linkPriorStudent(activeApp, match.id);
-  document.querySelector('#prior-banner-text').textContent = `Completed ${match.lastGradeLevel}, SY ${match.lastSchoolYear}, ${match.campus}. Requirements on file — no resubmission required.`;
+  document.querySelector('#prior-banner-text').textContent = `Completed ${match.lastGradeLevel}, SY ${match.lastSchoolYear}, ${match.campus}. Requirements on file: no resubmission required.`;
   banner.classList.add('show');
-  showToast('Continuing student confirmed', `${match.name} (${match.id}) — prior ICI record linked.`);
+  showToast('Continuing student confirmed', `${match.name} (${match.id}): prior ICI record linked.`);
 });
 
 // Initialize the strand list for the default track.

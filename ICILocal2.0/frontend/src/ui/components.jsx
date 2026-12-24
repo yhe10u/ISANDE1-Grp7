@@ -39,6 +39,46 @@ export function ProgressMeter({ value, max = 100, label, valueText }) {
   </div>;
 }
 
+/** A native select drawn as a filter chip. An empty value means "not filtering"; onChange receives the new value. */
+export function FilterSelect({ label, value, onChange, options, allLabel = 'All', className, ...rest }) {
+  const id = useId();
+  const select = useRef(null);
+  const active = value !== '';
+  return <div className={cx('ui-select-chip', active && 'is-active', className)}>
+    <label htmlFor={id}>{label}</label>
+    <select {...rest} ref={select} id={id} value={value} onChange={event => onChange(event.target.value)}>
+      <option value="">{allLabel}</option>
+      {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+    </select>
+    {/* The button goes away once cleared, so focus moves to the select first. */}
+    {active && <button type="button" aria-label={`Clear ${label} filter`} onClick={() => { select.current?.focus(); onChange(''); }}><span aria-hidden="true">×</span></button>}
+  </div>;
+}
+
+/** Tabs with arrow, Home and End keys; selection follows focus. Pair each tab with a TabPanel of the same idBase and id. */
+export function TabList({ label, tabs, value, onChange, idBase, className }) {
+  function onKeyDown(event) {
+    const buttons = [...event.currentTarget.querySelectorAll('[role="tab"]')];
+    const from = buttons.indexOf(event.target);
+    const to = { ArrowRight: from + 1, ArrowLeft: from - 1, Home: 0, End: tabs.length - 1 }[event.key];
+    if (from < 0 || to === undefined) return;
+    event.preventDefault();
+    const index = (to + tabs.length) % tabs.length;
+    buttons[index].focus();
+    onChange(tabs[index].id);
+  }
+  return <div className={cx('ui-tabs', className)} role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+    {tabs.map(tab => <button key={tab.id} type="button" role="tab" id={`${idBase}-tab-${tab.id}`} aria-controls={`${idBase}-panel-${tab.id}`}
+      aria-selected={value === tab.id} tabIndex={value === tab.id ? 0 : -1} className={cx('ui-tab', value === tab.id && 'is-selected')}
+      onClick={() => onChange(tab.id)}>{tab.label}</button>)}
+  </div>;
+}
+
+/** Stays in the document when inactive (hidden), so the caller decides whether its children stay mounted. */
+export function TabPanel({ idBase, id, active, children, className }) {
+  return <div role="tabpanel" id={`${idBase}-panel-${id}`} aria-labelledby={`${idBase}-tab-${id}`} hidden={!active} tabIndex={0} className={className}>{children}</div>;
+}
+
 // Modal behaviour shared by Dialog and Drawer: native <dialog> gives the focus trap and Escape.
 function useModal(open, onClose) {
   const ref = useRef(null);
@@ -70,13 +110,13 @@ export function Dialog({ open, onClose, title, children, actions, tone }) {
 }
 
 /** Side drawer for looking at a record without leaving the page. Backdrop click and Escape close it. */
-export function Drawer({ open, onClose, title, children, footer, className }) {
+export function Drawer({ open, onClose, title, subtitle, children, footer, className }) {
   const titleId = useId();
   const { ref, onCancel } = useModal(open, onClose);
   if (!open) return null;
   return <dialog ref={ref} className={cx('ui-drawer', className)} aria-labelledby={titleId} onCancel={onCancel} onClick={event => { if (event.target === ref.current) onClose?.(); }}>
     <div className="ui-drawer-panel">
-      <header className="ui-drawer-head"><h2 id={titleId}>{title}</h2><button type="button" className="ui-icon-btn" aria-label="Close" onClick={onClose}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></header>
+      <header className="ui-drawer-head"><div><h2 id={titleId}>{title}</h2>{subtitle && <p className="ui-drawer-sub">{subtitle}</p>}</div><button type="button" className="ui-icon-btn" aria-label="Close" onClick={onClose}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></header>
       <div className="ui-drawer-body">{children}</div>
       {footer && <footer className="ui-drawer-foot">{footer}</footer>}
     </div>
@@ -93,7 +133,14 @@ export function Popover({ label, children, align = 'start', className }) {
     if (!open) return undefined;
     const onPointer = event => { if (!wrapper.current?.contains(event.target)) setOpen(false); };
     // preventDefault keeps Escape from also closing a Drawer or Dialog that contains the popover.
-    const onKey = event => { if (event.key === 'Escape') { event.preventDefault(); setOpen(false); button.current?.focus(); } };
+    // Inside a hidden tab panel there is nothing to see, so Escape is left to whatever contains it.
+    const onKey = event => {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      if (wrapper.current?.closest('[hidden]')) return;
+      event.preventDefault();
+      button.current?.focus();
+    };
     document.addEventListener('pointerdown', onPointer);
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('pointerdown', onPointer); document.removeEventListener('keydown', onKey); };

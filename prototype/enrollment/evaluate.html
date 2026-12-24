@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="ICI Local 2.0 Evaluate Applications — encode the full enrollment application form and validate enrollment details.">
+  <meta name="description" content="ICI Local 2.0 Evaluate Applications: encode the full enrollment application form and validate enrollment details.">
   <title>ICI Local 2.0 | Evaluate Applications</title>
   <link rel="stylesheet" href="../assets/css/global.css">
   <link rel="stylesheet" href="../assets/css/layout.css">
@@ -238,7 +238,7 @@
       <div>
         <p class="eyebrow">ENROLLMENT MANAGEMENT</p>
         <h1>Evaluate Applications</h1>
-        <p>Review incoming applications and encode the full enrollment application form. Application data is autofilled — the system runs an automated duplicate check on save.</p>
+        <p>Review incoming applications and encode the full enrollment application form. Application data is autofilled: the system runs an automated duplicate check on save.</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;"><a class="button button-secondary" href="queue.html">← Back to Queue</a><button class="button button-primary" id="clear-form">+ New Walk-in</button></div>
     </section>
@@ -343,13 +343,13 @@
     </section>
 
     <section aria-label="Enrollment application form">
-      <div class="selected-banner" id="selected-banner">Encoding: <strong id="selected-name">—</strong> <span id="selected-id"></span></div>
+      <div class="selected-banner" id="selected-banner">Encoding: <strong id="selected-name">Not recorded</strong> <span id="selected-id"></span></div>
 
       <form id="profile-form">
         <!-- 1. Enrollment preferences -->
         <div class="form-section">
           <div class="section-head">
-            <h2>1 · Enrollment Preferences</h2>
+            <h2>1 / Enrollment Preferences</h2>
             <span class="hint">As indicated in the application form.</span>
           </div>
           <div class="form-body">
@@ -364,9 +364,9 @@
                 </select></label>
               <label>Strand / Specialization *<select id="f-strand"></select></label>
               <label>Preferred campus<select id="f-campus">
-                  <option>Main — Iligan</option>
+                  <option>Main, Iligan</option>
                   <option>Kapatagan</option>
-                  <option>Bugo — CDO</option>
+                  <option>Bugo, CDO</option>
                 </select></label>
               <label>Enrollment Category<small>As indicated in the application form</small><input id="f-category" readonly></label>
               <label class="full">If classes will not be 100% face to face, what is your preferred distance learning modality/modalities? (Check all that applies) *
@@ -386,7 +386,7 @@
         <!-- 2. Student information -->
         <div class="form-section">
           <div class="section-head">
-            <h2>2 · Student Information</h2>
+            <h2>2 / Student Information</h2>
             <span class="hint">LRN is provided by the previous school (DepEd).<br>Please refrain from using ALL CAPS.</span>
           </div>
           <div class="form-body">
@@ -425,12 +425,12 @@
                 </select></label>
               <label class="full">Academic Honors Received<small>If there is any</small><input id="f-honors"></label>
             </div>
-            <div class="dup-suggest" id="dup-suggest">Possible duplicate — the system checks existing records as you type.
+            <div class="dup-suggest" id="dup-suggest">Possible duplicate: the system checks existing records as you type.
               <strong>Existing record found: <a id="dup-existing-link" href="duplicate.html">Existing student record</a></strong>
               <span id="dup-match-reason">Matching identity details require a side-by-side review before saving this application.</span>
             </div>
             <div class="prior-banner" id="prior-banner">
-              <strong>Continuing student — prior ICI record found</strong>
+              <strong>Continuing student: prior ICI record found</strong>
               <span id="prior-banner-text"></span>
             </div>
           </div>
@@ -439,7 +439,7 @@
         <!-- 3. Complete home address -->
         <div class="form-section">
           <div class="section-head">
-            <h2>3 · Complete Home Address</h2>
+            <h2>3 / Complete Home Address</h2>
           </div>
           <div class="form-body">
             <div class="form-grid">
@@ -461,7 +461,7 @@
         <!-- 4. Current school -->
         <div class="form-section">
           <div class="section-head">
-            <h2>4 · Current School</h2>
+            <h2>4 / Current School</h2>
             <span class="hint">If you are currently enrolled, provide your<br>previous school details.</span>
           </div>
           <div class="form-body">
@@ -480,7 +480,7 @@
         <!-- 5. Parent / guardian -->
         <div class="form-section">
           <div class="section-head">
-            <h2>5 · Parent / Guardian</h2>
+            <h2>5 / Parent / Guardian</h2>
             <span class="hint">Certification consent: information is used for the<br>Learner Information System (DepEd) and is confidential.</span>
           </div>
           <div class="form-body">

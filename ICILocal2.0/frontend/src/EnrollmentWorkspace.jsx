@@ -1,19 +1,29 @@
 import {useEffect,useRef,useState} from 'react';
 import {Link,useSearchParams} from 'react-router';
 import {apiRequest} from './api.js';
+import {readSnapshot} from './readSnapshots.js';
 import './enrollment.css';
 import {AttendanceTable,ConfirmEnrollmentDialog} from './enrollment/ConfirmEnrollment.jsx';
 import PlacementWorkspace from './enrollment/Placement.jsx';
 
-const request=(path,method,body,force=false,signal)=>apiRequest(path,{method,force,signal,body:body===undefined?undefined:JSON.stringify(body)});
-export function useResource(path){
-  const [data,setData]=useState(null),[error,setError]=useState(''),[loading,setLoading]=useState(false),[revision,setRevision]=useState(0);
+const request=(path,method,body,force=false,signal,snapshot=false)=>apiRequest(path,{method,force,signal,snapshot,body:body===undefined?undefined:JSON.stringify(body)});
+export function useResource(path,{snapshot=false}={}){
+  const initial=snapshot?readSnapshot(path):null;
+  const [data,setData]=useState(initial?.value??null),[error,setError]=useState(''),[loading,setLoading]=useState(Boolean(path&&!initial)),[refreshing,setRefreshing]=useState(Boolean(initial)),[revision,setRevision]=useState(0);
   const previousPath=useRef(path);
-  useEffect(()=>{let current=true;const controller=new AbortController();if(previousPath.current!==path){setData(null);previousPath.current=path;}setError('');if(!path){setLoading(false);return;}setLoading(true);
-    request(path,undefined,undefined,revision>0,controller.signal).then(value=>{if(current)setData(value);}).catch(e=>{if(current&&e.name!=='AbortError')setError(e.message);}).finally(()=>{if(current)setLoading(false);});
+  useEffect(()=>{
+    let current=true;const controller=new AbortController();
+    const cached=snapshot&&revision===0?readSnapshot(path):null;
+    if(previousPath.current!==path){setData(cached?.value??null);previousPath.current=path;}
+    else if(cached)setData(cached.value);
+    setError('');
+    if(!path){setLoading(false);setRefreshing(false);return;}
+    setLoading(!cached);setRefreshing(Boolean(cached));
+    request(path,undefined,undefined,revision>0,controller.signal,snapshot).then(value=>{if(current)setData(value);}).catch(e=>{if(current&&e.name!=='AbortError'){setError(e.message);if(e.status===401||e.status===403)setData(null);}}).finally(()=>{if(current){setLoading(false);setRefreshing(false);}});
     return()=>{current=false;controller.abort();};
-  },[path,revision]);
-  return {data,error,loading,reload:()=>setRevision(value=>value+1)};
+  },[path,revision,snapshot]);
+  const changed=previousPath.current!==path,cached=changed&&snapshot?readSnapshot(path):null;
+  return {data:changed?(cached?.value??null):data,error:changed?'':error,loading:changed?Boolean(path&&!cached):loading,refreshing:changed?Boolean(cached):refreshing,reload:()=>setRevision(value=>value+1)};
 }
 export function useDebouncedValue(value,delay=300){
   const [settled,setSettled]=useState(value);
@@ -23,9 +33,9 @@ export function useDebouncedValue(value,delay=300){
 export function Failure({error,reload}){return error?<div className="notice notice-error" role="alert">{error}{reload&&<button className="button button-outline retry-button" onClick={reload}>Reload records</button>}</div>:null;}
 function Badge({children}){const value=String(children??'Pending');return <span className={`status ${['Complete','submitted','present','enrolled'].includes(value)?'status-success':['Incomplete','invalid','missing','absent'].includes(value)?'status-danger':'status-warning'}`}>{value.replaceAll('_',' ')}</span>;}
 export function Pager({page,total,size=25,onChange,disabled=false}){return <div className="enrollment-pagination"><span>{total?`${page*size+1} to ${Math.min((page+1)*size,total)} of ${total}`:'No records'}</span><div className="table-actions"><button className="button button-outline" disabled={disabled||page===0} onClick={()=>onChange(page-1)}>Previous page</button><button className="button button-outline" disabled={disabled||(page+1)*size>=total} onClick={()=>onChange(page+1)}>Next page</button></div></div>;}
-export function Confirm({title,children,busy,onCancel,onConfirm}){
+export function Confirm({title,children,busy,confirmDisabled=false,onCancel,onConfirm}){
   const ref=useRef(null);useEffect(()=>{const previous=document.activeElement;const dialog=ref.current;dialog.showModal();return()=>{dialog.close();previous?.focus();};},[]);
-  return <dialog ref={ref} aria-labelledby="workflow-confirm-title" onCancel={e=>{e.preventDefault();if(!busy)onCancel();}}><h2 id="workflow-confirm-title">{title}</h2>{children}<div className="component-row"><button className="button button-outline" disabled={busy} onClick={onCancel}>Cancel</button><button className="button" disabled={busy} onClick={onConfirm}>{busy?'Saving…':'Confirm'}</button></div></dialog>;
+  return <dialog ref={ref} aria-labelledby="workflow-confirm-title" onCancel={e=>{e.preventDefault();if(!busy)onCancel();}}><h2 id="workflow-confirm-title">{title}</h2>{children}<div className="component-row"><button className="button button-outline" disabled={busy} onClick={onCancel}>Cancel</button><button className="button" disabled={busy||confirmDisabled} onClick={onConfirm}>{busy?'Saving…':'Confirm'}</button></div></dialog>;
 }
 const emptyFilters={search:'',campusId:'',termId:'',programId:'',requirementsStatus:'',district:'',transportRoute:''};
 function query(filters,page,status=''){const p=new URLSearchParams({page:String(page),size:'25'});for(const [key,value] of Object.entries({...filters,status}))if(value)p.set(key,value);return p.toString();}
@@ -124,7 +134,7 @@ function ApplicationWorkspace({mode}){
         <Pager page={page} total={directory.data?.total??0} onChange={setPage} disabled={directory.loading}/>
       </div></section>
       :<Directory resource={directory} page={page} setPage={setPage} selected={selected} mode={mode} onSelect={id=>{setParams({applicationId:id});setNotice('');}}/>}
-    <Failure error={detail.error} reload={detail.reload}/>{detail.loading&&<p role="status">Loading application…</p>}{!selected&&<p className="notice">Open an application above to begin.</p>}{detail.data&&<section aria-label="Selected application"><div className="selected-app"><div><p className="eyebrow">{detail.data.application.applicationNumber}</p><h2>{detail.data.application.name}</h2></div><div className="component-row"><Link className="button button-outline" to={`/enrollment/requirements?applicationId=${selected}`}>Documents</Link><Link className="button button-outline" to={`/enrollment/attendance?applicationId=${selected}`}>Attendance</Link><button className="button button-outline" onClick={()=>{detail.reload();directory.reload();}}>Reload application</button></div></div>{mode==='requirements'?<Requirements detail={detail.data} onSaved={saved} revision={revision}/>:mode==='attendance'?<Attendance key={selected} detail={detail.data} onSaved={saved} onConfirm={()=>setConfirmingId(selected)}/>:null}</section>}
+    <Failure error={detail.error} reload={detail.reload}/>{detail.loading&&<p role="status">Loading application…</p>}{!selected&&<p className="notice">Open an application above to begin.</p>}{detail.data&&<section aria-label="Selected application"><div className="selected-app"><div><p className="eyebrow">{detail.data.application.applicationNumber}</p><h2>{detail.data.application.name}</h2></div><div className="component-row"><Link className="button button-outline" to={`/enrollment/queue?applicationId=${selected}&tab=requirements`}>Documents</Link><Link className="button button-outline" to={`/enrollment/attendance?applicationId=${selected}`}>Attendance</Link><button className="button button-outline" onClick={()=>{detail.reload();directory.reload();}}>Reload application</button></div></div>{mode==='requirements'?<Requirements detail={detail.data} onSaved={saved} revision={revision}/>:mode==='attendance'?<Attendance key={selected} detail={detail.data} onSaved={saved} onConfirm={()=>setConfirmingId(selected)}/>:null}</section>}
     {confirmDetail&&<ConfirmEnrollmentDialog detail={confirmDetail} programName={programName(confirmDetail.application.programId)??selectedRow?.program} termName={termName(confirmDetail.application.termId)??selectedRow?.term}
       onClose={()=>setConfirmingId(null)} onRefused={()=>{detail.reload();directory.reload();}}
       onConfirmed={app=>{setConfirmingId(null);saved(`${app.name} is enrolled. Place them in a section from Enrolled & Assigned.`);}}/>}</>;

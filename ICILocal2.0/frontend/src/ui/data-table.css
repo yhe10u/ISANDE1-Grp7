@@ -1,0 +1,44 @@
+/* DataTable. Tokens come from ./tokens.css. Nothing here or around the table may set overflow other than
+   visible or clip: it would become the sticky header's scroll container. */
+.ui-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; line-height: 18px; text-align: left; }
+/* The header sticks under the 60px app top bar (./shell.css). */
+.ui-table th { position: sticky; top: var(--ui-table-sticky-top, 60px); z-index: 2; height: 36px; padding: 6px 12px; background: var(--surface); border-bottom: 1px solid var(--ink-2); color: var(--ink-2); font-size: 12px; line-height: 16px; font-weight: 600; text-align: left; white-space: nowrap; }
+.ui-table td { height: 44px; padding: 4px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; overflow-wrap: break-word; }
+.ui-table th.is-right, .ui-table td.is-right { text-align: right; font-variant-numeric: tabular-nums; }
+.ui-table td.is-right { white-space: nowrap; }
+.ui-table.is-compact td { height: 34px; padding-top: 0; padding-bottom: 0; line-height: 16px; }
+.ui-table.is-clickable tbody tr { cursor: pointer; }
+.ui-table tbody tr:hover { background: #f5f7f9; }
+.ui-table tbody tr.is-selected { background: var(--blue-50); }
+/* Keeps a row control that takes keyboard focus clear of the sticky bars. */
+.ui-table tbody :focus { scroll-margin-top: 104px; }
+
+/* Cell content helpers. */
+.ui-table-primary { display: inline-flex; align-items: center; padding: 0; border: 0; background: transparent; color: var(--ink); font-size: 14px; font-weight: 600; line-height: inherit; text-align: left; cursor: pointer; }
+.ui-table-primary:hover { color: var(--ici-blue); text-decoration: underline; }
+.ui-table-sub { display: block; color: var(--ink-2); font-size: 12px; line-height: 16px; }
+.ui-table-link { display: inline-flex; align-items: center; color: var(--ici-blue); font-weight: 600; text-decoration: none; }
+.ui-table-link:hover { text-decoration: underline; }
+
+/* Density toggle */
+.ui-density { display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); }
+.ui-density button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font-size: 12px; font-weight: 600; }
+.ui-density button[aria-pressed="true"] { background: var(--blue-100); color: var(--ici-blue); }
+
+/* Stacked, labelled cards. */
+@media (max-width: 700px) {
+  .ui-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ui-table th { position: static; }
+  .ui-table, .ui-table tbody, .ui-table tr, .ui-table td { display: block; width: 100%; }
+  .ui-table tr { padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .ui-table td, .ui-table.is-compact td { display: flex; justify-content: flex-end; align-items: center; gap: 12px; height: auto; padding: 4px 0; border: 0; text-align: right; }
+  .ui-table.is-compact td { padding: 1px 0; }
+  .ui-table td.is-right { white-space: normal; }
+  .ui-table td[data-label]::before { content: attr(data-label); flex: none; margin-right: auto; color: var(--ink-2); font-size: 12px; font-weight: 600; text-align: left; }
+  .ui-table td.is-card-title { display: block; text-align: left; }
+  .ui-table td.is-card-title::before { content: none; }
+  .ui-table td:empty { display: none; }
+  .ui-table-cell { min-width: 0; overflow-wrap: anywhere; }
+  .ui-table-primary, .ui-table-link { min-height: 44px; }
+  .ui-density button { min-height: 40px; }
+}

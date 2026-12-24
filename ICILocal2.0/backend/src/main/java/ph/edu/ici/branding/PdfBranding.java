@@ -7,6 +7,10 @@ import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 public final class PdfBranding {
     private PdfBranding() {}
 
+    public static PDImageXObject loadLogo(PDDocument document) throws IOException {
+        return load(document, "ici-local-2-logo");
+    }
+
     public static PDImageXObject loadCampusLogo(PDDocument document, String campusCode) throws IOException {
         String asset = switch (campusCode) {
             case "ILIGAN" -> "campus-iligan";
