@@ -69,6 +69,16 @@ public class AcademicService {
         if(!eligible)throw error(HttpStatus.BAD_REQUEST,"Choose an active "+label+" assigned to this campus.");
     }
 
+    /**
+     * True for an enrollment {@code e} that belongs to the section of class {@code co} but is not on its roster. Students taken off
+     * the roster on purpose do not count. {@link #addSectionMembers} adds exactly these students.
+     */
+    private static final String MISSING_FROM_CLASS="""
+        e.section_id=co.section_id AND e.term_id=co.term_id AND e.status IN ('provisional','enrolled')
+        AND NOT EXISTS(SELECT 1 FROM class_memberships cm WHERE cm.class_id=co.id AND cm.enrollment_id=e.id)
+        AND NOT EXISTS(SELECT 1 FROM class_membership_exclusions x WHERE x.class_id=co.id AND x.enrollment_id=e.id)
+        """;
+
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
     public Map<String,Object> assignments(long academicYearId,long termId,long campusId){
         var yearTerm=yearTerm(academicYearId,termId);
@@ -76,7 +86,9 @@ public class AcademicService {
         var params=Map.<String,Object>of("term",termId,"campus",campusId);
         var sections=db.queryForList("""
             SELECT s.id,s.name,s.grade_level AS "gradeLevel",s.room,s.capacity,s.adviser_id AS "adviserId",
-                   u.full_name AS adviser,s.version
+                   u.full_name AS adviser,s.version,
+                   (SELECT count(DISTINCT e.id) FROM class_offerings co JOIN enrollments e ON\s"""+MISSING_FROM_CLASS+"""
+                    WHERE co.section_id=s.id) AS "missingStudents"
             FROM sections s LEFT JOIN users u ON u.id=s.adviser_id
             WHERE s.term_id=:term AND s.campus_id=:campus
             ORDER BY s.name,s.id
@@ -84,7 +96,11 @@ public class AcademicService {
         var classes=db.queryForList("""
             SELECT co.id AS "classId",co.section_id AS "sectionId",s.name AS section,
                    co.subject_id AS "subjectId",sub.code AS "subjectCode",sub.name AS subject,
-                   co.teacher_id AS "teacherId",u.full_name AS teacher,co.version
+                   co.teacher_id AS "teacherId",u.full_name AS teacher,co.version,
+                   (SELECT count(*) FROM class_memberships cm JOIN enrollments e ON e.id=cm.enrollment_id
+                    WHERE cm.class_id=co.id AND e.status IN ('provisional','enrolled')) AS "memberCount",
+                   (SELECT count(*) FROM enrollments e WHERE\s"""+MISSING_FROM_CLASS+"""
+                   ) AS "missingCount"
             FROM class_offerings co JOIN sections s ON s.id=co.section_id
             JOIN subjects sub ON sub.id=co.subject_id JOIN users u ON u.id=co.teacher_id
             WHERE co.term_id=:term AND s.campus_id=:campus
@@ -164,7 +180,7 @@ public class AcademicService {
             INSERT INTO class_offerings(section_id,term_id,subject_id,teacher_id)
             VALUES(:section,:term,:subject,:teacher) RETURNING id
             """,Map.of("section",input.sectionId(),"term",input.termId(),"subject",input.subjectId(),"teacher",input.teacherId()),Long.class);
-        addSectionMembers(id,input.sectionId(),input.termId());
+        addSectionMembers(id);
         return offering(id,campuses,false);
     }
 
@@ -172,14 +188,79 @@ public class AcademicService {
      * Adds every active (provisional or enrolled) student of the section to the class roster.
      * Students already on the roster are left unchanged, so this is safe to repeat.
      */
-    private int addSectionMembers(long classId,long sectionId,long termId){
+    private int addSectionMembers(long classId){
         return db.update("""
             INSERT INTO class_memberships(class_id,enrollment_id,section_id,term_id)
-            SELECT :class,e.id,e.section_id,e.term_id FROM enrollments e
-            WHERE e.section_id=:section AND e.term_id=:term AND e.status IN ('provisional','enrolled')
-              AND NOT EXISTS(SELECT 1 FROM class_membership_exclusions x WHERE x.class_id=:class AND x.enrollment_id=e.id)
+            SELECT co.id,e.id,e.section_id,e.term_id FROM class_offerings co JOIN enrollments e ON\s"""+MISSING_FROM_CLASS+"""
+            WHERE co.id=:class
             ON CONFLICT DO NOTHING
-            """,Map.of("class",classId,"section",sectionId,"term",termId));
+            """,Map.of("class",classId));
+    }
+
+    private static final String STUDENT_NAME="concat_ws(' ',st.first_name,st.middle_name,st.last_name,st.suffix)";
+    private static final String ENROLLMENT_STATUS="CASE e.status WHEN 'provisional' THEN 'Pre-enlisted' ELSE initcap(e.status) END";
+
+    private Map<String,Object> offeringInTerm(long id,long academicYearId,long termId){
+        yearTerm(academicYearId,termId);
+        var current=offering(id,scope("enrollment.manage"),false);
+        if(number(current,"termId")!=termId)throw error(HttpStatus.NOT_FOUND,"Class offering not found.");
+        return current;
+    }
+
+    /**
+     * The registrar's view of one class roster: active members, students of the section who are not on it yet, and
+     * students of the section who were taken off it on purpose. Grade values are never included, only how many exist,
+     * because they decide whether a student may be removed.
+     */
+    @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
+    public Map<String,Object> classMembers(long id,long academicYearId,long termId){
+        var current=offeringInTerm(id,academicYearId,termId);
+        var params=Map.<String,Object>of("class",id);
+        String student="SELECT e.id AS \"enrollmentId\",st.student_number AS \"studentNumber\","+STUDENT_NAME+" AS name,"+ENROLLMENT_STATUS+" AS \"enrollmentStatus\"";
+        String order=" ORDER BY st.last_name,st.first_name,st.id";
+        var members=db.queryForList(student+"""
+            ,home.name AS section,coalesce(e.section_id=co.section_id,false) AS "homeSection",
+              (SELECT count(*) FROM grades g WHERE g.class_id=co.id AND g.enrollment_id=e.id AND g.state='draft') AS "draftGrades",
+              (SELECT count(*) FROM grades g WHERE g.class_id=co.id AND g.enrollment_id=e.id AND g.state<>'draft') AS "lockedGrades"
+            FROM class_memberships m JOIN class_offerings co ON co.id=m.class_id JOIN enrollments e ON e.id=m.enrollment_id
+            JOIN students st ON st.id=e.student_id LEFT JOIN sections home ON home.id=e.section_id
+            WHERE co.id=:class AND e.status IN ('provisional','enrolled')"""+order,params);
+        var missing=db.queryForList(student+" FROM class_offerings co JOIN enrollments e ON "+MISSING_FROM_CLASS+
+                " JOIN students st ON st.id=e.student_id WHERE co.id=:class"+order,params);
+        var removed=db.queryForList(student+"""
+             FROM class_membership_exclusions x JOIN class_offerings co ON co.id=x.class_id
+            JOIN enrollments e ON e.id=x.enrollment_id AND e.section_id=co.section_id
+            JOIN students st ON st.id=e.student_id
+            WHERE co.id=:class AND e.status IN ('provisional','enrolled')"""+order,params);
+        var result=new LinkedHashMap<String,Object>();
+        result.put("class",current);
+        result.put("finalized",db.queryForObject("SELECT EXISTS(SELECT 1 FROM section_grading_windows WHERE section_id=:section AND finalized_at IS NOT NULL)",
+                Map.of("section",number(current,"sectionId")),Boolean.class));
+        result.put("members",members);result.put("missing",missing);result.put("removed",removed);
+        return result;
+    }
+
+    private static final int CANDIDATE_LIMIT=20;
+
+    /**
+     * Active students of the class's campus and term who are not on the roster and match a student number or a name typed with
+     * or without the middle name. Students without a section are included so staff can see why they cannot be added yet.
+     */
+    @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
+    public Map<String,Object> memberCandidates(long id,long academicYearId,long termId,String search){
+        var current=offeringInTerm(id,academicYearId,termId);
+        String text=search.trim().toLowerCase(Locale.ROOT);
+        if(text.length()<2||text.length()>200)throw error(HttpStatus.BAD_REQUEST,"Search with 2 to 200 characters.");
+        var items=db.queryForList("SELECT e.id AS \"enrollmentId\",st.student_number AS \"studentNumber\","+STUDENT_NAME+" AS name,"+ENROLLMENT_STATUS+"""
+             AS "enrollmentStatus",s.name AS section
+            FROM enrollments e JOIN students st ON st.id=e.student_id LEFT JOIN sections s ON s.id=e.section_id
+            WHERE e.campus_id=:campus AND e.term_id=:term AND e.status IN ('provisional','enrolled')
+              AND strpos(lower(concat_ws(' ',st.first_name,st.middle_name,st.last_name,st.suffix,st.student_number,st.first_name,st.last_name)),:search)>0
+              AND NOT EXISTS(SELECT 1 FROM class_memberships m WHERE m.class_id=:class AND m.enrollment_id=e.id)
+            ORDER BY st.last_name,st.first_name,st.id LIMIT :limit
+            """,Map.of("campus",number(current,"campusId"),"term",termId,"class",id,"search",text,"limit",CANDIDATE_LIMIT+1));
+        boolean more=items.size()>CANDIDATE_LIMIT;
+        return Map.of("items",more?items.subList(0,CANDIDATE_LIMIT):items,"more",more);
     }
 
     /** Adds students who joined the section after the class was created (late enrollees, transferees). */
@@ -187,45 +268,62 @@ public class AcademicService {
     public Map<String,Object> syncClassMembers(long id,long academicYearId,long termId){
         yearTerm(academicYearId,termId);
         var campuses=scope("enrollment.manage");
-        var current=offering(id,campuses,true);
-        if(number(current,"termId")!=termId)throw error(HttpStatus.NOT_FOUND,"Class offering not found.");
-        sectionForManager(number(current,"sectionId"),termId,campuses,true);
+        lockRoster(id,termId,campuses);
         actor();
-        int added=addSectionMembers(id,number(current,"sectionId"),termId);
+        int added=addSectionMembers(id);
         var result=new LinkedHashMap<String,Object>(offering(id,campuses,false));
         result.put("addedMembers",added);
         return result;
     }
 
-    private Map<String,Object> membershipClass(long id,long termId,List<Long> campuses){
-        var current=offering(id,campuses,true);
+    /** Locks the section, then the class: the order GradingWindowService uses, so roster changes cannot deadlock with an approval or finalization. */
+    private Map<String,Object> lockRoster(long id,long termId,List<Long> campuses){
+        var current=offering(id,campuses,false); // a class never changes section, so this read is enough to find it
         if(number(current,"termId")!=termId)throw error(HttpStatus.NOT_FOUND,"Class offering not found.");
         sectionForManager(number(current,"sectionId"),termId,campuses,true);
+        return offering(id,campuses,true);
+    }
+
+    private void requireNotFinalized(Map<String,Object> current){
         if(Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM section_grading_windows WHERE section_id=:section AND finalized_at IS NOT NULL)",
                 Map.of("section",number(current,"sectionId")),Boolean.class)))
             throw error(HttpStatus.CONFLICT,"This section has finalized grades. Class membership changes require a reviewed academic amendment.");
-        return current;
     }
 
     /**
      * Takes one student out of one class (electives, students on a different subject load).
      * Blocked (409) once the student has a submitted or finalized grade in the class. Draft grades also block
      * unless {@code discardDrafts} is true, in which case the draft rows are deleted (audited) with the membership.
+     * {@code expectedDrafts} is the draft count the user was shown; a different count is refused, so nothing unseen is deleted.
+     * A student of the section who is not on the roster yet is recorded as not taking the class. That touches no roster entry
+     * or grade, so it is allowed after a period is finalized, when adding and then removing the student is not.
      */
     @Transactional
-    public Map<String,Object> removeClassMember(long id,long enrollmentId,long academicYearId,long termId,boolean discardDrafts){
+    public Map<String,Object> removeClassMember(long id,long enrollmentId,long academicYearId,long termId,boolean discardDrafts,Long expectedDrafts){
         yearTerm(academicYearId,termId);
         var campuses=scope("enrollment.manage");
-        var current=membershipClass(id,termId,campuses);
+        var current=lockRoster(id,termId,campuses);
         if(!Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM class_memberships WHERE class_id=:class AND enrollment_id=:enrollment)",
-                Map.of("class",id,"enrollment",enrollmentId),Boolean.class)))
-            throw error(HttpStatus.NOT_FOUND,"This student is not a member of the class.");
+                Map.of("class",id,"enrollment",enrollmentId),Boolean.class))){
+            actor();
+            int excluded=db.update("""
+                INSERT INTO class_membership_exclusions(class_id,enrollment_id)
+                SELECT :class,e.id FROM enrollments e WHERE e.id=:enrollment AND e.section_id=:section AND e.status IN ('provisional','enrolled')
+                ON CONFLICT DO NOTHING
+                """,Map.of("class",id,"enrollment",enrollmentId,"section",number(current,"sectionId")));
+            if(excluded==0){requireNotFinalized(current);throw error(HttpStatus.NOT_FOUND,"This student is not a member of the class.");}
+            var skipped=new LinkedHashMap<String,Object>(current);
+            skipped.put("removedEnrollmentId",enrollmentId);skipped.put("discardedDrafts",0);
+            return skipped;
+        }
+        requireNotFinalized(current);
         var grades=db.queryForList("SELECT state,count(*) AS n FROM grades WHERE class_id=:class AND enrollment_id=:enrollment GROUP BY state",
                 Map.of("class",id,"enrollment",enrollmentId));
         long drafts=0,locked=0;
         for(var row:grades){long n=number(row,"n");if("draft".equals(row.get("state")))drafts+=n;else locked+=n;}
         if(locked>0)throw error(HttpStatus.CONFLICT,"This student already has a submitted or finalized grade in this class and cannot be removed from it.");
         if(drafts>0&&!discardDrafts)throw error(HttpStatus.CONFLICT,"This student has "+drafts+" draft grade(s) in this class. Pass discardDrafts=true to delete the drafts and remove the student.");
+        if(expectedDrafts!=null&&expectedDrafts!=drafts)throw error(HttpStatus.CONFLICT,"The number of draft grades for this student changed to "+drafts+". Reload the roster before removing the student.");
         actor();
         db.update("DELETE FROM grades WHERE class_id=:class AND enrollment_id=:enrollment AND state='draft'",Map.of("class",id,"enrollment",enrollmentId));
         db.update("DELETE FROM class_memberships WHERE class_id=:class AND enrollment_id=:enrollment",Map.of("class",id,"enrollment",enrollmentId));
@@ -245,8 +343,9 @@ public class AcademicService {
     public Map<String,Object> addClassMember(long id,AddClassMember input){
         yearTerm(input.academicYearId(),input.termId());
         var campuses=scope("enrollment.manage");
-        var current=membershipClass(id,input.termId(),campuses);
-        var rows=db.queryForList("SELECT campus_id,term_id,status FROM enrollments WHERE id=:id AND campus_id IN (:scope)",
+        var current=lockRoster(id,input.termId(),campuses);
+        requireNotFinalized(current);
+        var rows=db.queryForList("SELECT campus_id,term_id,status,section_id FROM enrollments WHERE id=:id AND campus_id IN (:scope)",
                 Map.of("id",input.enrollmentId(),"scope",campuses));
         if(rows.isEmpty())throw error(HttpStatus.NOT_FOUND,"Enrollment not found.");
         var enrollment=rows.getFirst();
@@ -254,6 +353,8 @@ public class AcademicService {
             throw error(HttpStatus.BAD_REQUEST,"The student must be enrolled at the class's campus in the class's term.");
         if(!Set.of("provisional","enrolled").contains(enrollment.get("status")))
             throw error(HttpStatus.CONFLICT,"Only provisional or enrolled students can be added to a class.");
+        // A roster entry blocks every section change, so without a section the student could no longer be placed in one.
+        if(enrollment.get("section_id")==null)throw error(HttpStatus.CONFLICT,"Place this student in a section before adding them to a class.");
         actor();
         db.update("DELETE FROM class_membership_exclusions WHERE class_id=:class AND enrollment_id=:enrollment",Map.of("class",id,"enrollment",input.enrollmentId()));
         int added=db.update("""

@@ -2,9 +2,12 @@ import { apiRequest } from '../api.js';
 
 export function deriveReadinessState(offering) {
   if (offering.totalRecords === 0) return 'No active students';
+  // Only a complete class can be approved, and a finalized period counts as approved. A student who joined after finalization has no
+  // grade there and nobody can enter one, so it must not read as waiting.
+  if (offering.approved) return 'Approved';
   const complete = offering.totalRecords > 0 && offering.submittedRecords >= offering.totalRecords;
   if (!complete) return 'Waiting on teacher';
-  return offering.approved ? 'Approved' : 'Needs approval';
+  return 'Needs approval';
 }
 
 const base = '/api/academic';

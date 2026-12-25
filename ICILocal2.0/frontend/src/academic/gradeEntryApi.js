@@ -42,7 +42,7 @@ function toGradebook(result) {
     grades[row.enrollmentId] = hasValue
       ? { value: Number(row.value).toFixed(2), kind: 'numeric' }
       : row.mark ? { value: row.mark, kind: 'mark' } : { value: '', kind: 'empty' };
-    return { id: row.enrollmentId, studentNumber: row.studentNumber, name: row.name, version: row.version ?? null };
+    return { id: row.enrollmentId, studentNumber: row.studentNumber, name: row.name, version: row.version ?? null, locked: (row.state ?? 'draft') !== 'draft' };
   });
   return {
     class: result.class,
@@ -60,7 +60,8 @@ export async function loadClassGradebook(classId, periodId, filters) {
 }
 
 export async function saveGradeDraft(classId, periodId, grades, students, filters) {
-  const entries = students.map(student => {
+  // Submitted rows are read-only on the server; only a student added after submission is still a draft.
+  const entries = students.filter(student => !student.locked).map(student => {
     const grade = grades[student.id] || { value: '', kind: 'empty' };
     return {
       enrollmentId: student.id,

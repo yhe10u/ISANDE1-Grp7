@@ -46,6 +46,19 @@ public class AcademicController {
         return service.createClassOffering(input);
     }
 
+    @GetMapping("/api/academic/class-offerings/{id}/members")
+    @PreAuthorize("@accessPolicy.hasPermission('enrollment.manage')")
+    public Map<String,Object> classMembers(@PathVariable long id,@RequestParam long academicYearId,@RequestParam long termId){
+        return service.classMembers(id,academicYearId,termId);
+    }
+
+    @GetMapping("/api/academic/class-offerings/{id}/member-candidates")
+    @PreAuthorize("@accessPolicy.hasPermission('enrollment.manage')")
+    public Map<String,Object> memberCandidates(@PathVariable long id,@RequestParam long academicYearId,
+            @RequestParam long termId,@RequestParam String search){
+        return service.memberCandidates(id,academicYearId,termId,search);
+    }
+
     @PostMapping("/api/academic/class-offerings/{id}/members/sync")
     @PreAuthorize("@accessPolicy.hasPermission('enrollment.manage')")
     public Map<String,Object> syncClassMembers(@PathVariable long id,@RequestParam long academicYearId,@RequestParam long termId){
@@ -62,8 +75,9 @@ public class AcademicController {
     @DeleteMapping("/api/academic/class-offerings/{id}/members/{enrollmentId}")
     @PreAuthorize("@accessPolicy.hasPermission('enrollment.manage')")
     public Map<String,Object> removeClassMember(@PathVariable long id,@PathVariable long enrollmentId,
-            @RequestParam long academicYearId,@RequestParam long termId,@RequestParam(defaultValue="false") boolean discardDrafts){
-        return service.removeClassMember(id,enrollmentId,academicYearId,termId,discardDrafts);
+            @RequestParam long academicYearId,@RequestParam long termId,@RequestParam(defaultValue="false") boolean discardDrafts,
+            @RequestParam(required=false) Long expectedDrafts){
+        return service.removeClassMember(id,enrollmentId,academicYearId,termId,discardDrafts,expectedDrafts);
     }
 
     @PutMapping("/api/academic/class-offerings/{id}/teacher")

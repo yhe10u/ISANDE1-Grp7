@@ -158,4 +158,26 @@ class GradeSubmissionTest {
         assertThat(call(HttpMethod.POST,base()+"/grades/submit",submitBody(period1),teacherToken).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(call(HttpMethod.PUT,base()+"/grades",draft(period2,entry(e1,80,null,null)),teacherToken).getStatusCode()).isEqualTo(HttpStatus.OK);
     }
+
+    @Test void aStudentAddedAfterSubmissionCanBeGradedAndSubmittedWithoutReopeningTheRest(){
+        call(HttpMethod.PUT,base()+"/grades",draft(period1,entry(e1,85,null,null),entry(e2,null,"INC",null),entry(e3,90,null,null)),teacherToken);
+        assertThat(call(HttpMethod.POST,base()+"/grades/submit",submitBody(period1),teacherToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        var before=db.queryForList("SELECT id,value,mark,state,version FROM grades WHERE class_id=? ORDER BY id",classId);
+
+        long late=enrollment("Late");
+        var open=call(HttpMethod.GET,gradesPath(period1),null,teacherToken).getBody();
+        assertThat(open).containsEntry("state","draft");
+        assertThat(student(open,e1)).containsEntry("state","submitted");assertThat(student(open,late)).containsEntry("state","draft");
+        assertThat(call(HttpMethod.POST,base()+"/grades/submit",submitBody(period1),teacherToken).getStatusCode()).as("the late student has no grade yet").isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(call(HttpMethod.PUT,base()+"/grades",draft(period1,entry(e1,99,null,1)),teacherToken).getStatusCode()).as("submitted grades stay read-only").isEqualTo(HttpStatus.CONFLICT);
+
+        var saved=call(HttpMethod.PUT,base()+"/grades",draft(period1,entry(late,78,null,null)),teacherToken);
+        assertThat(saved.getStatusCode()).as(saved.toString()).isEqualTo(HttpStatus.OK);
+        var submitted=call(HttpMethod.POST,base()+"/grades/submit",submitBody(period1),teacherToken);
+        assertThat(submitted.getStatusCode()).as(submitted.toString()).isEqualTo(HttpStatus.OK);
+        assertThat(submitted.getBody()).containsEntry("state","submitted");
+        assertThat(db.queryForList("SELECT id,value,mark,state,version FROM grades WHERE class_id=? AND enrollment_id<>? ORDER BY id",classId,late)).isEqualTo(before);
+        assertThat(db.queryForObject("SELECT count(*) FROM incomplete_cases ic JOIN grades g ON g.id=ic.grade_id WHERE g.class_id=?",Integer.class,classId)).as("one INC case, not two").isEqualTo(1);
+        assertThat(call(HttpMethod.POST,base()+"/grades/submit",submitBody(period1),teacherToken).getStatusCode()).as("nothing left to submit").isEqualTo(HttpStatus.CONFLICT);
+    }
 }
