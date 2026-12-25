@@ -1,31 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Open+Sans:wght@400;600;700&display=swap');
-
 :root {
-  --primary-color: #006c9c;
-  --primary-dark: #00587d;
-  --primary-light: #e8f3f7;
-  --secondary-color: #075b80;
-  --success-color: #277a55;
-  --warning-color: #9b6a14;
-  --danger-color: #9d4141;
-  --background-color: #f4f5f5;
-  --surface-color: #fff;
-  --surface-muted: #f0f1f1;
-  --border-color: #9da3a5;
-  --border-light: #d0d4d5;
-  --text-primary: #262b2d;
-  --text-secondary: #6b7173;
   --border-radius: 3px;
-  --shadow-small: 0 1px 2px rgba(0, 0, 0, .08);
+  --shadow-small: 0 1px 2px rgba(56, 55, 55, .08);
   --spacing-1: 5px;
   --spacing-2: 8px;
   --spacing-3: 12px;
   --spacing-4: 16px;
   --spacing-5: 20px;
   --spacing-6: 24px;
-  font: 16px 'Open Sans', Arial, sans-serif;
-  color: var(--text-primary);
-  background: var(--background-color);
 }
 
 * { box-sizing: border-box; }
@@ -33,28 +14,7 @@ body { margin: 0; line-height: 1.55; }
 input, select, textarea { font: inherit; }
 button { font: inherit; cursor: pointer; }
 a { color: inherit; }
-:focus-visible { outline: 2px solid #f2d658; outline-offset: 2px; }
-/* Brand lockup used by the sign-in screen; the signed-in side panel lives in ui/shell.css. */
-.brand { display: flex; align-items: center; gap: 10px; min-height: 76px; padding: 12px 14px; background: linear-gradient(135deg, #08799f 0%, #076482 62%, #05536e 62%); border-bottom: 3px solid #e4eef2; text-decoration: none; }
-.submission-logo { display: block; width: 98px; max-width: 100%; height: auto; flex: none; }
-.brand-copy strong, .brand-copy small, .brand-lockup strong, .brand-lockup small { display: block; }
-.brand-copy strong, .brand-lockup strong { font: 600 18px Montserrat, sans-serif; }
-.brand-copy small, .brand-lockup small { margin-top: 4px; font-size: 10px; letter-spacing: .8px; text-transform: uppercase; }
-.content-card, .entry-panel { padding: 30px; background: var(--surface-color); border: 1px solid var(--border-light); box-shadow: var(--shadow-small); }
-.content-card h1, .entry-panel h2 { margin: 4px 0 12px; color: var(--primary-dark); font: 700 26px Montserrat, sans-serif; }
-.content-card p, .entry-panel p { color: var(--text-secondary); }
-.eyebrow { margin: 0; color: var(--primary-color) !important; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
-.entry-layout { display: grid; grid-template-columns: minmax(280px, 42%) 1fr; min-height: 100vh; }
-.entry-branding { display: flex; flex-direction: column; justify-content: space-between; padding: 40px; background: linear-gradient(150deg, #08799f, #05536e); color: white; }
-.brand-lockup { display: flex; align-items: center; gap: 12px; }
-.entry-branding h1 { font: 700 32px Montserrat, sans-serif; }
-.entry-branding p { max-width: 400px; line-height: 1.7; }
-.entry-panel { align-self: center; justify-self: center; width: min(460px, calc(100% - 40px)); }
-.standalone-message { max-width: 600px; margin: 10vh auto; padding: 24px; }
-
-@media (max-width: 700px) {
-  .entry-layout { grid-template-columns: 1fr; }
-  .entry-branding { min-height: 230px; padding: 24px; gap: 35px; }
-  .entry-branding h1 { font-size: 25px; }
-  .entry-panel { margin: 24px 0; }
-}
+.content-card { padding: 30px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-small); }
+.content-card h1 { margin: 4px 0 12px; color: var(--primary-dark); font: 700 26px var(--font-sans); }
+.content-card p { color: var(--text-secondary); }
+.eyebrow { margin: 0; color: var(--brand) !important; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }

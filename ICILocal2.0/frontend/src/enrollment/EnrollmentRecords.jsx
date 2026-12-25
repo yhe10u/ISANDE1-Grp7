@@ -42,7 +42,7 @@ function RecordDrawer({ row, onClose }) {
       <h3 className="ac-subheading">Parents and guardians</h3>
       <ul className="ac-roster">
         {guardians.map((guardian, index) => <li key={`${guardian.fullName}-${index}`}>
-          <div><strong>{guardian.fullName}</strong><small>{guardian.relationship}{guardian.phone ? ` · ${guardian.phone}` : ''}</small></div>
+          <div><strong>{guardian.fullName}</strong><small>{guardian.relationship}{guardian.phone ? `, ${guardian.phone}` : ''}</small></div>
         </li>)}
       </ul>
     </>}

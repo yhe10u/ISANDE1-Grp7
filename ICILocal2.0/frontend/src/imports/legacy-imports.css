@@ -80,7 +80,7 @@
   grid-template-columns: repeat(6, minmax(0, 1fr));
   border: 1px solid var(--border);
   border-radius: 4px;
-  background: #fff;
+  background: var(--surface);
   margin: 20px 0;
 }
 
@@ -111,7 +111,7 @@
   gap: 24px;
   margin: 0 0 18px;
   padding: 14px 18px;
-  background: var(--brand-mist);
+  background: var(--wash);
   border: 1px solid var(--border);
   border-radius: 4px;
 }
@@ -145,19 +145,19 @@
   font-size: 13px;
   font-weight: 600;
   border: 1px solid var(--border);
-  background: var(--brand-mist);
+  background: var(--wash);
 }
 
 .imports-chip-error {
-  border-color: #d6a1a8;
-  background: #fcebed;
-  color: #8c303c;
+  border-color: var(--blocked-line);
+  background: var(--blocked-bg);
+  color: var(--blocked);
 }
 
 .imports-chip-warning {
-  border-color: #dec98f;
-  background: #fff3d9;
-  color: #785013;
+  border-color: var(--attention-line);
+  background: var(--attention-bg);
+  color: var(--attention);
 }
 
 .imports-subtabs {
@@ -166,7 +166,7 @@
 }
 
 .imports-row-detail {
-  background: #f8fbfd;
+  background: var(--wash);
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 20px;
@@ -194,7 +194,7 @@
 }
 
 .imports-kv-box {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 3px;
   padding: 14px 16px;
@@ -235,7 +235,7 @@
 }
 
 .imports-evidence-card {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 3px;
   padding: 12px 14px;
@@ -252,12 +252,12 @@
   width: 100%;
   min-height: 88px;
   resize: vertical;
-  border: 1px solid #8b9da9;
+  border: 1px solid var(--control-line);
   padding: 11px;
   border-radius: 3px;
   font: inherit;
   margin-bottom: 16px;
-  color: var(--brand-charcoal);
+  color: var(--ink);
 }
 
 .imports-code-textarea {
@@ -315,9 +315,9 @@
 }
 
 .imports-discard-banner {
-  background: #f5f7f9;
+  background: var(--wash);
   border: 1px solid var(--border);
-  color: #8c303c;
+  color: var(--blocked);
   padding: 14px 18px;
   margin: 16px 0;
   line-height: 1.55;
@@ -330,7 +330,7 @@
 .imports-mapping-preview pre {
   margin: 8px 0 0;
   padding: 12px;
-  background: var(--brand-mist);
+  background: var(--wash);
   border: 1px solid var(--border);
   border-radius: 3px;
   overflow-x: auto;

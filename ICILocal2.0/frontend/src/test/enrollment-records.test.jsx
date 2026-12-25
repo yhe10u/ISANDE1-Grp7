@@ -135,7 +135,7 @@ describe('Enrollment Records', () => {
       throw new Error(`Unexpected ${path}`);
     });
     show();
-    expect(await screen.findByText('QVR · Verified')).toBeInTheDocument();
+    expect(await screen.findByText('QVR, Verified')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Voucher status'), { target: { value: 'verified' } });
     await waitFor(() => expect(paths().some(path => path.startsWith('/api/enrollment/applications?') && path.includes('voucherStatus=verified'))).toBe(true));
 

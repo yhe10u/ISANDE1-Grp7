@@ -248,8 +248,8 @@ function StartWithdrawalPanel({ onCreated }) {
             }}
           >
             <div className="withdrawals-selected-enrollment">
-              <strong>{selectedApp.name}</strong> ({selectedApp.applicationNumber}) · Enrollment #
-              {enrollmentInfo.id} · Status: <strong>{enrollmentInfo.status}</strong> · Section:{' '}
+              <strong>{selectedApp.name}</strong> ({selectedApp.applicationNumber}), Enrollment #
+              {enrollmentInfo.id}, Status: <strong>{enrollmentInfo.status}</strong>, Section:{' '}
               <strong>{enrollmentInfo.section || 'Unassigned'}</strong>
             </div>
 
@@ -533,7 +533,7 @@ function WithdrawalDetailPanel({ withdrawalId, officeRole, canCheckRelease, onUp
             <div className="selected-app" style={{ paddingTop: 0 }}>
               <div>
                 <p className="eyebrow">
-                  Withdrawal #{data.id} · Enrollment #{data.enrollmentId} · Version {data.version}
+                  Withdrawal #{data.id}, Enrollment #{data.enrollmentId}, Version {data.version}
                 </p>
                 <h2>
                   {data.studentName} <StatusBadge value={data.status} />
@@ -603,7 +603,7 @@ function WithdrawalDetailPanel({ withdrawalId, officeRole, canCheckRelease, onUp
                     </div>
                     <p className="withdrawals-step-meta">
                       {row?.actedAt
-                        ? `${row.actorName || `Staff #${row.actedBy}`} · ${formatDate(row.actedAt)}`
+                        ? `${row.actorName || `Staff #${row.actedBy}`}, ${formatDate(row.actedAt)}`
                         : waitingLabel || 'Awaiting office decision'}
                     </p>
                     {row?.notes && <p className="withdrawals-step-notes">{row.notes}</p>}
@@ -694,11 +694,11 @@ function WithdrawalDetailPanel({ withdrawalId, officeRole, canCheckRelease, onUp
                 {data.history.map(event => (
                   <li key={event.id}>
                     <strong>
-                      {event.office ? `${event.office} clearance` : 'Withdrawal'} ·{' '}
+                      {event.office ? `${event.office} clearance` : 'Withdrawal'},{' '}
                       {event.newStatus || event.operation}
                     </strong>
                     <small>
-                      {event.actorName || 'System'} · {formatDate(event.occurredAt)}
+                      {event.actorName || 'System'}, {formatDate(event.occurredAt)}
                     </small>
                     {event.reason && <p>{event.reason}</p>}
                   </li>

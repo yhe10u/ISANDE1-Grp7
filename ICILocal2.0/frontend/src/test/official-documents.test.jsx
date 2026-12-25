@@ -66,14 +66,14 @@ describe('Official documents screen', () => {
   it('verifies the selected student, policy and matching terms, and lists blockers in plain language', async () => {
     await pickStudent();
     expect(screen.getByLabelText('Document policy')).toHaveValue('4');
-    expect(screen.queryByText(/ABM · Grade 10/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ABM, Grade 10/)).not.toBeInTheDocument();
     await waitFor(() => expect(docs.verifyDocument).toHaveBeenCalledWith({ studentId: 9, policyId: 4, policyVersion: 2, enrollmentIds: [101, 102] }));
     const reasons = within(await screen.findByRole('list', { name: 'Blocking reasons' }));
     expect(reasons.getByText('Some grades are not finalized')).toBeInTheDocument();
     expect(reasons.getByText('The SO number is missing')).toBeInTheDocument();
     expect(reasons.getAllByText(/2025-2026 First Semester/).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Issue document' })).toBeDisabled();
-    fireEvent.click(screen.getByLabelText(/2026-2027 · First Semester/));
+    fireEvent.click(screen.getByLabelText(/2026-2027, First Semester/));
     await waitFor(() => expect(docs.verifyDocument).toHaveBeenLastCalledWith(expect.objectContaining({ enrollmentIds: [101] })));
   });
 

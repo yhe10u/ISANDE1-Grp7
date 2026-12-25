@@ -52,7 +52,7 @@ function rowChip(result, value, locked) {
 }
 
 function periodChip(book, readOnly) {
-  if (book.submission === 'submitted') return <StatusChip tone="info">Submitted · read-only</StatusChip>;
+  if (book.submission === 'submitted') return <StatusChip tone="info">Submitted, read-only</StatusChip>;
   if (readOnly) return <StatusChip tone="blocked">Period locked</StatusChip>;
   return <StatusChip tone="success">Period open</StatusChip>;
 }
@@ -132,13 +132,13 @@ export default function GradeEntry() {
     const kinds = students.map(student => (validation[student.id] || { kind: 'empty' }).kind);
     const graded = kinds.filter(kind => kind === 'numeric').length;
     const attention = kinds.filter(kind => kind === 'invalid' || kind === 'mark').length;
-    const text = `${graded} of ${students.length} graded${attention ? ` · ${attention} ${attention === 1 ? 'needs' : 'need'} attention` : ''}`;
+    const text = `${graded} of ${students.length} graded${attention ? `, ${attention} ${attention === 1 ? 'needs' : 'need'} attention` : ''}`;
     return { graded, total: students.length, text };
   }, [book, validation]);
 
   const termOptions = useMemo(() => academic.catalog.years.flatMap(year => academic.catalog.terms
     .filter(term => String(term.academic_year_id ?? term.academicYearId) === String(year.id))
-    .map(term => ({ id: String(term.id), yearId: String(year.id), label: `${year.label} · ${term.name}` }))), [academic.catalog]);
+    .map(term => ({ id: String(term.id), yearId: String(year.id), label: `${year.label}, ${term.name}` }))), [academic.catalog]);
 
   function changeTerm(termId) {
     const option = termOptions.find(item => item.id === termId);
@@ -211,7 +211,7 @@ export default function GradeEntry() {
 
   return <div className="academic-workspace ge-screen">
     <header className="page-heading ge-heading">
-      <p className="eyebrow">Academic Records · Subject Teacher</p>
+      <p className="eyebrow">Academic Records, Subject Teacher</p>
       <h1>Grade Entry</h1>
     </header>
     <Failure error={academic.error || error} />
@@ -223,7 +223,7 @@ export default function GradeEntry() {
         <label className="ge-field ge-field-class">Class
           <select value={selectedClassId} onChange={event => changeClass(event.target.value)} disabled={!hasClasses || loadingBook || busy}>
             {!hasClasses && <option value="">No assigned classes</option>}
-            {classes.map(item => <option key={item.id} value={item.id}>{item.subjectCode} {item.subject} · {item.gradeLevel} {item.section}</option>)}
+            {classes.map(item => <option key={item.id} value={item.id}>{item.subjectCode} {item.subject}, {item.gradeLevel} {item.section}</option>)}
           </select>
         </label>
         <label className="ge-field">Grading period

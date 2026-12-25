@@ -1,0 +1,7 @@
+/* ICI logo lockup. Manual page 9: keep a clear space on every side (drawn as a quarter of the logo height).
+   Size the logo by height only, so its proportions never change. */
+.brand-logo { --logo-height: 48px; display: inline-flex; align-items: center; gap: max(12px, calc(var(--logo-height) * .3)); min-width: 0; }
+.brand-logo img { display: block; flex: none; height: var(--logo-height); width: auto; }
+.brand-logo-product { color: var(--ink-2); font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; }
+@media (max-width: 480px) { .submission-standalone .brand-logo { --logo-height: 36px; } }
+.brand-logo-stacked { flex-direction: column; align-items: flex-start; gap: calc(var(--logo-height) * .3); }

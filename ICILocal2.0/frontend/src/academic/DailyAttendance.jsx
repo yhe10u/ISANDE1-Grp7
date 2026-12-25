@@ -168,7 +168,7 @@ function AttendanceRecorder() {
       </select></label>
       <label className="rs-wide">Class<select value={classId} onChange={event => setClassId(event.target.value)} disabled={classes.status !== 'ready'}>
         <option value="">{classes.status === 'loading' ? 'Loading classes…' : 'Choose a class'}</option>
-        {classes.items.map(item => <option key={item.id} value={item.id}>{item.section} · {item.subjectCode} {item.subject}</option>)}
+        {classes.items.map(item => <option key={item.id} value={item.id}>{item.section}, {item.subjectCode} {item.subject}</option>)}
       </select></label>
       <label>Date<select value={date} onChange={event => { setDate(event.target.value); setResult({ error: '', done: '' }); }} disabled={roster.status !== 'ready' || roster.days.length === 0}>
         {roster.days.length === 0 && <option value="">No school days</option>}
@@ -189,7 +189,7 @@ function AttendanceRecorder() {
       </div>
       <section className="panel" aria-labelledby="attendance-title">
         <div className="ac-report-head">
-          <h2 id="attendance-title">{selected?.section} · {formatDay(date)}</h2>
+          <h2 id="attendance-title">{selected?.section}, {formatDay(date)}</h2>
           <div className="ac-filter-actions">
             <button type="button" className="ui-btn ui-btn-secondary" onClick={markRemainingPresent} disabled={counts.unmarked === 0}>Mark the rest present</button>
           </div>
@@ -202,7 +202,7 @@ function AttendanceRecorder() {
               const id = student.enrollmentId;
               const pending = marks[id] && marks[id] !== savedFor(id)?.status;
               return <tr key={id}>
-                <td data-label="Student"><strong>{student.name}</strong><small>{student.studentNumber}{pending ? ' · unsaved' : savedFor(id) ? ' · saved' : ''}</small></td>
+                <td data-label="Student"><strong>{student.name}</strong><small>{student.studentNumber}{pending ? ', unsaved' : savedFor(id) ? ', saved' : ''}</small></td>
                 <td data-label="Attendance">
                   <fieldset className="rs-marks" aria-label={`Attendance for ${student.name}`}>
                     {attendanceStatuses.map(([value, label]) => <label key={value}>
@@ -311,7 +311,7 @@ function SchoolDayCalendar() {
         {reference.campuses.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select></label>
       <label>Term<select value={termId} onChange={event => changeScope(setTermId, event.target.value)}>
-        {reference.terms.map(item => <option key={item.id} value={item.id}>{item.academicYear ? `${item.academicYear} · ` : ''}{item.name}</option>)}
+        {reference.terms.map(item => <option key={item.id} value={item.id}>{item.academicYear ? `${item.academicYear}, ` : ''}{item.name}</option>)}
       </select></label>
     </section>
     <Failure error={calendar.error} reload={() => setRevision(value => value + 1)} />

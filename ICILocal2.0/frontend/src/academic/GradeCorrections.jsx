@@ -143,7 +143,7 @@ function RequestDetailPanel({ requestId, onReloadList }) {
               <li className="is-done">
                 <strong>Submitted by subject teacher</strong>
                 <small>
-                  {detail.requestedByName || 'Subject Teacher'} · {formatDate(detail.requestedAt)}
+                  {detail.requestedByName || 'Subject Teacher'}, {formatDate(detail.requestedAt)}
                 </small>
               </li>
               <li className={isApproved ? 'is-done' : isRejected ? 'is-rejected' : 'is-current'}>
@@ -176,14 +176,14 @@ function RequestDetailPanel({ requestId, onReloadList }) {
                     <th>Subject / section</th>
                     <td>
                       {grade.subject || '—'}
-                      {grade.section ? ` · ${grade.section}` : ''}
+                      {grade.section ? `, ${grade.section}` : ''}
                     </td>
                   </tr>
                   <tr>
                     <th>Term / period</th>
                     <td>
                       {grade.academicYear || '—'}
-                      {grade.gradingPeriod ? ` · ${grade.gradingPeriod}` : ''}
+                      {grade.gradingPeriod ? `, ${grade.gradingPeriod}` : ''}
                     </td>
                   </tr>
                   <tr>
@@ -700,7 +700,7 @@ export default function GradeCorrections() {
               </p>
             )}
 
-            <label htmlFor="corr-evidence">Supporting evidence (PDF, PNG, or JPEG · max 1 MB)</label>
+            <label htmlFor="corr-evidence">Supporting evidence (PDF, PNG, or JPEG, max 1 MB)</label>
             <input
               ref={fileInputRef}
               id="corr-evidence"
@@ -814,7 +814,7 @@ export default function GradeCorrections() {
                       <td>
                         {item.subject || '—'}
                         <small>
-                          {item.section || '—'} · {item.gradingPeriod || '—'}
+                          {item.section || '—'}, {item.gradingPeriod || '—'}
                         </small>
                       </td>
                       <td>

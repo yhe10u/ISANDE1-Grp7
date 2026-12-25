@@ -90,7 +90,7 @@ function BatchDrawer({ batch, userId, refusal, onClose, onSignedOff, onRefused }
   return <Drawer open={Boolean(batch)} onClose={onClose} title={batch ? `Batch #${batch.id}` : ''}>
     {batch && <div className="rc-drawer">
       <div>
-        <p className="rc-source">{sourceLabel(batch.sourceType)} · {batch.campus}</p>
+        <p className="rc-source">{sourceLabel(batch.sourceType)}, {batch.campus}</p>
         <p className="rc-file">{batch.sourceName}</p>
         <BatchStatus batch={batch} />
       </div>
@@ -247,7 +247,7 @@ export default function CutoverReconciliation() {
                 <th scope="col">Status</th><th scope="col"><span className="rc-hidden">Actions</span></th>
               </tr></thead>
               <tbody>{visible.map(batch => <tr key={batch.id}>
-                <td data-label="Batch"><strong>{batch.sourceName}</strong><small>#{batch.id} · {sourceLabel(batch.sourceType)}</small></td>
+                <td data-label="Batch"><strong>{batch.sourceName}</strong><small>#{batch.id}, {sourceLabel(batch.sourceType)}</small></td>
                 <td data-label="Campus">{batch.campus}</td>
                 <td data-label="Legacy source" className="rs-right">{count(batch.sourceCount)}</td>
                 <td data-label="Imported" className="rs-right">{count(batch.importedCount)}</td>

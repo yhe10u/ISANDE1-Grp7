@@ -189,7 +189,7 @@ function ApplicantIntake({ addApplicant, navigate, basePath, title, referenceDat
         <div className="enrollment-panel-heading"><div><h2 id="applicant-guardians-heading">Parent / guardian information</h2><p>Add one or more contacts. A name and relationship are needed for any contact you enter; a primary contact is optional.</p></div></div>
         <div className="enrollment-guardians">
           {form.guardians.map((guardian, index) => <fieldset className="enrollment-guardian" key={index}>
-            <legend>Contact {index + 1}{guardian.primaryContact ? ' · Primary' : ''}</legend>
+            <legend>Contact {index + 1}{guardian.primaryContact ? ', Primary' : ''}</legend>
             <div className="enrollment-form-grid">
               <label htmlFor={`applicant-guardian-name-${index}`}>Full name<input id={`applicant-guardian-name-${index}`} maxLength="250" autoComplete="name" value={guardian.fullName} onChange={event => updateGuardian(index, 'fullName', event.target.value)} /></label>
               <label htmlFor={`applicant-guardian-relationship-${index}`}>Relationship<select id={`applicant-guardian-relationship-${index}`} value={guardian.relationship} onChange={event => updateGuardian(index, 'relationship', event.target.value)}><option value="">Select…</option><option value="mother">Mother</option><option value="father">Father</option><option value="guardian">Guardian</option></select></label>

@@ -26,7 +26,7 @@ dialog.ui-drawer.rq-drawer { width: min(560px, 100%); }
 .rq-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-card); }
 .rq-row { padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .rq-row:last-child { border-bottom: 0; }
-.rq-row.is-editing { background: var(--blue-50); }
+.rq-row.is-editing { background: var(--brand-50); }
 .rq-row-head { display: flex; align-items: center; gap: 10px; }
 .rq-row-name { flex: 1; min-width: 0; }
 .rq-row-name strong, .rq-row-name small { display: block; }

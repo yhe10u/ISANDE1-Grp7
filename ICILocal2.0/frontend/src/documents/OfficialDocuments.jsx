@@ -30,7 +30,7 @@ function useReference() {
 function policyName(policy, reference) {
   const campus = reference.campuses.find(item => item.id === policy.campus_id)?.name ?? `Campus #${policy.campus_id}`;
   const program = reference.programs.find(item => item.id === policy.program_id)?.code ?? `Program #${policy.program_id}`;
-  return `${typeLabel[policy.document_type] ?? policy.document_type} · ${program} · ${campus}`;
+  return `${typeLabel[policy.document_type] ?? policy.document_type}, ${program}, ${campus}`;
 }
 
 function StudentPicker({ selected, onSelect }) {
@@ -59,7 +59,7 @@ function StudentPicker({ selected, onSelect }) {
     {results.status === 'ready' && results.items.length === 0 && <p className="ac-muted">No students match “{search.trim()}”.</p>}
     {results.items.length > 0 && <ul className="rs-picklist" aria-label="Matching students">{results.items.map(student => <li key={student.id}>
       <button type="button" aria-pressed={selected?.id === student.id} onClick={() => onSelect(student)}>
-        {fullName(student)}<small>{student.student_number}{student.lrn ? ` · LRN ${student.lrn}` : ''}</small>
+        {fullName(student)}<small>{student.student_number}{student.lrn ? `, LRN ${student.lrn}` : ''}</small>
       </button>
     </li>)}</ul>}
     {results.total > 10 && <Pager page={results.page} size={10} total={results.total} onChange={page => load(results.text, page)} />}
@@ -234,7 +234,7 @@ function IssueDocument({ policies, reference }) {
           {terms.map(term => <label key={term.enrollmentId}>
             <input type="checkbox" checked={chosen.includes(term.enrollmentId)}
               onChange={event => setChosen(current => (event.target.checked ? [...current, term.enrollmentId] : current.filter(id => id !== term.enrollmentId)))} />
-            <span><b>{term.academicYear} · {term.term}</b> <span className="ac-muted">{term.program}{term.gradeLevel ? ` · Grade ${term.gradeLevel}` : ''}{term.section ? ` · ${term.section}` : ''} · {term.status}</span></span>
+            <span><b>{term.academicYear}, {term.term}</b> <span className="ac-muted">{term.program}{term.gradeLevel ? `, Grade ${term.gradeLevel}` : ''}{term.section ? `, ${term.section}` : ''}, {term.status}</span></span>
           </label>)}
         </fieldset>}
       </>}
@@ -344,7 +344,7 @@ function PolicyForm({ policy, reference, onSaved, onClose }) {
             <option value="">Choose a campus</option>{reference.campuses.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select></label>
           <label>Program<select value={form.programId} disabled={Boolean(policy)} onChange={event => set('programId', event.target.value)} required>
-            <option value="">Choose a program</option>{reference.programs.map(item => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
+            <option value="">Choose a program</option>{reference.programs.map(item => <option key={item.id} value={item.id}>{item.code}, {item.name}</option>)}
           </select></label>
           <label>Document type<select value={form.documentType} disabled={Boolean(policy)} onChange={event => set('documentType', event.target.value)}>
             {documentTypes.map(([value, name]) => <option key={value} value={value}>{name}</option>)}

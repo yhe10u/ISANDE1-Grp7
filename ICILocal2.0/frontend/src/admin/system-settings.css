@@ -17,7 +17,7 @@
 
 .settings-header p {
   margin: 0;
-  color: var(--muted, #546670);
+  color: var(--muted);
 }
 
 .settings-scope-grid {
@@ -33,7 +33,7 @@
   gap: 0.3rem;
   font-size: 0.86rem;
   font-weight: 600;
-  color: var(--brand-charcoal, #1d2d35);
+  color: var(--ink);
 }
 
 .settings-field input,
@@ -42,11 +42,11 @@
   width: 100%;
   min-height: 42px;
   padding: 0.5rem 0.7rem;
-  border: 1px solid #c5d3dc;
+  border: 1px solid var(--control-line);
   border-radius: 6px;
   font-size: 0.92rem;
-  background: #ffffff;
-  color: var(--brand-charcoal, #1d2d35);
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .settings-field textarea {
@@ -63,7 +63,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
-  border-bottom: 1px solid var(--border, #d8e2e8);
+  border-bottom: 1px solid var(--border);
   padding-bottom: 0.75rem;
 }
 
@@ -75,7 +75,7 @@
 .settings-section-head p {
   margin: 0.2rem 0 0;
   font-size: 0.86rem;
-  color: var(--muted, #546670);
+  color: var(--muted);
 }
 
 .settings-badges {
@@ -87,9 +87,9 @@
 
 .settings-audit-stamp {
   font-size: 0.82rem;
-  color: var(--muted, #546670);
-  background: #f4f8fa;
-  border: 1px solid var(--border, #d8e2e8);
+  color: var(--muted);
+  background: var(--wash);
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 0.45rem 0.7rem;
 }
@@ -121,8 +121,8 @@
 }
 
 .settings-stat-box {
-  background: #f6f9fb;
-  border: 1px solid var(--border, #d8e2e8);
+  background: var(--wash);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.65rem 0.75rem;
 }
@@ -132,21 +132,21 @@
   font-size: 0.74rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--muted, #546670);
+  color: var(--muted);
 }
 
 .settings-stat-box strong {
   display: block;
   font-size: 1.15rem;
   margin-top: 0.15rem;
-  color: var(--brand-charcoal, #1d2d35);
+  color: var(--ink);
 }
 
 .settings-subpanel {
-  border: 1px solid var(--border, #d8e2e8);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.9rem;
-  background: #fafcfd;
+  background: var(--wash);
   display: grid;
   gap: 0.8rem;
 }
@@ -181,7 +181,7 @@
 .settings-table th,
 .settings-table td {
   padding: 0.6rem;
-  border-bottom: 1px solid var(--border, #d8e2e8);
+  border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: middle;
 }
@@ -189,8 +189,8 @@
 .settings-table th {
   font-size: 0.74rem;
   text-transform: uppercase;
-  color: var(--muted, #546670);
-  background: #f6f9fb;
+  color: var(--muted);
+  background: var(--wash);
 }
 
 @media (min-width: 640px) {

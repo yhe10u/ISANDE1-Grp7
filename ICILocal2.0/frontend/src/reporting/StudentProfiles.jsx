@@ -200,9 +200,9 @@ function StudentProfileDetail({ studentId }) {
                             )}
                           </td>
                           <td>
-                            INC: <strong>{row.incompleteGrades ?? 0}</strong> · Failing:{' '}
-                            <strong>{row.failingGrades ?? 0}</strong> · Missing docs:{' '}
-                            <strong>{row.missingRequirements ?? 0}</strong> · First-week absences:{' '}
+                            INC: <strong>{row.incompleteGrades ?? 0}</strong>, Failing:{' '}
+                            <strong>{row.failingGrades ?? 0}</strong>, Missing docs:{' '}
+                            <strong>{row.missingRequirements ?? 0}</strong>, First-week absences:{' '}
                             <strong>{row.consecutiveUnexcusedAbsences ?? 0}</strong>
                           </td>
                           <td>
@@ -341,7 +341,7 @@ function StudentProfileDetail({ studentId }) {
                           {change.fromSection || 'Unassigned'} → {change.toSection || 'Unassigned'}
                         </strong>
                         <small>
-                          {change.actor || 'System'} · {formatDate(change.occurredAt)}
+                          {change.actor || 'System'}, {formatDate(change.occurredAt)}
                         </small>
                       </li>
                     ))}
@@ -399,7 +399,7 @@ export default function StudentProfiles() {
   return (
     <div className="guidance-workspace">
       <header className="page-heading">
-        <p className="eyebrow">Guidance office · Read-only profiles</p>
+        <p className="eyebrow">Guidance office, Read-only profiles</p>
         <h1>Student Profiles</h1>
         <p>
           Search students by name or student number to review their enrollment history, active risk signals, and counseling cases.

@@ -38,7 +38,7 @@ function SectionOption({ section, current, checked, name, onChange }) {
           : state === 'almost' ? <StatusChip tone="attention">Almost full</StatusChip> : null}
     </span>
     <span className="pl-card-meta">{section.adviser ? `Adviser: ${section.adviser}` : 'No adviser assigned'}</span>
-    <span className="pl-card-meta">Grade {String(section.gradeLevel).replace(/^Grade\s+/i, '')}{section.room ? ` · Room ${section.room}` : ''}</span>
+    <span className="pl-card-meta">Grade {String(section.gradeLevel).replace(/^Grade\s+/i, '')}{section.room ? `, Room ${section.room}` : ''}</span>
     <ProgressMeter label="Seats" value={section.occupied} max={section.capacity} valueText={`${section.occupied} of ${section.capacity} seats used`} />
   </label>;
 }
@@ -197,7 +197,7 @@ export default function PlacementWorkspace() {
           {list.data && (rows.length
             ? <ul className="pl-students">{rows.map(row => <li key={row.id}>
               <button type="button" className={String(row.id) === selected ? 'pl-student-row is-selected' : 'pl-student-row'} aria-current={String(row.id) === selected ? 'true' : undefined} onClick={() => select(row.id)}>
-                <span className="pl-student-text"><strong>{row.name}</strong><small>{row.program}{row.gradeLevel ? ` · Grade ${row.gradeLevel}` : ''} · {row.campus}</small></span>
+                <span className="pl-student-text"><strong>{row.name}</strong><small>{row.program}{row.gradeLevel ? `, Grade ${row.gradeLevel}` : ''}, {row.campus}</small></span>
                 {row.section ? <StatusChip tone="info">{row.section}</StatusChip> : <StatusChip tone="attention">No section</StatusChip>}
               </button>
             </li>)}</ul>

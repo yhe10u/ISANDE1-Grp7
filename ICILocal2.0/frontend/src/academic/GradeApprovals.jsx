@@ -126,13 +126,13 @@ function ReviewDrawer({ id, canDecide, user, onClose, onSaved }) {
                 <div>
                   <dt>Subject / section</dt>
                   <dd>
-                    {data.subject} · {data.section}
+                    {data.subject}, {data.section}
                   </dd>
                 </div>
                 <div>
                   <dt>Requested by</dt>
                   <dd>
-                    {data.requestedBy} · {when(data.submittedAt)}
+                    {data.requestedBy}, {when(data.submittedAt)}
                   </dd>
                 </div>
                 <div>
@@ -223,7 +223,7 @@ function ReviewDrawer({ id, canDecide, user, onClose, onSaved }) {
                 <ol className="rd-history-list">
                   {data.history.map(event => (
                     <li key={event.id}>
-                      <strong>{event.status}</strong> · {event.actor || 'System'} · {when(event.occurredAt)}
+                      <strong>{event.status}</strong>, {event.actor || 'System'}, {when(event.occurredAt)}
                       <p>{event.reason || 'No remarks'}</p>
                     </li>
                   ))}
@@ -466,7 +466,7 @@ export default function GradeApprovals() {
                     <td>
                       <span className="rd-primary">{row.subject}</span>
                       <span className="rd-sub">
-                        {row.section} · {row.gradingPeriod}
+                        {row.section}, {row.gradingPeriod}
                       </span>
                     </td>
                     <td>

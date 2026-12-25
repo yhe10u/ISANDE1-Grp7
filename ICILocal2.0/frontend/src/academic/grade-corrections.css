@@ -5,7 +5,7 @@
 
 .corrections-policy {
   border: 1px solid var(--border);
-  background: #f5f7f9;
+  background: var(--wash);
   padding: 14px 18px;
   margin-bottom: 20px;
   line-height: 1.55;
@@ -34,7 +34,7 @@
 }
 
 .corrections-selected-grade {
-  background: var(--brand-mist);
+  background: var(--wash);
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 14px 16px;
@@ -65,16 +65,16 @@
   width: 100%;
   min-height: 96px;
   resize: vertical;
-  border: 1px solid #8b9da9;
+  border: 1px solid var(--control-line);
   padding: 11px;
   border-radius: 3px;
   font: inherit;
   margin-bottom: 16px;
-  color: var(--brand-charcoal);
+  color: var(--ink);
 }
 
 .corrections-textarea[aria-invalid='true'] {
-  border-color: #8c303c;
+  border-color: var(--blocked);
 }
 
 .corrections-file-meta {
@@ -96,7 +96,7 @@
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: 3px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .corrections-timeline li small {
@@ -106,7 +106,7 @@
 }
 
 .corrections-remarks-box {
-  background: var(--brand-mist);
+  background: var(--wash);
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 14px 16px;

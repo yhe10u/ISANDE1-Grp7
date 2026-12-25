@@ -125,7 +125,7 @@ export default function ClassRecords() {
 
     {data && <>
       <section className="panel ac-overview" aria-label="Section overview">
-        <div><span className="eyebrow">Advisory section</span><h2>{data.section.name}</h2><p className="ac-muted">{data.section.gradeLevel} · {data.period.code}</p></div>
+        <div><span className="eyebrow">Advisory section</span><h2>{data.section.name}</h2><p className="ac-muted">{data.section.gradeLevel}, {data.period.code}</p></div>
       </section>
       <div className="ac-stats" aria-label="Grade flags">
         <StatTile label="Students" value={data.students.length} />

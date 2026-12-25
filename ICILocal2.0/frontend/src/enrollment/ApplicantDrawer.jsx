@@ -68,7 +68,7 @@ function CredentialRow({ item, applicationId, onSaved }) {
     <div className="rq-row-head">
       <div className="rq-row-name">
         <strong>{item.name}</strong>
-        <small>{item.mandatory ? 'Mandatory' : 'Optional'}{item.verifiedAt ? ` · Verified ${new Date(item.verifiedAt).toLocaleDateString()}` : ''}</small>
+        <small>{item.mandatory ? 'Mandatory' : 'Optional'}{item.verifiedAt ? `, Verified ${new Date(item.verifiedAt).toLocaleDateString()}` : ''}</small>
       </div>
       <StatusChip tone={statusTone[item.status] ?? 'neutral'}>{label(item.status)}</StatusChip>
       {!editing && <Button ref={editButton} variant="secondary" className="rq-edit" aria-label={`Edit ${item.code}`} onClick={() => setEditing(true)}>Edit</Button>}
@@ -131,7 +131,7 @@ function Contacts({ application, studentId }) {
     <Failure error={student.error} reload={student.reload} />
     {student.loading && <p role="status">Loading guardian contacts…</p>}
     {guardians.length > 0
-      ? <ul>{guardians.map((g, index) => <li key={index}><strong>{g.name}</strong><span>{g.relationship} · {g.phone || 'Phone not recorded'}</span></li>)}</ul>
+      ? <ul>{guardians.map((g, index) => <li key={index}><strong>{g.name}</strong><span>{g.relationship}, {g.phone || 'Phone not recorded'}</span></li>)}</ul>
       : !student.loading && !student.error && <p>No guardian contact recorded.</p>}
     <Button variant="secondary" disabled={!numbers.length} onClick={copy}>Copy numbers</Button>
     {copied && <p className="rq-muted" role="status">{copied}</p>}
@@ -236,7 +236,7 @@ export default function ApplicantDrawer({ id, row, tab, referenceData, onTabChan
 
   return <Drawer open onClose={onClose} className="rq-drawer" footer={footer}
     title={known ? `${known.firstName} ${known.lastName}` : 'Applicant'}
-    subtitle={known && [known.applicationNumber, known.lrn ? `LRN ${known.lrn}` : 'No LRN'].filter(Boolean).join(' · ')}>
+    subtitle={known && [known.applicationNumber, known.lrn ? `LRN ${known.lrn}` : 'No LRN'].filter(Boolean).join(', ')}>
     <TabList label="Applicant sections" idBase={idBase} value={tab} onChange={onTabChange} className="ap-drawer-tabs"
       tabs={[{ id: 'summary', label: 'Summary' }, { id: 'requirements', label: 'Requirements' }]} />
     <Failure error={detail.error} reload={detail.reload} />

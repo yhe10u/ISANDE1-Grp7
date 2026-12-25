@@ -83,7 +83,8 @@ describe('design tokens', () => {
   const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
 
   it.each([
-    ['--ici-blue', '--surface'], ['--ici-blue', '--blue-50'], ['--ici-blue', '--blue-100'], ['--surface', '--ici-blue'],
+    ['--brand', '--surface'], ['--brand', '--canvas'], ['--brand', '--wash'], ['--brand', '--brand-50'], ['--brand', '--brand-100'], ['--on-brand', '--brand'], ['--on-brand', '--brand-dark'],
+    ['--link', '--surface'], ['--link', '--canvas'], ['--link', '--wash'], ['--link', '--brand-50'], ['--ink-2', '--wash'], ['--ink-3', '--wash'], ['--blocked', '--surface'],
     ['--ink', '--surface'], ['--ink', '--canvas'], ['--ink-2', '--surface'], ['--ink-2', '--canvas'], ['--ink-nav', '--surface'], ['--ink-3', '--surface'],
     ['--success', '--success-bg'], ['--attention', '--attention-bg'], ['--blocked', '--blocked-bg'], ['--info', '--info-bg'], ['--neutral', '--neutral-bg'],
   ])('%s on %s is at least 4.5:1', (fg, bg) => {
@@ -91,12 +92,16 @@ describe('design tokens', () => {
   });
 
   it('declares the focus ring, radii and font', () => {
-    expect(css).toMatch(/--focus-ring:\s*2px solid var\(--ici-blue\)/);
+    expect(css).toMatch(/--focus-ring:\s*2px solid var\(--brand\)/);
     expect(css).toMatch(/--focus-offset:\s*2px/);
     expect(css).toMatch(/--radius-control:\s*8px/);
     expect(css).toMatch(/--radius-card:\s*12px/);
     expect(css).toMatch(/--radius-full:\s*999px/);
-    expect(css).toMatch(/--font-sans:\s*'Inter'/);
+    expect(css).toMatch(/--font-sans:\s*'Averta', 'Averta Std', 'Inter'/);
+  });
+
+  it('keeps the exact brand colours of the ICI Brand Manual (page 12)', () => {
+    expect([token('--brand-turquoise'), token('--brand-blue'), token('--brand-magenta')]).toEqual(['#28ACB5', '#198DC6', '#D72958']);
   });
 });
 

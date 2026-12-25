@@ -125,7 +125,7 @@ export default function ApplicantsScreen() {
       key: 'applicant', header: 'Applicant', cardTitle: true, render: applicant => <>
         <button type="button" className="ui-table-primary" data-row-primary data-open-application={applicant.id}
           onClick={event => { event.currentTarget.focus(); openDrawer(applicant.id, 'summary'); }}>{applicant.lastName}, {applicant.firstName}</button>
-        <span className="ui-table-sub">{[applicant.strand, applicant.campus, applicant.lrn ? `LRN ${applicant.lrn}` : 'No LRN'].filter(Boolean).join(' · ')}</span>
+        <span className="ui-table-sub">{[applicant.strand, applicant.campus, applicant.lrn ? `LRN ${applicant.lrn}` : 'No LRN'].filter(Boolean).join(', ')}</span>
       </>,
     },
     { key: 'documents', header: 'Documents', render: applicant => <DocumentsMeter applicant={applicant} /> },

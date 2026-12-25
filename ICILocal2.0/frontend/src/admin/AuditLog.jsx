@@ -147,7 +147,7 @@ export default function AuditLog() {
     <div className="audit-page">
       <header className="audit-header">
         <div>
-          <p className="eyebrow">System Administrator · Immutable Activity Trail</p>
+          <p className="eyebrow">System Administrator, Immutable Activity Trail</p>
           <h1>Audit Log</h1>
           <p>Inspect system changes across records, users, and campuses with before-and-after snapshots.</p>
         </div>

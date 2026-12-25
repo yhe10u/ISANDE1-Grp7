@@ -393,7 +393,7 @@ export default function SystemSettings() {
     <div className="settings-page">
       <header className="settings-header">
         <div>
-          <p className="eyebrow">System Administrator · Configuration</p>
+          <p className="eyebrow">System Administrator, Configuration</p>
           <h1>System Settings</h1>
           <p>
             Manage campus-and-term first-week attendance windows, guidance risk thresholds, and approved attendance

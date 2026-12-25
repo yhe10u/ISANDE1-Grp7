@@ -34,7 +34,7 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
-  box-shadow: 0 1px 3px rgba(27, 42, 51, 0.05);
+  box-shadow: 0 1px 3px rgba(56, 55, 55, 0.05);
 }
 
 .gf-field {
@@ -53,7 +53,7 @@
   min-height: 36px;
   margin: 0;
   padding: 6px 10px;
-  border: 1px solid #b9ceda;
+  border: 1px solid var(--control-line);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink);
@@ -154,7 +154,7 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ink-2);
-  background: var(--canvas);
+  background: var(--wash);
 }
 
 .gf-table tbody tr:last-child td {
@@ -162,7 +162,7 @@
 }
 
 .gf-table tbody tr.is-blocking {
-  background: #fffcf5;
+  background: var(--attention-soft);
 }
 
 .gf-subject-name {
@@ -215,8 +215,8 @@
 }
 
 .gf-step-card.is-complete {
-  border-color: #a9d9c2;
-  background: #fafdfb;
+  border-color: var(--success-line);
+  background: var(--wash);
 }
 
 .gf-step-header {
@@ -231,8 +231,8 @@
   width: 28px;
   height: 28px;
   border-radius: var(--radius-full);
-  background: var(--blue-100);
-  color: var(--ici-blue);
+  background: var(--brand-100);
+  color: var(--brand);
   font-size: 13px;
   font-weight: 700;
   flex: none;
@@ -260,7 +260,7 @@
 .gf-step-meta {
   padding: 10px 12px;
   border-radius: var(--radius-control);
-  background: var(--canvas);
+  background: var(--wash);
   font-size: 13px;
   line-height: 19px;
   color: var(--ink-2);
@@ -274,7 +274,7 @@
   margin: 0;
   padding: 8px 10px;
   border-radius: var(--radius-control);
-  background: #f5f7f9;
+  background: var(--wash);
   color: var(--ink);
   font-size: 13px;
   font-weight: 600;

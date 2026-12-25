@@ -1,9 +1,9 @@
-import { logoUrl } from '../branding.js';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { activeNavPath, navGroupsFor, roleSections } from '../routes/routeConfig.js';
+import { BrandLogo } from './BrandLogo.jsx';
 import { Icon } from '../ui/icons.jsx';
 import NotificationBell from '../notifications/NotificationBell.jsx';
 
@@ -24,7 +24,7 @@ export function TopBarControls({ children }) {
 function SidePanel({ groups, activePath, who, userName, inert, panelRef }) {
   return <aside className="sidebar" id="primary-navigation" aria-label="Main navigation" inert={inert} ref={panelRef}>
     <Link className="sidebar-brand" to="/" aria-label="ICI Local home">
-      <img className="sidebar-logo" src={logoUrl} alt="" />
+      <BrandLogo />
     </Link>
     <nav className="sidebar-nav" aria-label="Pages">
       {groups.map(group => <div className="nav-group" key={group.label} role="group" aria-labelledby={`nav-${group.label.replace(/\W+/g, '-')}`}>
@@ -41,7 +41,7 @@ function SidePanel({ groups, activePath, who, userName, inert, panelRef }) {
     </nav>
     <div className="user-card">
       <span className="avatar" aria-hidden="true">{who.initials}</span>
-      <span className="user-card-copy"><strong>{userName || who.label}</strong><small>{userName ? `${who.label} · ${who.office}` : who.office}</small></span>
+      <span className="user-card-copy"><strong>{userName || who.label}</strong><small>{userName ? `${who.label}, ${who.office}` : who.office}</small></span>
     </div>
   </aside>;
 }

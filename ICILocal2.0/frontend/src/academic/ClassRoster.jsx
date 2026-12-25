@@ -18,7 +18,7 @@ function StudentRow({ student, detail, children }) {
   return <li className="cr-row">
     <div className="cr-student">
       <strong>{student.name}</strong>
-      <small><span title={student.studentNumber}>{shortStudentNumber(student.studentNumber)}</span>{detail && ` · ${detail}`}</small>
+      <small><span title={student.studentNumber}>{shortStudentNumber(student.studentNumber)}</span>{detail && `, ${detail}`}</small>
     </div>
     {children}
   </li>;
@@ -105,7 +105,7 @@ export default function ClassRoster({ row, filters, onClose, onChanged }) {
   const answer = found?.query === typed ? found : null;
 
   return <>
-    <Drawer open onClose={onClose} title={`Roster: ${title}`} subtitle={`${row.subject} · ${row.teacher}`} className="cr-drawer">
+    <Drawer open onClose={onClose} title={`Roster: ${title}`} subtitle={`${row.subject}, ${row.teacher}`} className="cr-drawer">
       <div ref={message} tabIndex={-1} className="cr-message">
         {notice && <p className="notice" role="status">{notice}</p>}
         {error && <p className="notice notice-error" role="alert">{error}</p>}
@@ -132,7 +132,7 @@ export default function ClassRoster({ row, filters, onClose, onChanged }) {
         <section aria-labelledby="cr-members">
           <div className="cr-head"><h3 id="cr-members">On the roster</h3><StatusChip tone="info">{studentCount(roster.members.length)}</StatusChip></div>
           {roster.members.length ? <ul className="cr-list">{roster.members.map(student => <StudentRow key={student.enrollmentId} student={student}
-            detail={[student.enrollmentStatus, !student.homeSection && (student.section ? `from ${student.section}` : 'no section')].filter(Boolean).join(' · ')}>
+            detail={[student.enrollmentStatus, !student.homeSection && (student.section ? `from ${student.section}` : 'no section')].filter(Boolean).join(', ')}>
             {student.lockedGrades > 0
               ? <span className="cr-reason">Has submitted grades</span>
               : <Button variant="secondary" aria-label={`Remove ${student.name}`} onClick={() => setRemoving(student)} disabled={locked}>Remove</Button>}

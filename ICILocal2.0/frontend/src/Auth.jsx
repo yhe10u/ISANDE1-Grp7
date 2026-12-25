@@ -106,6 +106,6 @@ export function LoginPage() {
       <p className="auth-help">Forgot your password? Contact your school administrator for identity verification and a temporary password.</p>
       <p className="auth-divider">Prospective student? <Link to="/apply">Submit an enrollment application</Link></p>
     </main>
-    <p className="auth-footnote">Iligan Main · Kapatagan · Bugo</p>
+    <p className="auth-footnote">Iligan Main, Kapatagan and Bugo</p>
   </div>;
 }

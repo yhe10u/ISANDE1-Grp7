@@ -1,4 +1,4 @@
-import { logoUrl } from '../branding.js';
+import { documentLogoUrl } from '../branding.js';
 import {jsPDF} from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {gradeFor,gradeText,periodColumns,statusLabel} from './historyFormat.js';
@@ -7,7 +7,7 @@ const HEAD={fillColor:[7,91,128]};
 const LEFT=40;
 
 export async function downloadHistoryPdf(data){
-  const response = await fetch(logoUrl);
+  const response = await fetch(documentLogoUrl);
   if (!response.ok) throw new Error('The PDF logo could not be loaded.');
   const logo = new Uint8Array(await response.arrayBuffer());
   const {student,terms,sectionChanges,credentials}=data;

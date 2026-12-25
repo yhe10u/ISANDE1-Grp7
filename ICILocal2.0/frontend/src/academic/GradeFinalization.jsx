@@ -256,7 +256,7 @@ export default function GradeFinalization() {
   return (
     <div className="gf-screen">
       <header className="gf-heading">
-        <p className="eyebrow">Academic records · Registrar staff</p>
+        <p className="eyebrow">Academic records, Registrar staff</p>
         <h1>Grade Finalization</h1>
         <p>Check subject readiness, set the submission deadline, lock submissions, and finalize section grades.</p>
       </header>
@@ -568,7 +568,7 @@ export default function GradeFinalization() {
                   <li key={item.id}>
                     <strong>{item.action}</strong>
                     <span className="gf-history-meta">
-                      {item.actor ? `${item.actor} · ` : ''}{formatDate(item.occurredAt)}
+                      {item.actor ? `${item.actor}, ` : ''}{formatDate(item.occurredAt)}
                     </span>
                     {item.reason && <span>{item.reason}</span>}
                   </li>

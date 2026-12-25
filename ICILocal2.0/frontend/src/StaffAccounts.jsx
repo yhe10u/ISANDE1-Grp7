@@ -495,7 +495,7 @@ export default function StaffAccounts() {
                         <div className="rd-chip-row">
                           {account.grants.map((grant, index) => (
                             <StatusChip key={index} tone="neutral">
-                              {reference.data?.roles.find(role => role.code === grant.role)?.name ?? grant.role} ·{' '}
+                              {reference.data?.roles.find(role => role.code === grant.role)?.name ?? grant.role},{' '}
                               {grant.campus}
                             </StatusChip>
                           ))}

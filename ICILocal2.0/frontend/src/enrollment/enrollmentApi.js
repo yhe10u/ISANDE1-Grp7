@@ -30,11 +30,11 @@ export const voucherStatusTone=value=>({
 export function formatVoucherTag(voucher,voucherStatus){
   if(!voucher&&!voucherStatus)return null;
   if(voucher==='REGULAR'&&(!voucherStatus||voucherStatus==='not_applicable')){
-    return {label:'REGULAR · Cashiering',tone:'neutral'};
+    return {label:'REGULAR, Cashiering',tone:'neutral'};
   }
   const statusText=voucherStatus?voucherStatusLabel(voucherStatus):'';
   const codeText=voucher||'';
-  const label=codeText&&statusText?`${codeText} · ${statusText}`:codeText||statusText;
+  const label=codeText&&statusText?`${codeText}, ${statusText}`:codeText||statusText;
   return label?{label,tone:voucherStatusTone(voucherStatus)}:null;
 }
 export function queueApplicant(row){return {...row,statusCode:row.status,status:statusLabel(row.status),requirements:row.requirementsStatus,strand:row.program,duplicate:row.status==='duplicate_flag'};}

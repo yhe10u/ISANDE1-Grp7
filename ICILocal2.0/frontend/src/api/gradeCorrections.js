@@ -3,7 +3,7 @@ import {api} from './client.js';
 
 const base='/api/academic/grade-corrections';
 const mark=(value,nonNumeric)=>value==null?(nonNumeric??null):Number(value);
-const statusLabel=status=>status==='applied'?'Approved':status==='pending'?'Pending':status==='rejected'?'Rejected':status==='approved'?'Approved · not applied':status;
+const statusLabel=status=>status==='applied'?'Approved':status==='pending'?'Pending':status==='rejected'?'Rejected':status==='approved'?'Approved, not applied':status;
 function summary(row){return {...row,requestNumber:`#${row.id}`,currentGrade:mark(row.value,row.mark),requestedGrade:Number(row.proposedValue),submittedAt:row.requestedAt,statusLabel:statusLabel(row.status)};}
 export async function listGradeCorrections({status='pending',page=0,size=25}={}){
  const result=await apiRequest(`${base}?${new URLSearchParams({status,page:String(page),size:String(size)})}`);

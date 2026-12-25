@@ -5,8 +5,8 @@
 .ce-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .ce-table th { padding: 8px 14px; color: var(--ink-2); font-size: 12px; font-weight: 600; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .ce-table td { padding: 8px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-.ce-table tbody tr:hover { background: var(--canvas); }
-.ce-table tr.is-selected { background: var(--blue-50); box-shadow: inset 3px 0 0 var(--ici-blue); }
+.ce-table tbody tr:hover { background: var(--wash); }
+.ce-table tr.is-selected { background: var(--brand-50); box-shadow: inset 3px 0 0 var(--brand); }
 .ce-table td strong, .ce-table td small, .ce-table .ce-line { display: block; }
 .ce-table td strong { font-weight: 600; }
 .ce-table td small { margin-top: 1px; color: var(--ink-2); font-size: 12px; }

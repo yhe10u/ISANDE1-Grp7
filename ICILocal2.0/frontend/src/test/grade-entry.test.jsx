@@ -55,9 +55,9 @@ describe('Grade Entry', () => {
     renderPage();
     await screen.findByText('Althea Santos');
     const bar = screen.getByRole('region', { name: 'Grade entry context' });
-    expect(within(bar).getByRole('combobox', { name: 'Class' })).toHaveDisplayValue('MATH101 Mathematics · Grade 11 STEM 11-A');
+    expect(within(bar).getByRole('combobox', { name: 'Class' })).toHaveDisplayValue('MATH101 Mathematics, Grade 11 STEM 11-A');
     expect(within(bar).getByRole('combobox', { name: 'Grading period' })).toHaveDisplayValue('Q1');
-    expect(within(bar).getByRole('combobox', { name: 'Term' })).toHaveDisplayValue('2026-2027 · First Term');
+    expect(within(bar).getByRole('combobox', { name: 'Term' })).toHaveDisplayValue('2026-2027, First Term');
     expect(within(bar).getByText('Period open')).toBeInTheDocument();
     expect(within(bar).getByText('Due October 15, 2026')).toBeInTheDocument();
     expect(within(bar).getByRole('button', { name: 'Save draft' })).toBeInTheDocument();
@@ -68,7 +68,7 @@ describe('Grade Entry', () => {
   it('counts graded students and those that need attention', async () => {
     renderPage();
     await screen.findByText('Althea Santos');
-    expect(screen.getByRole('meter', { name: 'Grading progress' })).toHaveAttribute('aria-valuetext', '1 of 2 graded · 1 needs attention');
+    expect(screen.getByRole('meter', { name: 'Grading progress' })).toHaveAttribute('aria-valuetext', '1 of 2 graded, 1 needs attention');
     fireEvent.change(screen.getByRole('textbox', { name: 'Grade for Brandon Cruz' }), { target: { value: '90' } });
     expect(screen.getByRole('meter', { name: 'Grading progress' })).toHaveAttribute('aria-valuetext', '2 of 2 graded');
   });
@@ -230,7 +230,7 @@ describe('Grade Entry', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     await waitFor(() => expect(api.submitGrades).toHaveBeenCalledWith('301', '7', { academicYearId: '1', termId: '10' }));
     expect(api.saveGradeDraft).toHaveBeenCalled();
-    expect(await screen.findByText('Submitted · read-only')).toBeInTheDocument();
+    expect(await screen.findByText('Submitted, read-only')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled();
   });
 });

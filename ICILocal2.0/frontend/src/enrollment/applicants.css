@@ -6,7 +6,7 @@
 .ap-toolbar .ap-search { flex: 1 1 240px; max-width: 320px; min-width: 0; height: 34px; margin: 0; padding: 0 12px; border-radius: var(--radius-full); font-size: 13px; }
 .ap-toolbar-end { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .ap-total { margin: 0; color: var(--ink-2); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.ap-clear { min-height: 32px; padding: 0 4px; border: 0; background: transparent; color: var(--ici-blue); font-size: 13px; font-weight: 600; }
+.ap-clear { min-height: 32px; padding: 0 4px; border: 0; background: transparent; color: var(--brand); font-size: 13px; font-weight: 600; }
 .ap-clear:hover { text-decoration: underline; }
 
 /* Cells wrap rather than scroll: beside the sidebar a small desktop leaves under 600px for six columns. */

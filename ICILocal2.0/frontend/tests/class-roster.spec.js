@@ -21,7 +21,7 @@ test('a late enrollee is flagged, added to the roster, graded and submitted',asy
   await teacher.page.getByLabel(`Grade for ${early.first} ${early.last}`).fill('88');
   await teacher.page.getByRole('button',{name:'Submit grades'}).click();
   await teacher.page.getByRole('dialog').getByRole('button',{name:'Confirm'}).click();
-  await expect(teacher.page.getByText('Submitted · read-only')).toBeVisible();
+  await expect(teacher.page.getByText('Submitted, read-only')).toBeVisible();
 
   // A second class of the section, created while the student has no section.
   const subject=await must(await f.admin.page.request.post('/api/setup/subjects',{headers:f.admin.headers,data:{code:`K${Date.now()}`.slice(0,12),name:'Journey Science',units:1,active:true}}),201);
@@ -61,7 +61,7 @@ test('a late enrollee is flagged, added to the roster, graded and submitted',asy
   await teacher.page.getByLabel(`Grade for ${late.first} ${late.last}`).fill('79');
   await teacher.page.getByRole('button',{name:'Submit grades'}).click();
   await teacher.page.getByRole('dialog').getByRole('button',{name:'Confirm'}).click();
-  await expect(teacher.page.getByText('Submitted · read-only')).toBeVisible();
+  await expect(teacher.page.getByText('Submitted, read-only')).toBeVisible();
   await expect(teacher.page.getByLabel(`Grade for ${early.first} ${early.last}`)).toHaveValue('88.00');
   await expect(teacher.page.getByLabel(`Grade for ${late.first} ${late.last}`)).toHaveValue('79.00');
   expect(teacher.errors.concat(f.reg.errors)).toEqual([]);

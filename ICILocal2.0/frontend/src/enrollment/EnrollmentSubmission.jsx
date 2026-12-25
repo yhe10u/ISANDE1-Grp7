@@ -1,4 +1,4 @@
-import { logoUrl } from '../branding.js';
+import { BrandLogo } from '../components/BrandLogo.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Failure } from '../EnrollmentWorkspace.jsx';
@@ -619,7 +619,7 @@ export default function EnrollmentSubmission({ standalone = false }) {
   const content = (
     <div className="submission-page">
       <header className="submission-header">
-        <p className="eyebrow">Student Portal · Online Enrollment</p>
+        <p className="eyebrow">Student Portal, Online Enrollment</p>
         <h1>Enrollment Submission</h1>
         <p>Complete the 6-step enrollment form below. You can save your progress on this device at any time.</p>
       </header>
@@ -1519,7 +1519,7 @@ export default function EnrollmentSubmission({ standalone = false }) {
 
                         <div className="submission-upload-controls">
                           <label htmlFor={inputId} className="field-help">
-                            Upload {req.name} (PDF, JPG, PNG · max 2 MB)
+                            Upload {req.name} (PDF, JPG, PNG, max 2 MB)
                           </label>
                           <input
                             id={inputId}
@@ -1568,19 +1568,19 @@ export default function EnrollmentSubmission({ standalone = false }) {
                     <div>
                       <dt>Campus &amp; Term</dt>
                       <dd>
-                        {selectedCampus?.name || '—'} · {selectedTerm ? `${selectedTerm.academicYear || ''} ${selectedTerm.name}`.trim() : '—'}
+                        {selectedCampus?.name || '—'}, {selectedTerm ? `${selectedTerm.academicYear || ''} ${selectedTerm.name}`.trim() : '—'}
                       </dd>
                     </div>
                     <div>
                       <dt>Grade Level &amp; Strand</dt>
                       <dd>
-                        {values.gradeLevel} · {selectedProgram ? `${selectedProgram.code} — ${selectedProgram.name}` : '—'}
+                        {values.gradeLevel}, {selectedProgram ? `${selectedProgram.code} — ${selectedProgram.name}` : '—'}
                       </dd>
                     </div>
                     <div>
                       <dt>Contact &amp; Email</dt>
                       <dd>
-                        {values.phone} · {values.email}
+                        {values.phone}, {values.email}
                       </dd>
                     </div>
                     <div>
@@ -1687,7 +1687,7 @@ export default function EnrollmentSubmission({ standalone = false }) {
     <div className="submission-standalone">
       <header className="submission-standalone-header">
         <div className="submission-standalone-brand">
-          <img className="submission-logo" src={logoUrl} alt="ICI Local 2.0" />
+          <BrandLogo product="" />
           <div>
             <strong>Iligan Computer Institute</strong>
             <span>Prospective Student Enrollment Portal</span>
