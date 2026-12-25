@@ -72,7 +72,7 @@ public class EnrollmentService {
         actor();db.update("INSERT INTO enrollment_attendance_windows(campus_id,term_id,starts_on,ends_on,approval_note,orientation_starts_on,orientation_ends_on) VALUES(:campus,:term,:start,:end,:note,:orientationStart,:orientationEnd) ON CONFLICT(campus_id,term_id) DO UPDATE SET starts_on=:start,ends_on=:end,approval_note=:note,orientation_starts_on=:orientationStart,orientation_ends_on=:orientationEnd,version=enrollment_attendance_windows.version+1",p);return window(campus,term);
     }
     private void policyLock(Map<String,Object> a){db.queryForObject("SELECT pg_advisory_xact_lock(hashtextextended(:key,0))",Map.of("key","attendance-window:"+a.get("campus_id")+":"+a.get("term_id")),Object.class);}
-    private boolean present(Map<String,Object> a){return Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM orientation_attendance o LEFT JOIN enrollment_attendance_windows w ON w.campus_id=:campus AND w.term_id=:term WHERE o.application_id=:id AND o.status='present' AND (w.campus_id IS NULL OR (o.attendance_date BETWEEN w.starts_on AND w.ends_on OR o.attendance_date BETWEEN w.orientation_starts_on AND w.orientation_ends_on)))",Map.of("id",a.get("id"),"campus",a.get("campus_id"),"term",a.get("term_id")),Boolean.class));}
+    boolean present(Map<String,Object> a){return Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM orientation_attendance o LEFT JOIN enrollment_attendance_windows w ON w.campus_id=:campus AND w.term_id=:term WHERE o.application_id=:id AND o.status='present' AND (w.campus_id IS NULL OR (o.attendance_date BETWEEN w.starts_on AND w.ends_on OR o.attendance_date BETWEEN w.orientation_starts_on AND w.orientation_ends_on)))",Map.of("id",a.get("id"),"campus",a.get("campus_id"),"term",a.get("term_id")),Boolean.class));}
 
     private static final String APPLICATION_FROM="""
         FROM applications a JOIN campuses c ON c.id=a.campus_id JOIN programs p ON p.id=a.program_id
@@ -409,5 +409,5 @@ public class EnrollmentService {
         }
         return transferBlockers(enrollment,target);
     }
-    private String normalizeGrade(String grade){return grade.trim().toLowerCase(Locale.ROOT).replaceFirst("^grade\\s+","");}
+    static String normalizeGrade(String grade){return grade.trim().toLowerCase(Locale.ROOT).replaceFirst("^grade\\s+","");}
 }

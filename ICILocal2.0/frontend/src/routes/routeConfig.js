@@ -17,6 +17,7 @@ export const roleSections = [
       ] },
       { label: 'Enrollment', pages: [
         { path: '/enrollment/academic-records', label: 'Enrollment Records' },
+        { path: '/enrollment/re-enrollment', label: 'Returning Students' },
         { path: '/enrollment/enrolled', label: 'Enrolled & Assigned' },
         { path: '/enrollment/sections', label: 'Section Configuration' },
       ] },
@@ -94,6 +95,7 @@ export const roleSections = [
       {path:'/enrollment/queue',label:'Applicants'},
       {path:'/enrollment/intake',label:'Applicant Intake Form'},
       {path:'/enrollment/attendance',label:'First-Week Attendance'},
+      {path:'/enrollment/re-enrollment',label:'Returning Students'},
       {path:'/enrollment/sections',label:'Section Configuration'},
       {path:'/enrollment/enrolled',label:'Enrolled & Assigned'},
     ] }, { label: 'Administration', pages: [
@@ -118,7 +120,7 @@ for(const {role,groups} of roleSections)for(const group of groups)for(const page
 // Icon keys are drawn by ui/icons.jsx; a missing key falls back to a neutral dot.
 const iconByPath={
   '/enrollment/submission':'intake','/enrollment/queue':'queue','/enrollment/intake':'intake','/enrollment/duplicate':'dupes',
-  '/enrollment/attendance':'attend','/enrollment/academic-records':'book','/enrollment/enrolled':'place','/enrollment/sections':'sections',
+  '/enrollment/attendance':'attend','/enrollment/academic-records':'book','/enrollment/enrolled':'place','/enrollment/re-enrollment':'people','/enrollment/sections':'sections',
   '/enrollment/reporting-monitoring':'chart','/academic/assignments':'people','/academic/registrar-records':'history','/academic/incomplete-grades':'alert',
   '/academic/grade-approvals':'shield','/academic/finalize-grades':'lock','/academic/advisory':'people','/academic/class-records':'book','/academic/student-monitoring':'chart',
   '/academic/grade-entry':'edit','/academic/class-list':'book','/academic/progress-reports':'shield','/academic/withdrawal-approvals':'alert',

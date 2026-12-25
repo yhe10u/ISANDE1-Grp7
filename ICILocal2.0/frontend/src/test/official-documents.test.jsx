@@ -82,6 +82,16 @@ describe('Official documents screen', () => {
     await waitFor(() => expect(docs.verifyDocument).toHaveBeenLastCalledWith(expect.objectContaining({ enrollmentIds: [101] })));
   });
 
+  it('leaves a held place for the next term out until it is chosen', async () => {
+    const record = await docs.loadStudentRecord();
+    docs.loadStudentRecord.mockResolvedValue({ terms: [{ enrollmentId: 104, academicYear: '2026-2027', term: 'Second Semester', program: 'STEM', gradeLevel: '12', section: null, status: 'provisional' }, ...record.terms] });
+    await pickStudent();
+    await waitFor(() => expect(docs.verifyDocument).toHaveBeenCalledWith(expect.objectContaining({ enrollmentIds: [101, 102] })));
+    expect(screen.getByLabelText(/2026-2027, Second Semester/)).not.toBeChecked();
+    fireEvent.click(screen.getByLabelText(/2026-2027, Second Semester/));
+    await waitFor(() => expect(docs.verifyDocument).toHaveBeenLastCalledWith(expect.objectContaining({ enrollmentIds: [101, 102, 104] })));
+  });
+
   it('records an SO number, shows pending policy approval, and verifies again', async () => {
     docs.saveSpecialOrder.mockResolvedValue({ enrollment_id: 101, number: 'SO-2026-1', issued_on: '2026-06-01', issuing_authority: 'DepEd Region X', version: 0, policyChecks: [{
       documentType: 'FORM137',

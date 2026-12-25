@@ -32,6 +32,7 @@ import { AccessDenied, NotFound, Placeholder, StandaloneNotFound } from './compo
 import { firstAllowedPath, legacyRoutes, pages } from './routes/routeConfig.js';
 import AssignedClasses from './academic/AssignedClasses.jsx';
 import EnrollmentRecords from './enrollment/EnrollmentRecords.jsx';
+import ReturningStudents from './enrollment/ReturningStudents.jsx';
 import ReportingMonitoring from './enrollment/ReportingMonitoring.jsx';
 import ClassRecords from './academic/ClassRecords.jsx';
 import CashierRoster from './cashiering/CashierRoster.jsx';
@@ -45,6 +46,7 @@ import CutoverReconciliation from './imports/CutoverReconciliation.jsx';
 const screenByPath = {
   '/academic/class-list': <AssignedClasses />,
   '/enrollment/academic-records': <EnrollmentRecords />,
+  '/enrollment/re-enrollment': <ReturningStudents />,
   '/enrollment/reporting-monitoring': <ReportingMonitoring />,
   '/academic/class-records': <ClassRecords />,
   '/cashiering/students': <CashierRoster />,

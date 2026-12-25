@@ -324,6 +324,7 @@ For deployed hosting, route `/api` to Spring Boot on the same origin and serve t
 | [Requirement tracking](docs/requirement-tracking-api.md) | Checklist states, completeness, versioning, and audit API |
 | [Pauline frontend integration](docs/pauline-enrollment-integration.md) | Intake/requirements integration, API additions, collaborator handoff and GC update |
 | [Enrollment workflows](docs/enrollment-workflows.md) | Verification screens, confirmation gates, section configuration and allocation |
+| [Returning students](docs/re-enrollment.md) | Move students to a new term, confirm arrivals, and give back a place |
 | [PR #5 integration review](docs/pr-5-integration-review.md) | Workspace consolidation, compatibility fixes, and verification |
 | [Verification](docs/verification.md) | Test evidence and environment limits |
 

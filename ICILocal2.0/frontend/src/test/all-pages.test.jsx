@@ -24,6 +24,17 @@ describe('lists that must be complete', () => {
     expect(apiRequest.mock.calls.map(([path]) => path)).toEqual([0, 1, 2].map(page => `/api/sections?page=${page}&size=100`));
   });
 
+  it('takes a row key for lists that mix two kinds of id', async () => {
+    // Application 130 has no enrollment yet, and application 1 has enrollment 130.
+    const mixed = rows.map(row => (row.id === 1 ? { id: 1, enrollmentId: 130 } : row));
+    apiRequest.mockImplementation(async path => {
+      const page = Number(new URL(path, 'http://local').searchParams.get('page'));
+      return { items: mixed.slice(page * 100, (page + 1) * 100), total: mixed.length };
+    });
+    await expect(loadAllPages('/api/enrollment/applications')).rejects.toThrow('The list changed');
+    expect((await loadAllPages('/api/enrollment/applications', undefined, row => row.id)).items).toHaveLength(230);
+  });
+
   it('fails as a whole when one page fails or comes back short', async () => {
     apiRequest.mockImplementation(path => path.includes('page=1') ? Promise.reject(new Error('Page unavailable.')) : serve(path));
     await expect(loadAllPages('/api/sections')).rejects.toThrow('Page unavailable.');

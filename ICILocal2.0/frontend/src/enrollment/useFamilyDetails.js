@@ -28,7 +28,8 @@ export function useFamilyDetails(studentId, profile) {
   if (student.data) return {
     suffix: student.data.suffix, sex: student.data.sex, address: addressText(student.data.address), loading: false, note: '',
     guardians: (student.data.guardians ?? []).map(row => ({ fullName: row.full_name, relationship: row.relationship, phone: row.phone, primaryContact: row.is_primary })),
-    given: givenDifferently(profile, student.data),
+    // Staff made this application by moving the student to a new term, so the family gave nothing on it.
+    given: profile?.reenrolledFrom ? undefined : givenDifferently(profile, student.data),
   };
   return {
     suffix: profile?.suffix, sex: profile?.sex, address: addressText(profile?.address), guardians: profile?.guardians ?? [], loading: student.loading,
