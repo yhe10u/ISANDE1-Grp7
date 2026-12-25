@@ -92,10 +92,16 @@ public class IntakeService {
         duplicates.ensureClear(id);
         var profile=profile(app);
         if(profile.get("track")==null||profile.get("gradeLevel")==null)throw error(HttpStatus.CONFLICT,"Complete the application profile before pre-enlisting.");
-        if(app.get("student_id")!=null){duplicates.linkedStudent(((Number)app.get("student_id")).longValue(),id);actor();db.update("UPDATE applications SET status='pre_enlisted',version=version+1 WHERE id=:id",Map.of("id",id));return detail(id);}
+        var address=profile.get("address") instanceof Map<?,?> given?json.convertValue(given,StudentInput.Address.class):new StudentInput.Address(null,null,null,null,null);
+        String schoolId=(String)profile.get("previousSchoolId"),schoolAddress=(String)profile.get("previousSchoolAddress");
+        if(app.get("student_id")!=null){
+            long linked=((Number)app.get("student_id")).longValue();duplicates.linkedStudent(linked,id);
+            students.fillBlanks(linked,address,(String)app.get("previous_school"),schoolId,schoolAddress,(String)app.get("application_number"));
+            actor();db.update("UPDATE applications SET status='pre_enlisted',version=version+1 WHERE id=:id",Map.of("id",id));return detail(id);
+        }
         if(List.of("returnee","continuing").contains(app.get("category")))throw error(HttpStatus.CONFLICT,"Select and link the verified existing student before reviewing this application.");
         List<StudentInput.Guardian> guardians=json.convertValue(profile.getOrDefault("guardians",List.of()),new TypeReference<List<StudentInput.Guardian>>(){});
-        var student=students.create(new StudentInput(((Number)app.get("campus_id")).longValue(),((Number)app.get("program_id")).longValue(),(String)app.get("voucher_code"),(String)profile.get("track"),(String)app.get("lrn"),(String)app.get("first_name"),(String)app.get("middle_name"),(String)app.get("last_name"),null,((java.sql.Date)app.get("birth_date")).toLocalDate(),(String)profile.get("sex"),(String)app.get("contact_phone"),(String)app.get("email"),new StudentInput.Address(null,null,null,null,null),(String)app.get("previous_school"),null,null,(String)profile.get("householdIncome"),guardians,true,null));
+        var student=students.create(new StudentInput(((Number)app.get("campus_id")).longValue(),((Number)app.get("program_id")).longValue(),(String)app.get("voucher_code"),(String)profile.get("track"),(String)app.get("lrn"),(String)app.get("first_name"),(String)app.get("middle_name"),(String)app.get("last_name"),StudentSuffix.clean((String)profile.get("suffix"),(String)app.get("first_name"),(String)app.get("last_name")),((java.sql.Date)app.get("birth_date")).toLocalDate(),(String)profile.get("sex"),(String)app.get("contact_phone"),(String)app.get("email"),address,(String)app.get("previous_school"),schoolId,schoolAddress,(String)profile.get("householdIncome"),guardians,true,null));
         actor();db.update("UPDATE applications SET student_id=:student,status='pre_enlisted',version=version+1 WHERE id=:id",Map.of("student",student.get("id"),"id",id));return detail(id);
     }
 }

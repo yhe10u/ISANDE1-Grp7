@@ -73,7 +73,7 @@ Official issuance fails closed (409) for:
 - Missing/mismatched SO information where required.
 - Any unresolved student-wide withdrawal, even outside the selected terms. Other-campus clearance details are not disclosed.
 
-Successful issuance inserts the existing `document_requests` row as issued and an immutable `official_document_generations` row containing the complete data/policy snapshot, PDF, SHA-256, actor/time and UUID. Later grade/configuration edits do not rewrite that issued artifact. The generation audit excludes PDF and snapshot bodies to avoid duplicating sensitive content. Audit and generation rows cannot be mutated/deleted by ordinary application SQL.
+Successful issuance inserts the existing `document_requests` row as issued and an immutable `official_document_generations` row containing the complete data/policy snapshot, PDF, SHA-256, actor/time and UUID. Later grade/configuration edits and corrections of the student's details do not rewrite that issued artifact. After a correction, Academic History, Details lists the issued documents that still show the old details, so the registrar can issue a new one. The generation audit excludes PDF and snapshot bodies to avoid duplicating sensitive content. Audit and generation rows cannot be mutated/deleted by ordinary application SQL.
 
 - `GET /generations/{uuid}`: issuance metadata and SHA-256.
 - `GET /generations/{uuid}/pdf`: exact original bytes, `application/pdf`, `Cache-Control:no-store`, `X-Content-Type-Options:nosniff`.

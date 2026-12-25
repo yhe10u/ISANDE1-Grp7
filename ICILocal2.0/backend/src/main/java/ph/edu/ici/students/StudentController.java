@@ -24,6 +24,8 @@ public class StudentController {
         return ResponseEntity.created(java.net.URI.create("/api/students/"+student.get("id"))).body(student);
     }
     @PutMapping("/{id}") public Map<String,Object> update(@PathVariable long id,@Valid @RequestBody StudentInput input){return service.update(id,input);}
+    @PutMapping("/{id}/details") public Map<String,Object> correctDetails(@PathVariable long id,@Valid @RequestBody StudentDetailsInput input){return service.correctDetails(id,input);}
+    @GetMapping("/{id}/changes") public Map<String,Object> changes(@PathVariable long id){return service.changes(id);}
     @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
     public void archive(@PathVariable long id,@RequestParam int version){service.archive(id,version);}
     @GetMapping("/reference-data") public Map<String,Object> referenceData(){return service.referenceData();}

@@ -4,6 +4,7 @@ import { Failure, Pager, useDebouncedValue, useResource } from '../EnrollmentWor
 import { loadAllPages } from '../api/pages.js';
 import { Drawer, StatusChip } from '../ui/components.jsx';
 import { formatVoucherTag, VOUCHER_STATUS_OPTIONS, voucherStatusLabel, voucherStatusTone } from './enrollmentApi.js';
+import { useFamilyDetails } from './useFamilyDetails.js';
 import '../academic/academic-screens.css';
 
 const requirementsTone = { Complete: 'success', Incomplete: 'blocked', Pending: 'attention' };
@@ -14,7 +15,8 @@ function Field({ label, children }) {
 
 function RecordDrawer({ row, onClose }) {
   const detail = useResource(`/api/intake/applications/${row.id}`);
-  const guardians = detail.data?.profile?.guardians ?? [];
+  const family = useFamilyDetails(row.studentId, detail.data?.profile);
+  const guardians = family.loading ? [] : family.guardians;
   const voucherCode = detail.data?.voucher ?? row.voucher ?? null;
   const voucherStatus = detail.data?.workflow?.voucherState?.status ?? detail.data?.workflow?.checklist?.voucherStatus ?? row.voucherStatus ?? null;
   return <Drawer open onClose={onClose} title={row.name}
@@ -36,8 +38,9 @@ function RecordDrawer({ row, onClose }) {
       <Field label="Voucher">{voucherCode}</Field>
       {voucherStatus && <Field label="Voucher status"><StatusChip tone={voucherStatusTone(voucherStatus)}>{voucherStatusLabel(voucherStatus)}</StatusChip></Field>}
     </dl>
-    {detail.loading && <p role="status">Loading voucher and guardian details…</p>}
+    {(detail.loading || family.loading) && <p role="status">Loading voucher and guardian details…</p>}
     <Failure error={detail.error} reload={detail.reload} />
+    {family.note && <p className="ac-muted">{family.note}</p>}
     {guardians.length > 0 && <>
       <h3 className="ac-subheading">Parents and guardians</h3>
       <ul className="ac-roster">

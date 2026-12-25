@@ -65,10 +65,44 @@
 .ah-timeline li { flex-direction: column; align-items: flex-start; gap: 2px; }
 .ah-timeline small, .ah-notes small { display: block; font-size: 12px; color: var(--ink-2); }
 
+/* Details tab: read view and form. */
+.ah-tabpanel[hidden] { display: none; }
+.ah-facts, .ah-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; margin: 0; padding: 14px 16px; }
+.ah-facts dt { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.ah-facts dd { margin: 2px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.ah-form { display: grid; gap: 16px; }
+.ah-form > .ah-muted, .ah-tabpanel .notice p { margin: 0; }
+.ah-tabpanel .notice { font-size: 14px; }
+.ah-tabpanel .notice p + p, .ah-tabpanel .notice .ui-btn { margin-top: 6px; }
+.ah-notice { margin: 12px 16px; }
+.ah-notice ul { margin: 6px 0; padding-left: 20px; }
+.ah-field { min-width: 0; }
+.ah-field-wide { grid-column: 1 / -1; }
+.ah-field label { margin: 0 0 4px; font-size: 12px; line-height: 16px; color: var(--ink-2); }
+.ah-field input, .ah-field select, .ah-field textarea { display: block; width: 100%; min-height: var(--control-height); margin: 0; padding: 7px 10px; border: 1px solid var(--control-line); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font-size: 14px; }
+.ah-field .ah-check { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--ink); }
+.ah-field .ah-check input { flex: none; width: 18px; min-height: 18px; }
+.ah-field textarea { resize: vertical; }
+.ah-field [aria-invalid=true] { border-color: var(--blocked); }
+.ah-field small { display: block; margin-top: 4px; font-size: 12px; color: var(--ink-2); }
+.ah-field .ah-field-error { font-weight: 600; color: var(--blocked); }
+.ah-guardian { min-width: 0; margin: 0; padding: 12px 0 0; border: 0; border-bottom: 1px solid var(--line); }
+.ah-guardian legend { float: left; width: 100%; padding: 0 16px; font-size: 14px; font-weight: 600; }
+.ah-guardian legend + .ah-fields { clear: both; }
+.ah-form-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
+.ah-guardian .ah-form-actions { padding-top: 0; }
+.ah-form-end { padding: 0; }
+.ah-timeline span, .ah-timeline strong { font-size: 14px; overflow-wrap: anywhere; }
+
 @media (max-width: 1100px) {
   .ah-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
   .ah-layout { grid-template-columns: 1fr; }
   .ah-list { position: static; max-height: 420px; }
+}
+@media (max-width: 560px) {
+  .ah-facts, .ah-fields { grid-template-columns: 1fr; }
+  .ah-form-end .ui-btn { flex: 1; }
+  .ah-field input, .ah-field select, .ah-field textarea { font-size: 16px; }
 }

@@ -14,7 +14,7 @@ function formatTime(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
-const fullName = student => [student.first_name, student.middle_name, student.last_name].filter(Boolean).join(' ');
+const fullName = student => [student.first_name, student.middle_name, student.last_name, student.suffix].filter(Boolean).join(' ');
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
 function useReference() {
