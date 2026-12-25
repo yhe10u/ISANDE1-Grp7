@@ -48,7 +48,13 @@ public final class ReportDocuments {
                 var line=new StringBuilder();float width=0;
                 for(int cp:printable(paragraph,font).codePoints().toArray()){
                     String glyph=new String(Character.toChars(cp));float glyphWidth=font.getStringWidth(glyph)*9/1000;
-                    if(width+glyphWidth>usableWidth&&!line.isEmpty()){wrapped.add(line.toString());line.setLength(0);width=0;}
+                    if(width+glyphWidth>usableWidth&&!line.isEmpty()){
+                        // Break at a space, unless the last word alone fills more than half of the line.
+                        int space=line.lastIndexOf(" ");
+                        if(glyph.equals(" ")||space<line.length()/2){wrapped.add(line.toString());line.setLength(0);width=0;}
+                        else{wrapped.add(line.substring(0,space));line.delete(0,space+1);width=font.getStringWidth(line.toString())*9/1000;}
+                        if(glyph.equals(" "))continue;
+                    }
                     line.append(glyph);width+=glyphWidth;
                 }
                 wrapped.add(line.toString());
