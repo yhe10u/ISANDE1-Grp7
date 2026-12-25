@@ -219,6 +219,21 @@ class HistoryWithdrawalTest {
         assertThat(call(HttpMethod.GET,"/api/academic/history/students/"+student,null,teacherToken).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
 
+    @Test void historySaysWhoMayCorrectTheDetails(){
+        long enrollment=enroll();long student=db.queryForObject("SELECT student_id FROM enrollments WHERE id=?",Long.class,enrollment);
+        db.update("UPDATE students SET suffix='Jr.' WHERE id=?",student);
+        String path="/api/academic/history/students/"+student;
+        java.util.function.Function<String,Object> access=viewer->((Map)call(HttpMethod.GET,path,null,viewer).getBody().get("student")).get("detailsAccess");
+        assertThat(access.apply(registrarToken)).isEqualTo("edit");
+        assertThat(access.apply(principalToken())).isEqualTo("none");
+        db.update("UPDATE students SET campus_id=? WHERE id=?",otherCampus,student);
+        assertThat(access.apply(registrarToken)).as("studies here, but another campus keeps the record").isEqualTo("home_campus");
+        db.update("UPDATE students SET campus_id=NULL WHERE id=?",student);
+        assertThat(access.apply(registrarToken)).isEqualTo("none");
+        var list=(List<Map>)call(HttpMethod.GET,"/api/academic/history/students?size=100&search=Withdrawal",null,registrarToken).getBody().get("items");
+        assertThat(list).anySatisfy(row->assertThat(row).containsEntry("suffix","Jr."));
+    }
+
     @Test void historyOpensStudentsWhoseScopeComesFromEnrollment(){
         long enrollment=enroll();
         long student=db.queryForObject("SELECT student_id FROM enrollments WHERE id=?",Long.class,enrollment);

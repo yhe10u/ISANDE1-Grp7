@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import './enrollment.css';
 import {useDebouncedValue,useResource,Failure,Pager} from '../EnrollmentWorkspace.jsx';
 import {send,referenceData as adaptReference,intakePayload,applicantDetail,formatVoucherTag,voucherStatusLabel} from './enrollmentApi.js';
+import { useFamilyDetails } from './useFamilyDetails.js';
 import { StatusChip } from '../ui/components.jsx';
 
 const applicantCategories = [
@@ -222,20 +223,32 @@ function ExistingStudentLink({applicant,onLinked}){
   return <section className="panel"><h2>Link existing student</h2><div className="panel-body"><p>Search a verified active student identity for a returning/continuing applicant. Confirm the DOB and LRN/name before linking. This keeps the existing master record and academic history.</p><label htmlFor="existing-student-search">Find existing student</label><input id="existing-student-search" maxLength={150} value={search} onChange={event=>{setSearch(event.target.value);setPage(0);}}/><Failure error={matches.error} reload={matches.reload}/><div className="setup-table-wrap"><table className="setup-table"><thead><tr><th>Student</th><th>LRN</th><th>Select</th></tr></thead><tbody>{matches.data?.items.map(row=><tr key={row.id}><td>{row.first_name} {row.last_name}<small>{row.student_number}</small></td><td>{row.lrn||'Not recorded'}</td><td><button className="button button-outline" onClick={()=>setSelected(String(row.id))}>Select student {row.id}</button></td></tr>)}</tbody></table></div><Pager page={page} total={matches.data?.total??0} onChange={setPage}/><Failure error={error}/><Failure error={student.error} reload={student.reload}/>{student.data&&<form onSubmit={link}><p><strong>{student.data.first_name} {student.data.last_name}</strong> / DOB {student.data.birth_date} / LRN {student.data.lrn||'Not recorded'}</p><label htmlFor="link-reason">Identity verification reason</label><textarea id="link-reason" required maxLength={2000} value={reason} disabled={busy} onChange={event=>setReason(event.target.value)}/><button className="button" disabled={busy||!reason.trim()}>Confirm student link</button></form>}</div></section>;
 }
 
+const guardianText = guardian => `${guardian.fullName} (${guardian.relationship ? `${guardian.relationship[0].toUpperCase()}${guardian.relationship.slice(1)}` : 'relationship not provided'}${guardian.phone ? `, ${guardian.phone}` : ''}${guardian.primaryContact ? ', primary contact' : ''})`;
+
+/** After linking, the page shows the student record. This says what the application gave instead, so that a person can decide. */
+function GivenDifferently({ given, studentId }) {
+  const items = [['Suffix', given.suffix], ['Sex', given.sex], ['Home address', given.address], ...given.guardians.map(guardian => ['Parent or guardian', guardianText(guardian)])].filter(([, value]) => value);
+  if (!items.length) return null;
+  return <div className="notice">
+    <p>The application gave details that differ from the student record shown here. If they are right, update them in <Link to={`/academic/registrar-records?studentId=${studentId}&tab=details`}>Academic History, Details</Link>.</p>
+    <ul>{items.map(([label, value]) => <li key={`${label} ${value}`}>{label}: {value}</li>)}</ul>
+  </div>;
+}
+
 function ApplicantDetails({ applicant, basePath, preview, onReviewed }) {
+  const family = useFamilyDetails(applicant?.studentId, applicant?.profile);
+  const familyValue = value => family.loading ? 'Loading…' : value || 'Not provided';
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   async function review(){setBusy(true);setError('');try{await send(`/api/intake/applications/${applicant.id}/review`,'POST',{version:applicant.version});onReviewed();}catch(e){setError(e.message);}finally{setBusy(false);}}
   const queuePath = preview ? `${basePath}/queue` : '/enrollment/queue';
   if (!applicant) return <section className="content-card"><h1>Applicant not found</h1><p>The application may be unavailable in your campus scope.</p><Link className="button button-outline" to={queuePath}>Back to applicants</Link></section>;
 
   const sections = [
-    { title: 'Personal information', fields: [['Full name', fullName(applicant)], ['Application ID', applicant.applicationNumber], ['LRN', applicant.lrn || 'Not provided'], ['Date of birth', prettyDate(applicant.birthDate)], ['Sex', applicant.sex || 'Not provided'], ['Contact number', applicant.phone || 'Not provided'], ['Email', applicant.email || 'Not provided']] },
+    { title: 'Personal information', fields: [['Full name', fullName(applicant)], ['Suffix', familyValue(family.suffix)], ['Application ID', applicant.applicationNumber], ['LRN', applicant.lrn || 'Not provided'], ['Date of birth', prettyDate(applicant.birthDate)], ['Sex', familyValue(family.sex)], ['Contact number', applicant.phone || 'Not provided'], ['Email', applicant.email || 'Not provided'], ['Home address', familyValue(family.address)]] },
     { title: 'Enrollment preferences', fields: [['Campus', applicant.campus], ['Academic term', applicant.term || 'Not provided'], ['Program', applicant.program], ['Track', applicant.track], ['Strand / specialization', applicant.strand], ['Applicant category', applicant.category], ['Voucher classification', applicant.voucher], ['Voucher status', applicant.voucherStatus ? voucherStatusLabel(applicant.voucherStatus) : 'Not recorded']] },
     { title: 'Previous school and family contact', fields: [
       ['Junior high / previous school', applicant.previousSchool || 'Not provided'],
-      ['Parent / guardian contacts', applicant.guardians?.length
-        ? applicant.guardians.map(guardian => `${guardian.fullName} (${guardian.relationship ? `${guardian.relationship[0].toUpperCase()}${guardian.relationship.slice(1)}` : 'relationship not provided'}${guardian.phone ? `, ${guardian.phone}` : ''}${guardian.primaryContact ? ', primary contact' : ''})`).join('; ')
-        : 'Not provided'],
+      ['Parent / guardian contacts', familyValue(family.guardians.map(guardianText).join('; '))],
       ['Household income bracket', applicant.householdIncome || 'Not provided'],
     ] },
   ];
@@ -257,6 +270,8 @@ function ApplicantDetails({ applicant, basePath, preview, onReviewed }) {
       <div className="enrollment-panel-heading"><h2>{section.title}</h2></div>
       <dl className="enrollment-detail-list">{section.fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Not provided'}</dd></div>)}</dl>
     </section>)}</div>
+    {family.note&&<p className="notice">{family.note}</p>}
+    {family.given&&applicant.statusCode!=='rejected'&&<GivenDifferently given={family.given} studentId={applicant.studentId}/>}
     <Failure error={error}/>
     {['submitted','duplicate_flag','under_review'].includes(applicant.statusCode)&&!applicant.studentId&&<ExistingStudentLink applicant={applicant} onLinked={onReviewed}/>}
     {applicant.studentId&&<p className="notice">Linked student #{applicant.studentId}. Review and pre-enlist when duplicate checks are clear.</p>}

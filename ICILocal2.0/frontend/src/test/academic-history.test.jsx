@@ -130,6 +130,12 @@ describe('Academic History master-detail (ICI2-103)', () => {
     expect(screen.getByRole('heading', { name: 'No application linked' })).toBeInTheDocument();
   });
 
+  it('shows the suffix in the student list', async () => {
+    apiRequest.mockImplementation(async () => ({ items: [{ ...students[0], suffix: 'Jr.' }], total: 1 }));
+    show();
+    expect(await screen.findByRole('button', { name: /Ana Santos Jr\./ })).toBeInTheDocument();
+  });
+
   it('ignores a studentId that is not a plain number instead of requesting it', async () => {
     show('/academic/registrar-records?studentId=1/../../admin');
     expect(await screen.findByRole('heading', { name: 'Select a student' })).toBeInTheDocument();

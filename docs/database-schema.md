@@ -67,3 +67,7 @@ Applications, orientation attendance, sections and enrollments now have optimist
 ## Catalog display labels (V8)
 
 V8 replaces decorative punctuation in the default Bugo campus and TVL program names. It preserves IDs, references, institution-customized names and all released migration checksums.
+
+## Student corrections (V33)
+
+`students.correction_reason` holds the reason for the latest change, so the existing audit trigger records it with the old and new values. It is empty when no reason was given. V33 also fills a blank suffix, address, previous school ID or previous school address from the student's own applications that were not rejected. It never overwrites a value, and it skips a student whose applications disagree, a suffix that is not recognised or already part of the name, and school details for a different school. Filled rows show "System" as the staff member. See Corrections in [student-master-api.md](student-master-api.md).
