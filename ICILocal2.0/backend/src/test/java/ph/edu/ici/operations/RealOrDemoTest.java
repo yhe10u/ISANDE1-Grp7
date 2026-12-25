@@ -259,7 +259,16 @@ class RealOrDemoTest {
     }
 
     @Test void theUploadFolderMustExistBePrivateAndLast() throws Exception {
-        Path folder = Files.createTempDirectory(Path.of("target").toAbsolutePath(), "uploads");
+        // Not in target: the project itself may be in a temporary folder, as in scripts/local/ci.py.
+        Path folder = Files.createTempDirectory(Path.of(System.getProperty("user.home")), ".ici-uploads-test");
+        try {
+            checkUploadFolder(folder);
+        } finally {
+            Files.delete(folder);
+        }
+    }
+
+    private void checkUploadFolder(Path folder) throws Exception {
         String name = "ici.public-upload.storage-dir";
         assertThat(problems(name, "")).isEmpty();
         assertThat(problems(name, "uploads")).singleElement().asString().contains("full path");
