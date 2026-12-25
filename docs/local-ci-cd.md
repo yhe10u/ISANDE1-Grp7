@@ -13,7 +13,7 @@ The checks and the deployment run on your own computer. GitHub Actions is not ne
 
 ## What you need
 
-macOS or Linux (on Windows, WSL), Python 3.9+, Java 21+, Node 22.12+, Git, GnuPG and the PostgreSQL client tools, version 17 or newer. On a Mac:
+macOS or Linux (on Windows, WSL), Python 3.9+, Java 21+, Node 22.12+, Git, GnuPG, OpenSSL and the PostgreSQL client tools, version 17 or newer. On a Mac:
 
 ```sh
 brew install libpq gnupg
@@ -28,6 +28,7 @@ The first run downloads the project's packages, so it needs the internet and tak
 - all backend tests against a real PostgreSQL, and the packaging
 - the frontend unit tests, schema tests and build
 - the backup and restore tests
+- the tests of the monitoring script
 - the tests of these scripts
 
 This takes about 5 minutes. The build that passed is kept, and that exact build is what `deploy.py` runs. A failed check names its log file.

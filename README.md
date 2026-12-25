@@ -314,6 +314,7 @@ For deployed hosting, route `/api` to Spring Boot on the same origin and serve t
 | [Core relational map](docs/database-erd.md) | Main entity relationships |
 | [Local CI and CD](docs/local-ci-cd.md) | Run every check and deploy a tested build on your own computer |
 | [Backup and restore](docs/backup-and-restore.md) | Encrypted backups, monthly restore check, and recovery steps |
+| [Monitoring](docs/monitoring.md) | Emails a person when the system or the backups stop working |
 | [Authentication](docs/authentication.md) | Token lifecycle, bootstrap, configuration, and security boundaries |
 | [Staff login fix](docs/staff-login-fix.md) | Real role accounts, provisioning, redirects and team handoff |
 | [Academic setup](docs/setup-api.md) | Subject/calendar management API |
