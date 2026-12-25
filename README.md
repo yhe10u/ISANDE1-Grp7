@@ -134,6 +134,7 @@ Edit `.env` before starting:
 
 | Variable | Configuration |
 | --- | --- |
+| `ICI_ENVIRONMENT` | `demo` (default) or `real`. See [Real and demo databases](docs/real-and-demo.md) |
 | `DB_PASSWORD` | Choose a local PostgreSQL password |
 | `DB_USER` | Defaults to `ici_local` |
 | `DB_URL` | Defaults to `jdbc:postgresql://localhost:5432/ici_local` |
@@ -313,6 +314,7 @@ For deployed hosting, route `/api` to Spring Boot on the same origin and serve t
 | [Database schema](docs/database-schema.md) | Entity groups, invariants, assumptions, and migrations |
 | [Core relational map](docs/database-erd.md) | Main entity relationships |
 | [Local CI and CD](docs/local-ci-cd.md) | Run every check and deploy a tested build on your own computer |
+| [Real and demo databases](docs/real-and-demo.md) | Keep school records apart from demo data, and what a real start checks |
 | [Backup and restore](docs/backup-and-restore.md) | Encrypted backups, monthly restore check, and recovery steps |
 | [Authentication](docs/authentication.md) | Token lifecycle, bootstrap, configuration, and security boundaries |
 | [Staff login fix](docs/staff-login-fix.md) | Real role accounts, provisioning, redirects and team handoff |

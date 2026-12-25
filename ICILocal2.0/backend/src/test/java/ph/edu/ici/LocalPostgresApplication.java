@@ -10,6 +10,7 @@ public final class LocalPostgresApplication {
         Map.of(
             "spring.datasource.url",PostgresSupport.DATABASE.getJdbcUrl("postgres","postgres"),
             "spring.datasource.username","postgres","spring.datasource.password","",
+            "ici.environment","demo",
             "ici.auth.secret",PostgresSupport.SECRET).forEach(System::setProperty);
         application.run(args);
     }

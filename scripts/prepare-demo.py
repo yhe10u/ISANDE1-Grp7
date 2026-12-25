@@ -5,10 +5,14 @@ from datetime import date
 import getpass
 import os
 import json
+import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # also under python3 -I
+from demo_only import refuse_real
 
 
 def main():
@@ -38,6 +42,7 @@ def main():
                 detail = 'Request rejected'
             raise RuntimeError(f'{method} {path}: HTTP {error.code}: {detail}') from None
 
+    refuse_real(base)
     print('Creates NEW demo catalogs, two sections, one existing student and a registrar. No records are deleted or overwritten.')
     # Passwords can come from the environment for unattended runs (never printed); otherwise they are prompted privately.
     username = os.environ.get('ICI_DEMO_ADMIN_USERNAME') or input('Administrator username [linus_admin]: ').strip() or 'linus_admin'
