@@ -14,7 +14,7 @@ function formatTime(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
-const fullName = student => [student.first_name, student.middle_name, student.last_name].filter(Boolean).join(' ');
+const fullName = student => [student.first_name, student.middle_name, student.last_name, student.suffix].filter(Boolean).join(' ');
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
 function useReference() {
@@ -160,11 +160,12 @@ function IssueDocument({ policies, reference }) {
   };
 
   // Pick the only matching policy and select every matching term; the registrar can narrow from there.
+  // A held place is not a confirmed enrollment and would block the document, so it starts unticked.
   useEffect(() => {
     setPolicyId(current => (candidates.some(item => String(item.id) === current) ? current : candidates.length === 1 ? String(candidates[0].id) : ''));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentType, record.terms, policies]);
-  useEffect(() => { setChosen(terms.map(term => term.enrollmentId)); }, [terms]);
+  useEffect(() => { setChosen(terms.filter(term => term.status !== 'provisional').map(term => term.enrollmentId)); }, [terms]);
 
   const selection = student && policy && chosen.length
     ? { studentId: student.id, policyId: policy.id, policyVersion: policy.version, enrollmentIds: [...chosen].sort((a, b) => a - b) }

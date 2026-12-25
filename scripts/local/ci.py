@@ -109,8 +109,13 @@ def backup(runner, source, work):
 
 
 def scripts(runner, source, work):
-    tests = source / 'scripts/local/test_local.py'
-    return runner.step('local-scripts', [sys.executable, '-B', str(tests)], source) if tests.exists() else absent('local-scripts')
+    return all([runner.step(name, [sys.executable, '-B', str(source / tests)], source) if (source / tests).exists() else absent(name)
+                for name, tests in (('local-scripts', 'scripts/local/test_local.py'), ('demo-scripts', 'scripts/test_demo_only.py'))])
+
+
+def monitor(runner, source, work):
+    tests = source / 'scripts/monitor/test_ici_monitor.py'
+    return runner.step('monitor', [sys.executable, '-B', str(tests)], source) if tests.exists() else absent('monitor')
 
 
 def absent(name):
@@ -185,7 +190,7 @@ def check(commit):
                     outcomes[job.__name__] = bool(job(runner, source, work))
             # Two lanes keep a laptop usable. The script and backup tests need the PostgreSQL that the backend job downloads the first time.
             ready = server_archive().exists()
-            lanes = [(backend,), (scripts, frontend, backup)] if ready else [(backend, scripts, backup), (frontend,)]
+            lanes = [(backend,), (scripts, monitor, frontend, backup)] if ready else [(backend, scripts, backup), (monitor, frontend)]
             threads = [threading.Thread(target=lane, args=jobs, daemon=True) for jobs in lanes]
             began = time.monotonic()
             for thread in threads:
@@ -193,7 +198,7 @@ def check(commit):
             for thread in threads:
                 while thread.is_alive():
                     thread.join(0.5)
-            ok = len(outcomes) == 4 and all(outcomes.values())
+            ok = len(outcomes) == 5 and all(outcomes.values())
             say(f"{'All checks passed' if ok else 'Checks FAILED'} in {round(time.monotonic() - began)} s. Logs: {logs}")
             if ok and commit:
                 keep_build(commit, source, runner.results)

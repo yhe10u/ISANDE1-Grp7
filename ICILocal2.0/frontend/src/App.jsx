@@ -7,6 +7,7 @@ import AcademicSetup from './AcademicSetup.jsx';
 import EnrollmentWorkspace,{SectionConfiguration} from './EnrollmentWorkspace.jsx';
 import {EnrollmentWorkspace as IntakeWorkspace} from './enrollment/EnrollmentScreens.jsx';
 import ApplicantsScreen from './enrollment/ApplicantsScreen.jsx';
+import ApplicationCorrection from './enrollment/ApplicationCorrection.jsx';
 import EnrollmentSubmission from './enrollment/EnrollmentSubmission.jsx';
 import AdvisoryClass from './academic/AdvisoryClass.jsx';
 import DesignSystem from './components/DesignSystem.jsx';
@@ -31,6 +32,7 @@ import { AccessDenied, NotFound, Placeholder, StandaloneNotFound } from './compo
 import { firstAllowedPath, legacyRoutes, pages } from './routes/routeConfig.js';
 import AssignedClasses from './academic/AssignedClasses.jsx';
 import EnrollmentRecords from './enrollment/EnrollmentRecords.jsx';
+import ReturningStudents from './enrollment/ReturningStudents.jsx';
 import ReportingMonitoring from './enrollment/ReportingMonitoring.jsx';
 import ClassRecords from './academic/ClassRecords.jsx';
 import CashierRoster from './cashiering/CashierRoster.jsx';
@@ -44,6 +46,7 @@ import CutoverReconciliation from './imports/CutoverReconciliation.jsx';
 const screenByPath = {
   '/academic/class-list': <AssignedClasses />,
   '/enrollment/academic-records': <EnrollmentRecords />,
+  '/enrollment/re-enrollment': <ReturningStudents />,
   '/enrollment/reporting-monitoring': <ReportingMonitoring />,
   '/academic/class-records': <ClassRecords />,
   '/cashiering/students': <CashierRoster />,
@@ -86,18 +89,19 @@ function UnknownPath() {
   return isAuthenticated ? <AppShell><NotFound /></AppShell> : <StandaloneNotFound />;
 }
 
-/** The public application form; signed-in staff see it inside the shell like every other screen. */
-function ApplyRoute() {
+/** A public enrollment page; signed-in staff see it inside the shell like every other screen. */
+function PublicPage({ page: Page }) {
   const { isAuthenticated, loading } = useAuth();
   if (loading) return <p role="status">Checking staff session…</p>;
-  return isAuthenticated ? <AppShell><EnrollmentSubmission /></AppShell> : <EnrollmentSubmission standalone />;
+  return isAuthenticated ? <AppShell><Page /></AppShell> : <Page standalone />;
 }
 
 export default function App() {
   return <Routes>
     <Route path="/login" element={<Navigate to="/sign-in" replace />} />
     <Route path="/sign-in" element={<LoginPage />} />
-    <Route path="/apply" element={<ApplyRoute />} />
+    <Route path="/apply" element={<PublicPage page={EnrollmentSubmission} />} />
+    <Route path="/apply/correct" element={<PublicPage page={ApplicationCorrection} />} />
     <Route element={<RequireAuth />}>
       <Route element={<AppShell />}>
         <Route index element={<HomeRedirect />} />

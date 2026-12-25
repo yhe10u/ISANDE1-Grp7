@@ -3,10 +3,15 @@
 import argparse
 import getpass
 import json
+import os
 import re
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # also under python3 -I
+from demo_only import refuse_real
 
 ROLES = ('REGISTRAR', 'PRINCIPAL', 'ADVISER', 'TEACHER', 'GUIDANCE', 'CASHIER_REF')
 ALL_CAMPUSES = ('ILIGAN', 'KAPATAGAN', 'BUGO')
@@ -61,6 +66,7 @@ def main():
             raise RuntimeError(f'Backend returned HTTP {error.code} for {path.split("?")[0]}; check credentials, account status and scope.') from None
 
     print('Target:', base)
+    refuse_real(base)
     admin_name = input('Administrator username: ').strip()
     admin = call('/api/auth/login', {'username': admin_name, 'password': getpass.getpass('Administrator password: ')})
     if admin['user'].get('passwordChangeRequired'):

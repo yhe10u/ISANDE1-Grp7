@@ -21,6 +21,7 @@ spring:
     validate-on-migrate: true
     validate-migration-naming: true
 ici:
+  environment: ${ICI_ENVIRONMENT:demo}
   import:
     max-file-bytes: 5000000
     max-rows: 20000

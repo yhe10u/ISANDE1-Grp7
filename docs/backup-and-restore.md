@@ -112,6 +112,8 @@ Then test it before you rely on it:
 2. Disconnect the second drive and run the status line. It must print a `PROBLEM`.
 3. Check that a cron mail really arrives. Cron sends mail only if the computer can send mail.
 
+[Monitoring](monitoring.md) also watches the backups and sends its own email through the school's mail server. When it is set up, the morning line is not needed.
+
 A backup needs free space of about twice its own size while it runs. An unencrypted working file exists in `ICI_BACKUP_DIR` during that time. It is private to the account and removed at the end, also when the run fails or is stopped. After a power cut it stays until the next backup removes it, and `status` reports it.
 
 ## Every month: prove that it works
@@ -137,6 +139,8 @@ python3 scripts/backup/ici_backup.py check /path/to/ici-20260601T013000Z.tar.gpg
 ```
 
 `check` and `restore` unpack the backup in the temporary folder, so that needs as much free space as the database. Set `TMPDIR` to use another folder.
+
+To let [Monitoring](monitoring.md) remind you when a check is overdue, set `ICI_BACKUP_DIR` to a folder on that computer before the check. The check then writes `last-check.json` there. Copy that file into the backup folder on the server.
 
 A good result ends with `can be restored`. Warnings above it name anything that still needs attention, such as a database left by an interrupted check.
 

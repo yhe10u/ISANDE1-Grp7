@@ -134,6 +134,7 @@ Edit `.env` before starting:
 
 | Variable | Configuration |
 | --- | --- |
+| `ICI_ENVIRONMENT` | `demo` (default) or `real`. See [Real and demo databases](docs/real-and-demo.md) |
 | `DB_PASSWORD` | Choose a local PostgreSQL password |
 | `DB_USER` | Defaults to `ici_local` |
 | `DB_URL` | Defaults to `jdbc:postgresql://localhost:5432/ici_local` |
@@ -224,7 +225,7 @@ Business endpoints require `Authorization: Bearer <accessToken>`. Detailed reque
 | --- | --- | --- |
 | Authentication | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout` | [Authentication](docs/authentication.md) |
 | Academic setup | `/api/setup/subjects` and calendar resources under `/api/setup` | [Setup API](docs/setup-api.md) |
-| Students | `GET/POST /api/students`, `GET/PUT/DELETE /api/students/{id}`, `GET /api/students/reference-data` | [Student master API](docs/student-master-api.md) |
+| Students | `GET/POST /api/students`, `GET/PUT/DELETE /api/students/{id}`, `PUT /api/students/{id}/details`, `GET /api/students/{id}/changes`, `GET /api/students/reference-data` | [Student master API](docs/student-master-api.md) |
 | Requirements | `GET /api/requirement-types`, `GET /api/applications/{id}/requirements`, `PUT /api/applications/{id}/requirements/{code}` | [Requirement tracking](docs/requirement-tracking-api.md) |
 | Requirement history | `GET /api/applications/{id}/requirements/audit` | [Audit contract](docs/requirement-tracking-api.md) |
 
@@ -313,7 +314,9 @@ For deployed hosting, route `/api` to Spring Boot on the same origin and serve t
 | [Database schema](docs/database-schema.md) | Entity groups, invariants, assumptions, and migrations |
 | [Core relational map](docs/database-erd.md) | Main entity relationships |
 | [Local CI and CD](docs/local-ci-cd.md) | Run every check and deploy a tested build on your own computer |
+| [Real and demo databases](docs/real-and-demo.md) | Keep school records apart from demo data, and what a real start checks |
 | [Backup and restore](docs/backup-and-restore.md) | Encrypted backups, monthly restore check, and recovery steps |
+| [Monitoring](docs/monitoring.md) | Emails a person when the system or the backups stop working |
 | [Authentication](docs/authentication.md) | Token lifecycle, bootstrap, configuration, and security boundaries |
 | [Staff login fix](docs/staff-login-fix.md) | Real role accounts, provisioning, redirects and team handoff |
 | [Academic setup](docs/setup-api.md) | Subject/calendar management API |
@@ -321,6 +324,7 @@ For deployed hosting, route `/api` to Spring Boot on the same origin and serve t
 | [Requirement tracking](docs/requirement-tracking-api.md) | Checklist states, completeness, versioning, and audit API |
 | [Pauline frontend integration](docs/pauline-enrollment-integration.md) | Intake/requirements integration, API additions, collaborator handoff and GC update |
 | [Enrollment workflows](docs/enrollment-workflows.md) | Verification screens, confirmation gates, section configuration and allocation |
+| [Returning students](docs/re-enrollment.md) | Move students to a new term, confirm arrivals, and give back a place |
 | [PR #5 integration review](docs/pr-5-integration-review.md) | Workspace consolidation, compatibility fixes, and verification |
 | [Verification](docs/verification.md) | Test evidence and environment limits |
 

@@ -404,7 +404,7 @@ class Deployment(unittest.TestCase):
 
 class Checks(unittest.TestCase):
     def run_with(self, *jobs):
-        names = ('backend', 'frontend', 'backup', 'scripts')
+        names = ('backend', 'frontend', 'backup', 'scripts', 'monitor')
         with contextlib.ExitStack() as stack:
             for name, job in zip(names, jobs):
                 job.__name__ = name
@@ -425,10 +425,10 @@ class Checks(unittest.TestCase):
 
         def error(runner, source, work):
             raise RuntimeError('unexpected')
-        self.assertEqual(self.run_with(*[lambda *a: good(*a) for _ in range(4)]), (True, True))
-        self.assertEqual(self.run_with(lambda *a: good(*a), lambda *a: bad(*a), lambda *a: good(*a), lambda *a: good(*a)), (False, False))
+        self.assertEqual(self.run_with(*[lambda *a: good(*a) for _ in range(5)]), (True, True))
+        self.assertEqual(self.run_with(lambda *a: good(*a), lambda *a: bad(*a), lambda *a: good(*a), lambda *a: good(*a), lambda *a: good(*a)), (False, False))
         with mock.patch('threading.excepthook'):
-            self.assertEqual(self.run_with(lambda *a: good(*a), lambda *a: good(*a), lambda *a: error(*a), lambda *a: good(*a)), (False, False))
+            self.assertEqual(self.run_with(lambda *a: good(*a), lambda *a: good(*a), lambda *a: error(*a), lambda *a: good(*a), lambda *a: good(*a)), (False, False))
 
     def test_the_first_run_on_a_computer_waits_for_the_database_download(self):
         for downloaded in (False, True):
@@ -446,7 +446,7 @@ class Checks(unittest.TestCase):
                 order.append('ready' if archive.exists() else 'too early')
                 return archive.exists()
             with mock.patch.object(ci, 'server_archive', lambda: archive):
-                self.assertEqual(self.run_with(slow, lambda *a: True, lambda *a: needs(), lambda *a: needs()), (True, True))
+                self.assertEqual(self.run_with(slow, lambda *a: True, lambda *a: needs(), lambda *a: needs(), lambda *a: True), (True, True))
             self.assertNotIn('too early', order)
 
     def test_a_missing_program_is_a_failure(self):
@@ -465,7 +465,7 @@ class Checks(unittest.TestCase):
 
     def test_a_signal_ends_a_run_once_and_can_still_stop_programs(self):
         code = ('import sys, time, os, signal, subprocess; sys.path.insert(0, sys.argv[1]); import common; signal.signal(signal.SIGHUP, signal.SIG_DFL); common.stop_when_asked()\n'
-                'try:\n print("on", flush=True)\n with common.uninterrupted(): time.sleep(0.5); print("whole", flush=True)\n time.sleep(20)\nfinally:\n os.kill(os.getpid(), signal.SIGTERM); os.kill(os.getpid(), signal.SIGINT); child = subprocess.Popen(["sleep", "20"]); child.terminate(); child.wait(5); print("clean", flush=True)')
+                'try:\n with common.uninterrupted(): print("on", flush=True); time.sleep(0.5); print("whole", flush=True)\n time.sleep(20)\nfinally:\n os.kill(os.getpid(), signal.SIGTERM); os.kill(os.getpid(), signal.SIGINT); child = subprocess.Popen(["sleep", "20"]); child.terminate(); child.wait(5); print("clean", flush=True)')
         for number in common.STOPS:
             process = subprocess.Popen([sys.executable, '-B', '-c', code, str(Path(common.__file__).parent)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
             self.assertEqual(process.stdout.readline(), 'on\n')

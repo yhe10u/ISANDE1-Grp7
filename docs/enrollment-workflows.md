@@ -15,7 +15,33 @@ The production React workspace implements the high-fidelity prototype's credenti
 | ICI2-18 | `/enrollment/sections`: section configuration, campus/term/program scope, grade level, room, adviser and capacity; optimistic edits and protected deletion |
 | ICI2-19 | `/enrollment/enrolled`: confirmed student directory, district/transport filters, current capacity meters, section assignment/removal and server-side concurrency checks |
 
+Returning students are moved in bulk from `/enrollment/re-enrollment`, see [returning students](re-enrollment.md). A **provisional** enrollment is a held place: it takes a seat, and it becomes enrolled only through the confirmation described here.
+
 Admin and Registrar roles can use these workflows only in campuses where they hold an eligible grant. Other roles receive 403; inaccessible individual application, section and enrollment IDs receive 404. Lists exclude inaccessible campuses. All mutations set the authenticated audit actor; existing immutable audit triggers retain before/after records.
+
+## Corrections by the applicant
+
+A registrar can let the applicant correct an application that was already sent, so that nobody has to apply twice. Open **Applicants**, choose the applicant, then the **Corrections** tab.
+
+1. Tick the details and the documents to correct, write what is wrong, and create a code. The code is shown once and works for 7 days. Before giving it, make sure you are speaking with the applicant or the parent or guardian on file.
+2. The applicant opens the link or goes to `/apply/correct`, and sees only what was asked for. See [public portal security](public-apply-security.md#4-corrections-to-a-sent-application-applycorrect).
+3. Registrars of the campus get a notification. The tab shows each changed detail and document, before and after.
+
+| Endpoint (`enrollment.manage`, own campuses) | Purpose |
+| --- | --- |
+| `GET /api/applications/{id}/corrections` | Corrections, newest first, with the changes |
+| `POST /api/applications/{id}/corrections` | Body: `{"details":["identity"],"requirementCodes":["PSA"],"message":"...","version":0}` with the **application** version. The reply is the only place where the code appears |
+| `POST /api/applications/{id}/corrections/{correctionId}/cancel` | Body: `{"version":0}` with the **correction** version |
+
+Groups for `details`: `enrollment`, `identity`, `contact`, `background`, `address`, `school`, `guardians`. Campus and term cannot be corrected this way.
+
+- Details can be corrected until a student record is linked. After that, staff correct the student record. Documents can be replaced until enrollment is confirmed.
+- An accepted document (submitted or verified) must be marked invalid before a new file can be requested. A requested document that staff accept while the correction is open is no longer asked for. When nothing else was asked for, the code stops opening and the tab offers only to cancel.
+- The code stops working after the correction is sent. The applicant is told first which requested documents are not attached, and can still send. The tab then lists them as not sent.
+- While a correction of details is open, the application cannot be pre-enlisted or linked to a student. Wait for the applicant, or cancel the correction.
+- A changed name, suffix, birth date or LRN puts every accepted document back to pending and runs the duplicate check again. A "different person" decision is opened again when the two still match. A changed voucher type puts only the voucher document back to pending. Other changes leave documents and decisions alone.
+- A person on file under parents and guardians can be changed or added, but not removed.
+- The applicant list shows "Waiting for applicant" and "Corrected by applicant".
 
 ## Intake and duplicate-detection handoff
 

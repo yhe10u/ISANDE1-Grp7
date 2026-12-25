@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.*;
 import java.util.*;
+import java.util.stream.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -218,8 +219,8 @@ public class OfficialDocumentService {
         var tables = new ArrayList<OfficialDocumentPdf.Table>();
         tables.add(new OfficialDocumentPdf.Table("Student identification", List.of(), List.of("Field", "Recorded value"),
                 List.of(.25f, .75f), List.of(
-                List.of("Student", (student.get("last_name") + ", " + student.get("first_name") + " "
-                        + Objects.toString(student.get("middle_name"), "") + " " + Objects.toString(student.get("suffix"), "")).trim()),
+                List.of("Student", student.get("last_name") + ", " + Stream.of("first_name", "middle_name", "suffix")
+                        .map(part -> Objects.toString(student.get(part), "").trim()).filter(part -> !part.isEmpty()).collect(Collectors.joining(" "))),
                 List.of("Student number", Objects.toString(student.get("student_number"), "Not recorded")),
                 List.of("LRN", Objects.toString(student.get("lrn"), "Not recorded")),
                 List.of("Birth date", Objects.toString(student.get("birth_date"), "Not recorded")),

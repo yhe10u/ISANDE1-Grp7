@@ -72,7 +72,7 @@ public class EnrollmentService {
         actor();db.update("INSERT INTO enrollment_attendance_windows(campus_id,term_id,starts_on,ends_on,approval_note,orientation_starts_on,orientation_ends_on) VALUES(:campus,:term,:start,:end,:note,:orientationStart,:orientationEnd) ON CONFLICT(campus_id,term_id) DO UPDATE SET starts_on=:start,ends_on=:end,approval_note=:note,orientation_starts_on=:orientationStart,orientation_ends_on=:orientationEnd,version=enrollment_attendance_windows.version+1",p);return window(campus,term);
     }
     private void policyLock(Map<String,Object> a){db.queryForObject("SELECT pg_advisory_xact_lock(hashtextextended(:key,0))",Map.of("key","attendance-window:"+a.get("campus_id")+":"+a.get("term_id")),Object.class);}
-    private boolean present(Map<String,Object> a){return Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM orientation_attendance o LEFT JOIN enrollment_attendance_windows w ON w.campus_id=:campus AND w.term_id=:term WHERE o.application_id=:id AND o.status='present' AND (w.campus_id IS NULL OR (o.attendance_date BETWEEN w.starts_on AND w.ends_on OR o.attendance_date BETWEEN w.orientation_starts_on AND w.orientation_ends_on)))",Map.of("id",a.get("id"),"campus",a.get("campus_id"),"term",a.get("term_id")),Boolean.class));}
+    boolean present(Map<String,Object> a){return Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM orientation_attendance o LEFT JOIN enrollment_attendance_windows w ON w.campus_id=:campus AND w.term_id=:term WHERE o.application_id=:id AND o.status='present' AND (w.campus_id IS NULL OR (o.attendance_date BETWEEN w.starts_on AND w.ends_on OR o.attendance_date BETWEEN w.orientation_starts_on AND w.orientation_ends_on)))",Map.of("id",a.get("id"),"campus",a.get("campus_id"),"term",a.get("term_id")),Boolean.class));}
 
     private static final String APPLICATION_FROM="""
         FROM applications a JOIN campuses c ON c.id=a.campus_id JOIN programs p ON p.id=a.program_id
@@ -136,7 +136,14 @@ public class EnrollmentService {
               creds.submitted AS "requirementsSubmitted",creds.mandatory AS "requirementsMandatory",
               EXISTS(SELECT 1 FROM orientation_attendance o WHERE o.application_id=a.id AND o.status='present') AS "attendancePresent",
               e.id AS "enrollmentId",e.version AS "enrollmentVersion",e.status AS "enrollmentStatus",
-              e.section_id AS "sectionId",s.name AS section
+              e.section_id AS "sectionId",s.name AS section,
+              CASE WHEN a.status IN ('submitted','duplicate_flag','under_review','pre_enlisted') THEN
+                (SELECT CASE WHEN x.status='submitted' THEN 'corrected'
+                   WHEN x.status='open' AND x.expires_at>current_timestamp AND (x.detail_groups<>'[]'::jsonb OR EXISTS(
+                     SELECT 1 FROM jsonb_array_elements_text(x.requirement_codes) asked(code) WHERE NOT EXISTS(
+                       SELECT 1 FROM application_requirements r WHERE r.application_id=a.id AND r.requirement_code=asked.code AND r.status IN ('submitted','verified'))))
+                   THEN 'waiting' END
+                 FROM application_corrections x WHERE x.application_id=a.id ORDER BY x.id DESC LIMIT 1) END AS correction
             """+APPLICATION_FROM+where+" ORDER BY a.submitted_at DESC,a.id DESC LIMIT :limit OFFSET :offset",params);
         // Carry the filtered total with the page in the same database exchange.
         // An out-of-range page has no carrier row, so retain an exact-count fallback.
@@ -402,5 +409,5 @@ public class EnrollmentService {
         }
         return transferBlockers(enrollment,target);
     }
-    private String normalizeGrade(String grade){return grade.trim().toLowerCase(Locale.ROOT).replaceFirst("^grade\\s+","");}
+    static String normalizeGrade(String grade){return grade.trim().toLowerCase(Locale.ROOT).replaceFirst("^grade\\s+","");}
 }

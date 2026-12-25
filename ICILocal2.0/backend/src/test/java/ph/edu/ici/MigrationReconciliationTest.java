@@ -21,7 +21,7 @@ class MigrationReconciliationTest {
     @Test void publishedUpstreamV7UpgradesToV21WithoutLosingExistingAccounts(){
         var ds=database();Flyway.configure().dataSource(ds).target("7").load().migrate();var db=new JdbcTemplate(ds);
         db.update("INSERT INTO users(username,email,full_name,password_hash,token_version) VALUES('existing','existing@example.invalid','Existing account','retained-hash',4)");
-        var latest=Flyway.configure().dataSource(ds).load();LocalMigrationBridge.reconcile(latest,false);assertThat(latest.migrate().migrationsExecuted).isEqualTo(24);latest.validate();
+        var latest=Flyway.configure().dataSource(ds).load();LocalMigrationBridge.reconcile(latest,false);assertThat(latest.migrate().migrationsExecuted).isEqualTo(27);latest.validate();
         assertThat(db.queryForObject("SELECT password_hash FROM users WHERE username='existing'",String.class)).isEqualTo("retained-hash");
         assertThat(db.queryForObject("SELECT token_version FROM users WHERE username='existing'",Integer.class)).isEqualTo(4);
         assertThat(db.queryForObject("SELECT count(*) FROM enrollment_attendance_windows",Integer.class)).isZero();
@@ -37,7 +37,7 @@ class MigrationReconciliationTest {
         long offering=db.queryForObject("INSERT INTO class_offerings(section_id,term_id,subject_id,teacher_id) VALUES (?,?,?,?) RETURNING id",Long.class,section,term,subject,staff);
         db.update("INSERT INTO grading_windows(class_id,grading_period_id,term_id,deadline,locked_at,locked_by) VALUES (?,?,?,now(),now(),?)",offering,period,term,staff);
         var before=db.queryForMap("SELECT deadline,locked_at,locked_by FROM grading_windows WHERE class_id=?",offering);
-        var latest=Flyway.configure().dataSource(ds).load();assertThat(latest.migrate().migrationsExecuted).isEqualTo(19);latest.validate();
+        var latest=Flyway.configure().dataSource(ds).load();assertThat(latest.migrate().migrationsExecuted).isEqualTo(22);latest.validate();
         assertThat(db.queryForMap("SELECT deadline,locked_at,locked_by FROM grading_windows WHERE class_id=?",offering)).isEqualTo(before);
         assertThat(db.queryForObject("SELECT count(*) FROM section_grading_windows",Integer.class)).isZero();
         assertThat(latest.migrate().migrationsExecuted).isZero();
@@ -60,7 +60,7 @@ class MigrationReconciliationTest {
         long grade=db.queryForObject("INSERT INTO grades(class_id,enrollment_id,term_id,grading_period_id,mark,state,version) VALUES (?,?,?,?,'INC','submitted',3) RETURNING id",Long.class,offering,enrollment,term,period);
         long correction=db.queryForObject("INSERT INTO grade_corrections(grade_id,original_mark,proposed_value,justification,evidence_storage_key,requested_by) VALUES (?,'INC',85,'Existing justification','legacy-evidence',?) RETURNING id",Long.class,grade,staff);
         var gradeBefore=db.queryForMap("SELECT * FROM grades WHERE id=?",grade);
-        var latest=Flyway.configure().dataSource(ds).load();assertThat(latest.migrate().migrationsExecuted).isEqualTo(18);latest.validate();
+        var latest=Flyway.configure().dataSource(ds).load();assertThat(latest.migrate().migrationsExecuted).isEqualTo(21);latest.validate();
         assertThat(db.queryForMap("SELECT deadline,locked_at,locked_by FROM grading_windows WHERE class_id=?",offering)).isEqualTo(before);
         assertThat(db.queryForObject("SELECT count(*) FROM section_grading_windows",Integer.class)).isZero();
         assertThat(db.queryForMap("SELECT * FROM grades WHERE id=?",grade)).isEqualTo(gradeBefore);
@@ -92,7 +92,7 @@ class MigrationReconciliationTest {
         db.update("INSERT INTO daily_academic_attendance(enrollment_id,attendance_date,status,note) VALUES (?,'2026-06-02','absent','Retained attendance note')",enrollment);
         var before=new LinkedHashMap<String,List<Map<String,Object>>>();
         for(String table:List.of("users","grades","incomplete_cases","withdrawals","guidance_cases","guidance_case_notes","guidance_policies","school_calendar_days","daily_academic_attendance","audit_logs"))before.put(table,db.queryForList("SELECT * FROM "+table));
-        var latest=Flyway.configure().dataSource(ds).load();assertThat(latest.migrate().migrationsExecuted).isEqualTo(15);latest.validate();
+        var latest=Flyway.configure().dataSource(ds).load();assertThat(latest.migrate().migrationsExecuted).isEqualTo(18);latest.validate();
         for(var entry:before.entrySet()){
             var after=db.queryForList("SELECT * FROM "+entry.getKey());
             if(entry.getKey().equals("audit_logs"))assertThat(after).as("Existing audits remain append-only").containsAll(entry.getValue());
@@ -111,8 +111,9 @@ class MigrationReconciliationTest {
         long batch=db.queryForObject("INSERT INTO import_batches(source_name,checksum,source_count) VALUES ('prior.csv',repeat('a',64),3) RETURNING id",Long.class);
         db.update("INSERT INTO import_exceptions(batch_id,row_number,error_code,detail) VALUES (?,2,'PRIOR','Retained exception')",batch);
         var before=db.queryForList("SELECT * FROM students");
-        var latest=Flyway.configure().dataSource(ds).load();assertThat(latest.migrate().migrationsExecuted).isEqualTo(13);latest.validate();
-        assertThat(db.queryForList("SELECT * FROM students")).containsExactlyInAnyOrderElementsOf(before);
+        var latest=Flyway.configure().dataSource(ds).load();assertThat(latest.migrate().migrationsExecuted).isEqualTo(16);latest.validate();
+        // Every column that existed before the upgrade keeps its value; V33 adds correction_reason.
+        assertThat(db.queryForList("SELECT "+String.join(",",before.getFirst().keySet())+" FROM students")).containsExactlyInAnyOrderElementsOf(before);
         assertThat(db.queryForObject("SELECT source_type FROM import_batches WHERE id=?",String.class,batch)).isEqualTo("legacy_student_csv");
         assertThat(db.queryForObject("SELECT severity FROM import_exceptions WHERE batch_id=?",String.class,batch)).isEqualTo("error");
         assertThat(db.queryForObject("SELECT count(*) FROM import_rows",Integer.class)).isZero();
@@ -122,6 +123,38 @@ class MigrationReconciliationTest {
         assertThat(db.queryForObject("SELECT mapping->'fields'->'campus'->>'required' FROM import_column_mappings WHERE is_default AND source_type='legacy_student_csv'",String.class)).isEqualTo("false");
         assertThat(db.queryForObject("SELECT campus_id FROM import_batches WHERE id=?",Long.class,batch)).as("pre-existing batches are not rewritten").isNull();
         assertThat(student).isPositive();assertThat(latest.migrate().migrationsExecuted).isZero();
+    }
+    @Test void publishedV32FillsStudentDetailsOnlyWhereTheApplicationsAgree(){
+        var ds=database();Flyway.configure().dataSource(ds).target("32").load().migrate();var db=new JdbcTemplate(ds);
+        long year=db.queryForObject("INSERT INTO academic_years(label,starts_on,ends_on) VALUES ('Fill year','2026-06-01','2027-05-31') RETURNING id",Long.class);
+        long term=db.queryForObject("INSERT INTO academic_terms(academic_year_id,code,name,starts_on,ends_on) VALUES (?,'T1','Fill term','2026-06-01','2026-12-31') RETURNING id",Long.class,year);
+        String home="{\"street\":\"Purok 1\",\"barangay\":\"Tibanga\",\"city\":\"Iligan\",\"province\":\"Lanao del Norte\"}";
+        String school="\"previousSchoolId\":\"SCH-1\",\"previousSchoolAddress\":\"Iligan City\"";
+        java.util.function.BiFunction<String,String,Long> student=(last,address)->db.queryForObject("INSERT INTO students(student_number,first_name,last_name,birth_date,previous_school_name,address) VALUES (?,'Juan',?,'2009-01-01','Test High School',CAST(? AS jsonb)) RETURNING id",Long.class,"F-"+UUID.randomUUID(),last,address);
+        interface Apply{void to(long student,String status,String school,String profile);}
+        Apply apply=(id,status,schoolName,profile)->db.update("INSERT INTO applications(application_number,campus_id,term_id,program_id,student_id,category,first_name,last_name,birth_date,status,previous_school,profile) SELECT ?,c.id,?,p.id,?,'new','Juan','Student','2009-01-01',?,?,CAST(? AS jsonb) FROM campuses c,programs p WHERE c.code='ILIGAN' AND p.code='STEM'","APP-"+UUID.randomUUID(),term,id,status,schoolName,profile);
+
+        long one=student.apply("Cruz","{}");apply.to(one,"pre_enlisted"," test high school ","{\"suffix\":\"Jr.\",\"address\":"+home+","+school+"}");
+        long nullAddress=student.apply("Reyes","null");apply.to(nullAddress,"enrolled","Another School","{\"suffix\":\"iii\",\"address\":"+home+","+school+"}");apply.to(nullAddress,"enrolled","Another School","{\"suffix\":\"III.\",\"address\":"+home+"}");
+        long disagree=student.apply("Santos","{\"city\":\"Kapatagan\"}");apply.to(disagree,"enrolled",null,"{\"suffix\":\"Jr\",\"address\":"+home+"}");apply.to(disagree,"enrolled",null,"{\"suffix\":null,\"address\":"+home+"}");
+        long moved=student.apply("Flores","{}");apply.to(moved,"enrolled","Test High School","{\"address\":"+home+","+school+"}");
+        apply.to(moved,"enrolled","Test High School","{\"address\":"+home.replace("Purok 1","Purok 2")+","+school.replace("SCH-1","SCH-2").replace("Iligan City","Bugo")+"}");
+        long unknown=student.apply("Garcia","[\"Purok 9\"]");apply.to(unknown,"enrolled",null,"{\"suffix\":\"N/A\",\"address\":"+home+"}");
+        long repeated=student.apply("Dela Cruz, Jr.","{}");apply.to(repeated,"enrolled",null,"{\"suffix\":\"Jr.\"}");
+        long existing=student.apply("Lopez","{}");db.update("UPDATE students SET suffix='Sr.' WHERE id=?",existing);apply.to(existing,"enrolled",null,"{\"suffix\":\"Jr.\"}");
+        long rejected=student.apply("Ramos","{}");apply.to(rejected,"rejected","Test High School","{\"suffix\":\"Jr.\",\"address\":"+home+","+school+"}");
+        long staffOnly=student.apply("Torres","{}");apply.to(staffOnly,"enrolled",null,"{\"gradeLevel\":\"11\"}");apply.to(staffOnly,"enrolled",null,"{\"suffix\":\"II\",\"address\":\"not an object\"}");
+
+        var latest=Flyway.configure().dataSource(ds).load();assertThat(latest.migrate().migrationsExecuted).isGreaterThanOrEqualTo(1);latest.validate();
+        String read="SELECT suffix,address->>'street' AS street,previous_school_id,previous_school_address,version FROM students WHERE id=?";
+        assertThat(db.queryForMap(read,one)).containsEntry("suffix","Jr.").containsEntry("street","Purok 1").containsEntry("previous_school_id","SCH-1").containsEntry("previous_school_address","Iligan City").containsEntry("version",1);
+        assertThat(db.queryForMap(read,nullAddress)).as("two that agree, for a different school").containsEntry("suffix","III.").containsEntry("street","Purok 1").containsEntry("previous_school_id",null).containsEntry("version",1);
+        assertThat(db.queryForMap(read,staffOnly)).as("an application that never asked does not count as a disagreement").containsEntry("suffix","II").containsEntry("street",null);
+        assertThat(db.queryForMap(read,existing)).containsEntry("suffix","Sr.").containsEntry("version",0);
+        for(long skipped:List.of(disagree,moved,unknown,repeated,rejected))assertThat(db.queryForMap(read,skipped)).containsEntry("suffix",null).containsEntry("street",null).containsEntry("previous_school_id",null).containsEntry("previous_school_address",null).containsEntry("version",0);
+        assertThat(db.queryForObject("SELECT address::text FROM students WHERE id=?",String.class,unknown)).isEqualTo("[\"Purok 9\"]");
+        assertThat(db.queryForMap("SELECT actor_id,new_data->>'correction_reason' AS reason FROM audit_logs WHERE table_name='students' AND operation='UPDATE' AND new_data->>'id'=?",Long.toString(one)))
+            .containsEntry("actor_id",null).containsEntry("reason","Filled from the application on file (system update)");
     }
     @Test void importStagingConstraintsRejectInconsistentRowsAndDuplicateFiles(){
         var ds=database();Flyway.configure().dataSource(ds).load().migrate();var db=new JdbcTemplate(ds);
@@ -154,7 +187,7 @@ class MigrationReconciliationTest {
         long student=db.queryForObject("INSERT INTO students(student_number,first_name,last_name,birth_date) VALUES ('V21-STUDENT','Created','Student','2009-01-01') RETURNING id",Long.class);
         long oldBatch=db.queryForObject("INSERT INTO import_batches(source_name,checksum,source_count,status,valid_count,campus_id) VALUES ('v20.csv',repeat('a',64),1,'validated',1,?) RETURNING id",Long.class,campus);
         db.update("INSERT INTO import_rows(batch_id,row_number,status,campus_id,normalized_values) VALUES (?,2,'valid',?,'{}')",oldBatch,campus);
-        var latest=Flyway.configure().dataSource(ds).load();assertThat(latest.migrate().migrationsExecuted).isEqualTo(11);latest.validate();
+        var latest=Flyway.configure().dataSource(ds).load();assertThat(latest.migrate().migrationsExecuted).isEqualTo(14);latest.validate();
         assertThat(db.queryForObject("SELECT source_type FROM import_rows WHERE batch_id=?",String.class,oldBatch)).isEqualTo("legacy_student_csv");
         assertThat(db.queryForMap("SELECT is_default,real_file_validated FROM import_column_mappings WHERE source_type='legacy_grade_matrix_csv'")).containsEntry("is_default",true).containsEntry("real_file_validated",false);
         assertThat(db.queryForObject("SELECT is_default FROM import_column_mappings WHERE source_type='legacy_student_csv'",Boolean.class)).as("one default per source type").isTrue();
@@ -224,8 +257,8 @@ class MigrationReconciliationTest {
         var latest=Flyway.configure().dataSource(ds).load();
         assertThatThrownBy(()->LocalMigrationBridge.reconcile(latest,false)).hasMessageContaining("explicitly set");
         assertThat(db.queryForObject("SELECT script FROM flyway_schema_history WHERE version='6'",String.class)).isEqualTo("V6__requirement_verification_metadata.sql");
-        LocalMigrationBridge.reconcile(latest,true);assertThat(latest.migrate().migrationsExecuted).isEqualTo(20);latest.validate();
-        assertThat(latest.info().current().getVersion().getVersion()).isEqualTo("31");
+        LocalMigrationBridge.reconcile(latest,true);assertThat(latest.migrate().migrationsExecuted).isEqualTo(23);latest.validate();
+        assertThat(latest.info().current().getVersion().getVersion()).isEqualTo("34");
         assertThat(db.queryForObject("SELECT token_version FROM users WHERE id=?",Integer.class,id)).isEqualTo(8);
         assertThat(db.queryForObject("SELECT password_hash FROM users WHERE id=?",String.class,id)).isEqualTo("unchanged-hash");
         assertThat(db.queryForObject("SELECT count(*) FROM audit_logs",Integer.class)).isGreaterThanOrEqualTo(audits);

@@ -42,7 +42,7 @@ public class AcademicHistoryService {
                 .addValue("limit",size).addValue("offset",(long)page*size);
         String where=" WHERE "+STUDENT_IN_SCOPE+" AND (concat_ws(' ',st.first_name,st.middle_name,st.last_name) ILIKE :search ESCAPE '!' OR st.student_number ILIKE :search ESCAPE '!' OR st.lrn ILIKE :search ESCAPE '!')";
         long total=db.queryForObject("SELECT count(*) FROM students st"+where,params,Long.class);
-        var items=db.queryForList("SELECT st.id,st.first_name,st.middle_name,st.last_name,st.student_number,st.lrn,st.active FROM students st"+where+" ORDER BY st.last_name,st.first_name,st.id LIMIT :limit OFFSET :offset",params);
+        var items=db.queryForList("SELECT st.id,st.first_name,st.middle_name,st.last_name,st.suffix,st.student_number,st.lrn,st.active FROM students st"+where+" ORDER BY st.last_name,st.first_name,st.id LIMIT :limit OFFSET :offset",params);
         return Map.of("items",items,"total",total,"page",page,"size",size);
     }
 
@@ -52,12 +52,15 @@ public class AcademicHistoryService {
         var students=scope.isEmpty()?List.<Map<String,Object>>of():db.queryForList("""
             SELECT st.id,st.student_number AS "studentNumber",
                    concat_ws(' ',st.first_name,st.middle_name,st.last_name,st.suffix) AS name,
-                   st.lrn,st.birth_date AS "birthDate",st.active,st.voucher_code AS "voucherCode",c.name AS campus,
+                   st.lrn,st.birth_date AS "birthDate",st.active,st.voucher_code AS "voucherCode",c.name AS campus,st.campus_id AS "campusId",
                    p.code AS program,p.name AS "programName"
             FROM students st LEFT JOIN campuses c ON c.id=st.campus_id LEFT JOIN programs p ON p.id=st.program_id
             WHERE st.id=:id AND\s"""+STUDENT_IN_SCOPE,Map.of("id",studentId,"scope",scope));
         if(students.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Student not found.");
         var studentRecord=new LinkedHashMap<String,Object>(students.getFirst());
+        // Personal details are corrected only by the student's own campus; anyone else who manages enrollment is told whom to ask.
+        var homeCampus=(Number)studentRecord.remove("campusId");var managed=accessPolicy.campuses("enrollment.manage");
+        studentRecord.put("detailsAccess",homeCampus==null||managed.isEmpty()?"none":managed.contains(homeCampus.longValue())?"edit":"home_campus");
         var params=Map.<String,Object>of("student",studentId,"scope",scope);
 
         // One row per enrolled term, newest first.
@@ -135,7 +138,9 @@ public class AcademicHistoryService {
         var applications=db.queryForList("""
             SELECT id,application_number,campus_id,student_id,voucher_code FROM applications
             WHERE student_id=:student AND campus_id IN (:scope)
-            ORDER BY submitted_at DESC NULLS LAST,id DESC LIMIT 1
+            ORDER BY status IN ('rejected','withdrawn'),
+              EXISTS(SELECT 1 FROM enrollments e WHERE e.application_id=applications.id AND e.status='provisional'), -- a held place is not the current term yet
+              submitted_at DESC NULLS LAST,id DESC LIMIT 1
             """,params);
         if(!applications.isEmpty()){
             var application=applications.getFirst();

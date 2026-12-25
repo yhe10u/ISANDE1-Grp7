@@ -10,9 +10,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Service;
 
 @Service
+@DependsOn("environmentCheck") // which lists a bad key together with the other problems
 public class TokenService {
     public record Issued(String accessToken, Instant expiresAt) {}
     private final SecretKey key;

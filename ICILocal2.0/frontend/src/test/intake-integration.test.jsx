@@ -73,3 +73,49 @@ it('opens the list already filtered to open credentials',async()=>{
  expect(screen.getByLabelText('Documents')).toHaveValue('Open');
  await waitFor(()=>expect(sent(p=>p.get('requirementsStatus')==='Open')).toBe(true));
 });
+function showDetails(){render(<MemoryRouter initialEntries={['/enrollment/applicants/10']}><EnrollmentWorkspace screen="details"/></MemoryRouter>);}
+const valueOf=label=>screen.getByText(label).parentElement;
+it('shows the suffix, address and guardians the family gave until the application is linked',async()=>{
+ data.profile={...data.profile,suffix:'Jr.',address:{street:'Purok 1',barangay:'Tibanga',city:'Iligan',province:'Lanao del Norte'}};
+ showDetails();await screen.findByRole('heading',{name:'Personal information'});
+ expect(valueOf('Suffix')).toHaveTextContent('Jr.');expect(valueOf('Home address')).toHaveTextContent('Purok 1, Tibanga, Iligan, Lanao del Norte');
+ expect(valueOf('Parent / guardian contacts')).toHaveTextContent('Maria Santos (Mother, 09912345678)');
+});
+it('shows the corrected student record once the application is linked',async()=>{
+ const usual=apiRequest.getMockImplementation();
+ apiRequest.mockImplementation(async(path,options)=>path==='/api/students/7'?{id:7,suffix:null,sex:'Female',address:{street:'New Street',city:'Bugo'},guardians:[{full_name:'Corrected Guardian',relationship:'aunt',phone:null,is_primary:true}]}:usual(path,options));
+ data={...data,studentId:7,status:'pre_enlisted',profile:{...data.profile,suffix:'Jr.',sex:'Male',address:{street:'Purok 1'}}};
+ showDetails();
+ await waitFor(()=>expect(valueOf('Home address')).toHaveTextContent('New Street, Bugo'));
+ expect(valueOf('Suffix')).toHaveTextContent('Not provided');expect(valueOf('Sex')).toHaveTextContent('Female');
+ expect(valueOf('Parent / guardian contacts')).toHaveTextContent('Corrected Guardian (Aunt, primary contact)');expect(valueOf('Parent / guardian contacts')).not.toHaveTextContent('Maria Santos');
+});
+const linkTo=(student,profile)=>{
+ const usual=apiRequest.getMockImplementation();
+ apiRequest.mockImplementation(async(path,options)=>path==='/api/students/7'?{id:7,first_name:'Ana',last_name:'Santos',suffix:null,sex:null,address:{},guardians:[],...student}:usual(path,options));
+ data={...data,studentId:7,profile};
+};
+const given=()=>screen.queryByText(/The application gave details that differ/);
+it('says what the application gave when the linked student record differs, with a link to correct it',async()=>{
+ linkTo({suffix:null,address:{street:'New Street',city:'Bugo'},guardians:[{full_name:'Maria Santos',relationship:'mother',phone:'09110000000'},{full_name:'Jose Santos',relationship:'father',phone:null}]},
+  {suffix:'Jr.',address:{street:'Purok 1',barangay:'Tibanga',city:'Iligan',province:'Lanao del Norte'},guardians:[{fullName:'Maria Santos',relationship:'mother',phone:'09912345678'},{fullName:'Jose Santos',relationship:'father',phone:null}]});
+ showDetails();await waitFor(()=>expect(given()).toBeInTheDocument());
+ const items=[...given().parentElement.querySelectorAll('li')].map(item=>item.textContent);
+ expect(items).toEqual(['Suffix: Jr.','Home address: Purok 1, Tibanga, Iligan, Lanao del Norte','Parent or guardian: Maria Santos (Mother, 09912345678)']);
+ expect(screen.getByRole('link',{name:'Academic History, Details'})).toHaveAttribute('href','/academic/registrar-records?studentId=7&tab=details');
+ expect(valueOf('Suffix')).toHaveTextContent('Not provided');
+});
+it('does not present copied values as an answer of the family when staff moved the student to a new term',async()=>{
+ linkTo({sex:'Female'},{sex:'Male',suffix:'Jr.',reenrolledFrom:{enrollmentId:4,termId:2}});
+ showDetails();await waitFor(()=>expect(valueOf('Sex')).toHaveTextContent('Female'));
+ expect(given()).not.toBeInTheDocument();
+});
+it('does not point out spelling of the same values, blanks, or a suffix that acceptance leaves out',async()=>{
+ linkTo({last_name:'Dela Cruz Jr.',sex:'Female',address:{street:'Purok 1',barangay:'Tibanga',city:'Iligan',province:'Lanao del Norte',postalCode:'9200'},guardians:[{full_name:'Maria  Santos',relationship:'Mother',phone:'+63 991 234 5678'}]},
+  {suffix:'JR',sex:'female',address:{street:'purok 1',barangay:'Tibanga ',city:'Iligan',province:null},guardians:[{fullName:'Maria Santos',relationship:'mother',phone:'09912345678'}]});
+ showDetails();await waitFor(()=>expect(valueOf('Sex')).toHaveTextContent('Female'));
+ expect(given()).not.toBeInTheDocument();
+ cleanup();linkTo({},{suffix:'N/A'});
+ showDetails();await waitFor(()=>expect(valueOf('Suffix')).toHaveTextContent('Not provided'));
+ expect(given()).not.toBeInTheDocument();
+});

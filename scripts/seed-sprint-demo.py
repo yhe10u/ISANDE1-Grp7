@@ -7,9 +7,13 @@ import json
 import os
 from pathlib import Path
 import secrets
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # also under python3 -I
+from demo_only import refuse_real
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / '.demo-sprint-seed.json'
@@ -41,6 +45,7 @@ def main():
                 detail = 'Request rejected'
             raise RuntimeError(f'{method} {path}: HTTP {error.code}: {detail}') from None
 
+    refuse_real(base)
     username = input('App administrator username [linus_admin]: ').strip() or 'linus_admin'
     signed = call('/auth/login', 'POST', {'username': username, 'password': getpass.getpass('App administrator password: ')})
     token = signed['accessToken']

@@ -18,10 +18,14 @@ import getpass
 import json
 import os
 import random
+import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # also under python3 -I
+from demo_only import refuse_real
 
 FIRST = ['Maria', 'Jose', 'Angela', 'Miguel', 'Sofia', 'Carlo', 'Isabel', 'Rafael', 'Patricia', 'Daniel',
          'Camille', 'Joshua', 'Bianca', 'Lorenzo', 'Katrina', 'Gabriel', 'Nicole', 'Adrian', 'Louise', 'Emmanuel']
@@ -78,6 +82,7 @@ def main():
         except urllib.error.URLError:
             raise RuntimeError(f'Cannot reach {base}. Start the backend first (python3 run-review.py).') from None
 
+    refuse_real(base)
     print('Creates NEW demo records: term, subject, three staff logins, one section with enrolled students, a class, an adviser and a few applicants in progress.')
     print('No records are deleted or overwritten.')
     username = os.environ.get('ICI_DEMO_ADMIN_USERNAME') or input('Administrator username [linus_admin]: ').strip() or 'linus_admin'

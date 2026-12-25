@@ -40,6 +40,7 @@
 | `approval` | `GradeResolutionService.reviewCorrection()` approves or rejects a correction | Requesting teacher (`grade_corrections.requested_by`, in-app + email) | `/academic/progress-reports` |
 | `approval` | `WithdrawalService.decide()` advances or rejects a withdrawal clearance | Next clearance office (`ROLE_PRINCIPAL` → `ROLE_CASHIER_REF`) or `ROLE_REGISTRAR` on completion/rejection (in-app + email) | `/academic/withdrawal-approvals` or `/cashiering/clearances` |
 | `grade_deadline` | `GradingWindowService.deadline()` sets/updates a grading window deadline | All active subject teachers assigned to the section (in-app + email) | `/academic/grade-entry` |
+| `application_correction` | `ApplicationCorrectionService.submit()` saves a correction sent by an applicant | Active campus `ROLE_REGISTRAR` users (in-app + email). Names the applicant and the application number only | `/enrollment/queue?applicationId={id}&tab=corrections` |
 
 ---
 

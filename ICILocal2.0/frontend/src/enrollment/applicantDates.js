@@ -16,6 +16,11 @@ export function lastUpdated(row) {
 
 export const formatDay = date => (date ? date.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' }) : '—');
 
+export function formatMoment(value) {
+  const date = parseStamp(value);
+  return date ? date.toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+}
+
 export function relativeDay(date, now = new Date()) {
   if (!date) return '—';
   const midnight = value => new Date(value.getFullYear(), value.getMonth(), value.getDate());
