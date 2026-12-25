@@ -304,7 +304,7 @@ export function PortalPage({ children }) {
     <div className="submission-standalone">
       <header className="submission-standalone-header">
         <div className="submission-standalone-brand">
-          <BrandLogo product="" />
+          <BrandLogo />
           <div>
             <strong>Iligan Computer Institute</strong>
             <span>Prospective Student Enrollment Portal</span>

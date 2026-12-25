@@ -1,20 +1,20 @@
-import { documentLogoUrl } from '../branding.js';
+import { taglineLogoUrl } from '../branding.js';
 import {jsPDF} from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {gradeFor,gradeText,periodColumns,statusLabel} from './historyFormat.js';
 
-const HEAD={fillColor:[7,91,128]};
+const HEAD={fillColor:[1,120,126]};
 const LEFT=40;
 
 export async function downloadHistoryPdf(data){
-  const response = await fetch(documentLogoUrl);
+  const response = await fetch(taglineLogoUrl);
   if (!response.ok) throw new Error('The PDF logo could not be loaded.');
   const logo = new Uint8Array(await response.arrayBuffer());
   const {student,terms,sectionChanges,credentials}=data;
   const doc=new jsPDF({unit:'pt',format:'a4'});
-  doc.addImage(logo, 'PNG', doc.internal.pageSize.getWidth() - LEFT - 88, 28, 88, 40.2);
+  doc.addImage(logo, 'PNG', doc.internal.pageSize.getWidth() - LEFT - 120, 28, 120, 120 * 346 / 1481);
   doc.setFontSize(16);doc.text('Consolidated Student Academic History',LEFT,48);
-  doc.setFontSize(10);doc.setTextColor(90);
+  doc.setFontSize(10);doc.setTextColor(111);
   doc.text('Iligan Computer Institute',LEFT,64);
   doc.text(`Generated ${new Date().toLocaleString()}`,LEFT,78);
   doc.setTextColor(0);

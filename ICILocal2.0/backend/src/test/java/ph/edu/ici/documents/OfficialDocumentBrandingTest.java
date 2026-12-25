@@ -5,6 +5,7 @@ import java.util.Map;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.junit.jupiter.api.Test;
+import ph.edu.ici.reporting.ReportDocuments;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -37,4 +38,18 @@ class OfficialDocumentBrandingTest {
         }
     }
 
+    @Test
+    void reportsEmbedTheOfficialLogo() throws Exception {
+        try (var asset = getClass().getResourceAsStream("/branding/ici-logo-tagline.png");
+             var document = Loader.loadPDF(ReportDocuments.pdf("Sample report", List.of("Synthetic row")))) {
+            assertThat(asset).isNotNull();
+            var resources = document.getPage(0).getResources();
+            var actual = (PDImageXObject) resources.getXObject(resources.getXObjectNames().iterator().next());
+            var expected = PDImageXObject.createFromByteArray(document, asset.readAllBytes(), "expected logo");
+            try (var actualPixels = actual.getCOSObject().createInputStream();
+                 var expectedPixels = expected.getCOSObject().createInputStream()) {
+                assertThat(actualPixels.readAllBytes()).isEqualTo(expectedPixels.readAllBytes());
+            }
+        }
+    }
 }

@@ -2,12 +2,12 @@ import { logoUrl, taglineLogoUrl } from '../branding.js';
 import './brand-logo.css';
 
 /**
- * The ICI logo followed by the product name. The manual does not allow anything to be added to the logo, so
- * "Local 2.0" is ordinary text outside the logo's clear space. `tagline` shows the full logo and stacks the name below it.
+ * The official ICI logo, for screens outside the signed-in app. `tagline` shows the full logo with the product name below it,
+ * as ordinary text outside the logo's clear space, because the manual does not allow anything to be added to the logo.
  */
-export function BrandLogo({ tagline = false, product = tagline ? 'ICI Local 2.0' : 'Local 2.0' }) {
+export function BrandLogo({ tagline = false }) {
   return <span className={`brand-logo${tagline ? ' brand-logo-stacked' : ''}`} role="img" aria-label="ICI Local 2.0">
     <img src={tagline ? taglineLogoUrl : logoUrl} alt="" />
-    {product && <span className="brand-logo-product" aria-hidden="true">{product}</span>}
+    {tagline && <span className="brand-logo-product" aria-hidden="true">ICI Local 2.0</span>}
   </span>;
 }
