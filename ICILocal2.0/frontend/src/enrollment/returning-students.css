@@ -1,0 +1,51 @@
+/* Returning Students. Nothing here may set overflow around the tables (sticky header, see ui/data-table.css). */
+.ret-screen label { margin: 0; }
+.ret-header { margin-bottom: 8px; }
+.ret-header h1 { margin: 0; font-size: 24px; line-height: 32px; }
+.ret-lead { margin: 14px 0; color: var(--ink-2); font-size: 14px; }
+
+.ret-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 12px; margin-bottom: 12px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
+.ret-choice { display: grid; gap: 4px; min-width: 0; }
+.ret-choices label { color: var(--ink-2); font-size: 12px; font-weight: 600; }
+.ret-choices select, .ret-choices input { width: 100%; height: var(--control-height); margin: 0; padding: 0 8px; font-size: 14px; font-weight: 400; }
+.ret-choices .ui-btn { justify-self: start; }
+.ret-choices .ret-dates { align-self: center; margin: 0; color: var(--ink-2); font-size: 13px; }
+
+.ret-notices p { margin: 0 0 8px; padding: 10px 14px; border-radius: var(--radius-control); background: var(--wash); font-size: 14px; }
+.ret-progress, .ret-outcome { margin: 12px 0; }
+.ret-retry { margin-left: 12px; }
+
+.ret-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 12px 0; }
+.ret-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ret-screen .ret-all { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; }
+.ret-all input, .ret-tick input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand); }
+.ret-tick { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; }
+.ret-table { background: var(--surface); }
+.ret-table strong { font-weight: 600; }
+.ret-reasons, .ret-summary { margin: 0; padding: 0; list-style: none; }
+.ret-summary { display: grid; gap: 6px; margin: 12px 0; }
+.ret-empty { padding: 24px 0; color: var(--ink-2); }
+.ret-screen .enrollment-pagination { padding: 10px 0; }
+
+.ret-actions { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 12px 0; border-top: 1px solid var(--line); background: var(--canvas); }
+.ret-actions p { flex: 1 1 260px; margin: 0; font-size: 14px; }
+.ret-screen .ret-reason { display: grid; gap: 4px; margin-top: 12px; font-weight: 600; }
+.ret-reason textarea { width: 100%; margin: 0; padding: 10px; border: 1px solid var(--control-line); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font-weight: 400; resize: vertical; }
+
+@media (max-width: 900px) { .ret-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ret-screen .ret-all { min-height: 44px; } }
+@media (max-width: 700px) {
+  /* The tick box sits beside the name instead of taking a line of its own. */
+  .ret-table tr { position: relative; }
+  .ret-table td:first-child { position: absolute; top: 6px; right: 6px; width: auto; }
+  .ret-table td.is-card-title { min-height: 44px; padding-right: 52px; }
+  .ret-tick { min-width: 44px; min-height: 44px; }
+  .ret-reasons { text-align: right; }
+}
+@media (max-width: 600px) {
+  .ret-choices { grid-template-columns: 1fr; }
+  .ret-choices .ui-btn { width: 100%; }
+  /* Pinned, it would cover a quarter of the screen. */
+  .ret-actions { position: static; }
+  .ret-actions .ui-btn { flex: 1 1 100%; }
+  .ret-actions p { flex-basis: 100%; }
+}

@@ -15,6 +15,8 @@ The production React workspace implements the high-fidelity prototype's credenti
 | ICI2-18 | `/enrollment/sections`: section configuration, campus/term/program scope, grade level, room, adviser and capacity; optimistic edits and protected deletion |
 | ICI2-19 | `/enrollment/enrolled`: confirmed student directory, district/transport filters, current capacity meters, section assignment/removal and server-side concurrency checks |
 
+Returning students are moved in bulk from `/enrollment/re-enrollment`, see [returning students](re-enrollment.md). A **provisional** enrollment is a held place: it takes a seat, and it becomes enrolled only through the confirmation described here.
+
 Admin and Registrar roles can use these workflows only in campuses where they hold an eligible grant. Other roles receive 403; inaccessible individual application, section and enrollment IDs receive 404. Lists exclude inaccessible campuses. All mutations set the authenticated audit actor; existing immutable audit triggers retain before/after records.
 
 ## Intake and duplicate-detection handoff

@@ -135,7 +135,7 @@ public class AcademicHistoryService {
         var applications=db.queryForList("""
             SELECT id,application_number,campus_id,student_id,voucher_code FROM applications
             WHERE student_id=:student AND campus_id IN (:scope)
-            ORDER BY submitted_at DESC NULLS LAST,id DESC LIMIT 1
+            ORDER BY status IN ('rejected','withdrawn'),submitted_at DESC NULLS LAST,id DESC LIMIT 1
             """,params);
         if(!applications.isEmpty()){
             var application=applications.getFirst();

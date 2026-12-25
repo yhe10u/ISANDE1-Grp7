@@ -68,6 +68,24 @@ describe('Academic History master-detail (ICI2-103)', () => {
     expect(document.body).not.toHaveTextContent('3f2a9c1d-7b4e');
   });
 
+  it('describes the confirmed term, not a place held for the next one', async () => {
+    const normal = apiRequest.getMockImplementation();
+    const held = { ...history.terms[0], enrollmentId: 51, term: 'Second Term', status: 'provisional', section: null, subjects: [] };
+    apiRequest.mockImplementation(async path => (path === '/api/academic/history/students/1' ? { ...history, terms: [held, history.terms[0]] } : normal(path)));
+    show('/academic/registrar-records?studentId=1');
+    const record = await screen.findByRole('article', { name: 'Academic record for Ana Santos' });
+    expect(within(record.querySelector('header')).getByText('Enrolled')).toBeInTheDocument();
+    expect(within(record.querySelector('.ah-stats')).getByText('2026-2027, First Term')).toBeInTheDocument();
+  });
+
+  it('shows a held place when the student has no other term', async () => {
+    const normal = apiRequest.getMockImplementation();
+    apiRequest.mockImplementation(async path => (path === '/api/academic/history/students/1' ? { ...history, terms: [{ ...history.terms[0], status: 'provisional', subjects: [] }] } : normal(path)));
+    show('/academic/registrar-records?studentId=1');
+    const record = await screen.findByRole('article', { name: 'Academic record for Ana Santos' });
+    expect(within(record.querySelector('header')).getByText('Pre-enlisted')).toBeInTheDocument();
+  });
+
   it('opens a record without reloading the list and puts the student in the URL', async () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: /Ana Santos/ }));

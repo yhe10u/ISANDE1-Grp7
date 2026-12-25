@@ -189,7 +189,8 @@ function StudentRecord({ studentId, tab, onTab }) {
 
   const summary = useMemo(() => {
     if (!data) return null;
-    const latest = data.terms[0];
+    // A place held for the next term is not the term the student is in.
+    const latest = data.terms.find(term => term.status !== 'provisional') ?? data.terms[0];
     const average = generalAverage(data.terms.find(term => generalAverage(term)));
     const openIncomplete = (data.incompleteCases || []).filter(item => item.status !== 'resolved').length;
     const notes = (data.incompleteCases || []).length + (data.withdrawals || []).length + (data.adviserChanges || []).length;
