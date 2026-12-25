@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Failure, Pager } from '../EnrollmentWorkspace.jsx';
 import { StatTile, StatusChip } from '../ui/components.jsx';
-import { emptyRosterFilters, exportRoster, loadRoster, voucherGroups } from './cashierApi.js';
+import { emptyRosterFilters, exportRoster, loadRoster, loadRosterChoices, voucherGroups } from './cashierApi.js';
 import '../academic/academic-screens.css';
 import '../academic/records-screens.css';
 
@@ -14,48 +14,38 @@ function formatTime(value) {
   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-/**
- * The cashier role has no access to the shared report filter catalog, so the campus, term and section
- * choices come from the roster rows themselves. Every page loaded adds to what can be picked.
- */
-function mergeChoices(current, items) {
-  const next = { campuses: new Map(current.campuses), terms: new Map(current.terms), sections: new Map(current.sections) };
-  for (const row of items ?? []) {
-    if (row.campusId) next.campuses.set(String(row.campusId), row.campus);
-    if (row.termId) next.terms.set(String(row.termId), { label: `${row.academicYear}, ${row.term}`, campusId: String(row.campusId) });
-    if (row.sectionId) next.sections.set(String(row.sectionId), { label: row.section, termId: String(row.termId), campusId: String(row.campusId) });
-  }
-  return next;
-}
+/** One [id, label] choice for each different id in the rows. */
+const choicesOf = (rows, key, label) => [...new Map(rows.filter(row => row[key]).map(row => [String(row[key]), label(row)]))];
 
 export default function CashierRoster() {
   const [draft, setDraft] = useState(emptyRosterFilters);
   const [applied, setApplied] = useState(emptyRosterFilters);
   const [page, setPage] = useState(0);
   const [roster, setRoster] = useState({ status: 'loading', data: null, error: '' });
-  const [choices, setChoices] = useState({ campuses: new Map(), terms: new Map(), sections: new Map() });
+  // The cashier role has no access to the shared report filter catalog, so these rows come from the roster's own list.
+  const [choices, setChoices] = useState([]);
+  const [choicesError, setChoicesError] = useState('');
   const [codes, setCodes] = useState([]);
   const [revision, setRevision] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [exportNote, setExportNote] = useState({ error: '', done: '' });
 
-  // A wide first read seeds the filter choices.
   useEffect(() => {
     let active = true;
-    loadRoster(emptyRosterFilters, 0, { size: 100 }).then(data => {
-      if (!active) return;
-      setChoices(current => mergeChoices(current, data?.items));
-      setCodes(current => [...new Set([...current, ...(data?.vouchers ?? []).map(item => item.voucher)])]);
-    }).catch(() => { /* the main read below reports failures */ });
+    setChoicesError('');
+    loadRosterChoices().then(data => {
+      if (active) setChoices(data?.items ?? []);
+    }).catch(failure => {
+      if (active) setChoicesError(failure?.message || 'The filter choices could not be loaded.');
+    });
     return () => { active = false; };
-  }, []);
+  }, [revision]);
 
   useEffect(() => {
     const controller = new AbortController();
     setRoster(current => ({ ...current, status: 'loading', error: '' }));
     loadRoster(applied, page, { signal: controller.signal }).then(data => {
       setRoster({ status: 'ready', data, error: '' });
-      setChoices(current => mergeChoices(current, data?.items));
       setCodes(current => [...new Set([...current, ...(data?.vouchers ?? []).map(item => item.voucher)])]);
     }).catch(failure => {
       if (failure?.name === 'AbortError') return;
@@ -64,9 +54,16 @@ export default function CashierRoster() {
     return () => controller.abort();
   }, [applied, page, revision]);
 
-  const terms = useMemo(() => [...choices.terms].filter(([, term]) => !draft.campusId || term.campusId === draft.campusId), [choices.terms, draft.campusId]);
-  const sections = useMemo(() => [...choices.sections].filter(([, section]) =>
-    (!draft.campusId || section.campusId === draft.campusId) && (!draft.termId || section.termId === draft.termId)), [choices.sections, draft.campusId, draft.termId]);
+  // Campuses share terms, so the choices are narrowed by row and not by one campus for each term.
+  const { campuses, terms, sections } = useMemo(() => {
+    const inCampus = choices.filter(row => !draft.campusId || String(row.campusId) === draft.campusId);
+    const inTerm = inCampus.filter(row => !draft.termId || String(row.termId) === draft.termId);
+    return {
+      campuses: choicesOf(choices, 'campusId', row => row.campus),
+      terms: choicesOf(inCampus, 'termId', row => `${row.academicYear}, ${row.term}`),
+      sections: choicesOf(inTerm, 'sectionId', row => row.section),
+    };
+  }, [choices, draft.campusId, draft.termId]);
   const voucherChoices = useMemo(() => {
     const fixed = ['QVR', 'ESC', 'ALS'];
     const others = codes.filter(code => !fixed.includes(code) && code !== 'UNCLASSIFIED').sort();
@@ -120,15 +117,15 @@ export default function CashierRoster() {
       <div className="ac-filters">
         <label>Campus<select value={draft.campusId} onChange={event => set('campusId', event.target.value)}>
           <option value="">All campuses</option>
-          {[...choices.campuses].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          {campuses.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select></label>
         <label>Term<select value={draft.termId} onChange={event => set('termId', event.target.value)}>
           <option value="">All terms</option>
-          {terms.map(([id, term]) => <option key={id} value={id}>{term.label}</option>)}
+          {terms.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select></label>
         <label>Section<select value={draft.sectionId} onChange={event => set('sectionId', event.target.value)}>
           <option value="">All sections</option>
-          {sections.map(([id, section]) => <option key={id} value={id}>{section.label}</option>)}
+          {sections.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select></label>
         <label>Voucher type<select value={draft.voucher} onChange={event => set('voucher', event.target.value)}>
           <option value="">All vouchers</option>
@@ -141,7 +138,7 @@ export default function CashierRoster() {
       </div>
     </form>
 
-    <Failure error={roster.error} reload={() => setRevision(value => value + 1)} />
+    <Failure error={roster.error || choicesError} reload={() => setRevision(value => value + 1)} />
     {roster.status === 'loading' && <p role="status">Loading roster…</p>}
     {data && <>
       <div className="ac-stats rs-stats-6" aria-label="Voucher counts">

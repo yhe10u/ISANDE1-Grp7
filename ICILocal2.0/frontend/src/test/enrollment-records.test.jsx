@@ -45,6 +45,18 @@ describe('Enrollment Records', () => {
     expect(paths().some(path => path.startsWith('/api/enrollment/applications?') && path.includes('status=enrolled'))).toBe(true);
   });
 
+  it('offers every section when there are more than 100', async () => {
+    const usual = apiRequest.getMockImplementation();
+    const sections = Array.from({ length: 130 }, (_, index) => ({ id: 500 + index, name: `Section ${index + 1}` }));
+    apiRequest.mockImplementation(async path => {
+      if (!path.startsWith('/api/sections?')) return usual(path);
+      const page = Number(new URLSearchParams(path.split('?')[1]).get('page'));
+      return { items: sections.slice(page * 100, (page + 1) * 100), total: 130 };
+    });
+    show();
+    expect(await screen.findByRole('option', { name: 'Section 130' })).toBeInTheDocument();
+  });
+
   it('filters by campus, term, program and section on the server', async () => {
     show();
     await screen.findByText('Ana Santos');

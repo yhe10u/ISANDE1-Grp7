@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Failure, Pager, useDebouncedValue, useResource } from '../EnrollmentWorkspace.jsx';
+import { loadAllPages } from '../api/pages.js';
 import { Drawer, StatusChip } from '../ui/components.jsx';
 import { formatVoucherTag, VOUCHER_STATUS_OPTIONS, voucherStatusLabel, voucherStatusTone } from './enrollmentApi.js';
 import '../academic/academic-screens.css';
@@ -60,11 +61,21 @@ export default function EnrollmentRecords() {
   const effectiveSearch = useDebouncedValue(search);
 
   const reference = useResource('/api/enrollment/reference-data');
-  const sectionQuery = new URLSearchParams({ size: '100' });
+  const sectionQuery = new URLSearchParams();
   if (campus) sectionQuery.set('campusId', campus);
   if (term) sectionQuery.set('termId', term);
   if (program) sectionQuery.set('programId', program);
-  const sections = useResource(`/api/sections?${sectionQuery}`);
+  const sectionPath = `/api/sections?${sectionQuery}`;
+  const [sections, setSections] = useState({ items: [], error: '' });
+  const [sectionRevision, setSectionRevision] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setSections({ items: [], error: '' });
+    loadAllPages(sectionPath, { signal: controller.signal })
+      .then(data => setSections({ items: data.items, error: '' }))
+      .catch(failure => { if (failure?.name !== 'AbortError') setSections({ items: [], error: failure?.message || 'The section choices could not be loaded.' }); });
+    return () => controller.abort();
+  }, [sectionPath, sectionRevision]);
 
   const query = new URLSearchParams({ status: 'enrolled', page: String(page), size: '25', search: effectiveSearch.trim() });
   if (campus) query.set('campusId', campus);
@@ -84,7 +95,7 @@ export default function EnrollmentRecords() {
   const campuses = reference.data?.campuses ?? [];
   const terms = reference.data?.terms ?? [];
   const programs = reference.data?.programs ?? [];
-  const sectionOptions = sections.data?.items ?? [];
+  const sectionOptions = sections.items;
 
   return <div className="enrollment-workspace ac-screen">
     <header className="page-heading">
@@ -93,6 +104,7 @@ export default function EnrollmentRecords() {
       <p>Enrolled students, with their section, requirements and a link to their full academic history.</p>
     </header>
     <Failure error={reference.error} reload={reference.reload} />
+    <Failure error={sections.error} reload={() => setSectionRevision(value => value + 1)} />
     <section className="panel" aria-label="Filters">
       <div className="ac-filters">
         <label>Search

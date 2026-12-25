@@ -345,8 +345,6 @@ export default function StudentMonitoring() {
       academicYearId: filters.academicYearId,
       termId: filters.termId,
       sectionId,
-      page: 0,
-      size: 100,
     })
       .then(result => {
         if (active) setRiskData(result);
@@ -479,11 +477,11 @@ export default function StudentMonitoring() {
         </div>
         <div>
           <span>Flagged at risk</span>
-          <strong>{atRiskCount}</strong>
+          <strong>{riskData ? atRiskCount : '—'}</strong>
         </div>
         <div>
           <span>Referred to Guidance</span>
-          <strong>{referredCount}</strong>
+          <strong>{riskData ? referredCount : '—'}</strong>
         </div>
         <div>
           <span>Evaluated as of</span>
@@ -601,7 +599,7 @@ export default function StudentMonitoring() {
             </div>
           )}
 
-          {!loadingRoster && !loadingRisks && sections.length > 0 && visibleStudents.length === 0 && (
+          {!loadingRoster && !loadingRisks && !risksError && sections.length > 0 && visibleStudents.length === 0 && (
             <div className="empty-state">
               <h3>No students match this filter</h3>
               <p>Try clearing the search box or choosing “All section students”.</p>
@@ -637,6 +635,8 @@ export default function StudentMonitoring() {
                               <SignalBadge key={code} code={code} />
                             ))}
                           </div>
+                        ) : student.enrollmentId == null ? (
+                          <span className="field-help">Not evaluated</span>
                         ) : (
                           <span className="status status-success">No active signals</span>
                         )}

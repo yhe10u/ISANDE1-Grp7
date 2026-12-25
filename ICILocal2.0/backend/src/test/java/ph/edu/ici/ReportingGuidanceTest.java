@@ -167,21 +167,79 @@ class ReportingGuidanceTest {
         }finally{pool.shutdownNow();}
     }
 
-    @Test void oversizedExportsRejectWithoutTruncatingPreviewTotals(){
+    /** Adds enrollments that have no section, grades or requirements. */
+    void bulkEnrollments(int count){
         String prefix=key();
         db.update("""
             WITH students_added AS (
               INSERT INTO students(student_number,first_name,last_name,birth_date,campus_id,program_id)
-              SELECT ?||n,'Bulk','Reportstudent','2009-01-01',?,? FROM generate_series(1,5000) n RETURNING id,student_number
+              SELECT ?||n,'Bulk','Reportstudent','2009-01-01',?,? FROM generate_series(1,?) n RETURNING id,student_number
             ), applications_added AS (
               INSERT INTO applications(application_number,campus_id,term_id,program_id,student_id,category,first_name,last_name,birth_date)
               SELECT student_number,?,?,?,id,'new','Bulk','Reportstudent','2009-01-01' FROM students_added RETURNING id,student_id
             ) INSERT INTO enrollments(student_id,application_id,campus_id,term_id,program_id,status)
               SELECT student_id,id,?,?,?,'provisional' FROM applications_added
-            """,prefix,campus,program,campus,term,program,campus,term,program);
+            """,prefix,campus,program,count,campus,term,program,campus,term,program);
+    }
+    String risks(){return "/api/guidance/risks?termId="+term+"&asOf=2026-01-08";}
+    List<Long> enrollmentIds(Map body){return ((List<Map>)body.get("items")).stream().map(r->((Number)r.get("enrollmentId")).longValue()).toList();}
+    @Test void riskPagesFiltersAndCountersCoverMoreThanOneHundredStudents(){
+        bulkEnrollments(230);
+        // The newest enrollment is the only one at risk besides e1, and it has an open case.
+        long last=db.queryForObject("SELECT max(id) FROM enrollments WHERE term_id=?",Long.class,term);db.update("UPDATE enrollments SET section_id=? WHERE id=?",section,last);
+        long offering=db.queryForObject("SELECT id FROM class_offerings WHERE section_id=?",Long.class,section);
+        db.update("INSERT INTO class_memberships(class_id,enrollment_id,section_id,term_id) VALUES(?,?,?,?)",offering,last,section,term);
+        db.update("INSERT INTO grades(class_id,enrollment_id,term_id,grading_period_id,mark,state) VALUES (?,?,?,?,'INC','submitted')",offering,last,term,period);
+        assertThat(call(HttpMethod.POST,"/api/guidance/cases",Map.of("enrollmentId",last,"reason","Fictional referral"),guidanceToken).getStatusCode()).isEqualTo(HttpStatus.CREATED);
+
+        var all=new ArrayList<Long>();
+        for(int page=0;page<3;page++){
+            var response=call(HttpMethod.GET,risks()+"&size=100&page="+page,null,guidanceToken);assertThat(response.getStatusCode()).as(response.toString()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getBody()).containsEntry("total",232).containsEntry("evaluatedTotal",232).containsEntry("atRiskTotal",2).containsEntry("activeCaseTotal",1);all.addAll(enrollmentIds(response.getBody()));
+        }
+        assertThat(all).hasSize(232).doesNotHaveDuplicates().startsWith(e1,last);
+
+        var flagged=call(HttpMethod.GET,risks()+"&signal=at_risk_only&size=1&page=1",null,guidanceToken).getBody();
+        assertThat(flagged).containsEntry("total",2).containsEntry("evaluatedTotal",232).containsEntry("activeCaseTotal",1);assertThat(enrollmentIds(flagged)).containsExactly(last);
+        assertThat(enrollmentIds(call(HttpMethod.GET,risks()+"&signal=incomplete_grades",null,guidanceToken).getBody())).containsExactly(e1,last);
+        assertThat(call(HttpMethod.GET,risks()+"&signal=failing_grades",null,guidanceToken).getBody()).containsEntry("total",0).containsEntry("evaluatedTotal",232);
+        assertThat(call(HttpMethod.GET,risks()+"&signal=unknown",null,guidanceToken).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+    @Test void oneStudentsRisksStayInsideTheCallersScope(){
+        long student=db.queryForObject("SELECT student_id FROM enrollments WHERE id=?",Long.class,e2);
+        assertThat(enrollmentIds(call(HttpMethod.GET,"/api/guidance/risks?studentId="+student,null,guidanceToken).getBody())).containsExactly(e2);
+        long hidden=db.queryForObject("SELECT student_id FROM enrollments WHERE term_id=? AND campus_id=?",Long.class,term,otherCampus);
+        assertThat(call(HttpMethod.GET,"/api/guidance/risks?studentId="+hidden,null,guidanceToken).getBody()).containsEntry("total",0).containsEntry("evaluatedTotal",0);
+        // An adviser sees only students of their own section, and no counseling case count.
+        long adviser=staff("ROLE_ADVISER",campus);String adviserToken=login(adviser);
+        assertThat(call(HttpMethod.GET,"/api/guidance/risks?studentId="+student,null,adviserToken).getBody()).containsEntry("total",0);
+        db.update("UPDATE sections SET adviser_id=? WHERE id=?",adviser,section);
+        var advised=call(HttpMethod.GET,"/api/guidance/risks?studentId="+student,null,adviserToken).getBody();
+        assertThat(enrollmentIds(advised)).containsExactly(e2);assertThat(advised).doesNotContainKey("activeCaseTotal");
+    }
+    @Test void riskFilterOptionsStayInsideTheGuidanceScope(){
+        var options=call(HttpMethod.GET,"/api/guidance/risks/filter-options",null,guidanceToken);assertThat(options.getStatusCode()).as(options.toString()).isEqualTo(HttpStatus.OK);
+        assertThat(ids(options.getBody(),"campuses")).containsExactly(campus);assertThat(ids(options.getBody(),"terms")).contains(term);
+        // The screen opens on the newest started term, so a term far ahead comes first but is not started.
+        long current=term;
+        long later=db.queryForObject("INSERT INTO academic_years(label,starts_on,ends_on) VALUES (?,'2099-01-01','2099-12-31') RETURNING id",Long.class,"YR"+key());
+        term=db.queryForObject("INSERT INTO academic_terms(academic_year_id,code,name,starts_on,ends_on) VALUES (?,'T1','Later term','2099-01-01','2099-12-31') RETURNING id",Long.class,later);bulkEnrollments(1);
+        var terms=(List<Map>)call(HttpMethod.GET,"/api/guidance/risks/filter-options",null,guidanceToken).getBody().get("terms");
+        assertThat(((Number)terms.getFirst().get("id")).longValue()).isEqualTo(term);assertThat(terms.getFirst()).containsEntry("started",false);
+        assertThat(terms).anySatisfy(t->{assertThat(((Number)t.get("id")).longValue()).isEqualTo(current);assertThat(t).containsEntry("started",true);});
+        for(String token:List.of(teacherToken,principalToken))assertThat(call(HttpMethod.GET,"/api/guidance/risks/filter-options",null,token).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+    @Test void oversizedExportsRejectWithoutTruncatingPreviewTotals(){
+        bulkEnrollments(5000);
         var preview=call(HttpMethod.GET,report()+"&size=1",null,registrarToken);assertThat(preview.getStatusCode()).isEqualTo(HttpStatus.OK);assertThat(((Number)preview.getBody().get("total")).intValue()).isEqualTo(5002);assertThat((List)preview.getBody().get("items")).hasSize(1);
         for(String format:List.of("csv","pdf"))assertThat(bytes("/api/reports/enrollments/export?termId="+term+"&format="+format,registrarToken).getStatusCode()).isEqualTo(HttpStatus.PAYLOAD_TOO_LARGE);
         assertThat(call(HttpMethod.GET,"/api/guidance/risks?termId="+term,null,guidanceToken).getStatusCode()).isEqualTo(HttpStatus.PAYLOAD_TOO_LARGE);
+        // Past the limit a single profile and the filter choices still work.
+        long student=db.queryForObject("SELECT student_id FROM enrollments WHERE id=?",Long.class,e2);assertThat(enrollmentIds(call(HttpMethod.GET,"/api/guidance/risks?studentId="+student,null,guidanceToken).getBody())).containsExactly(e2);
+        assertThat(ids(call(HttpMethod.GET,"/api/guidance/risks/filter-options",null,guidanceToken).getBody(),"terms")).contains(term);
+        // Enrollments that are no longer active do not use up the limit.
+        db.update("UPDATE enrollments SET status='completed' WHERE id IN (SELECT id FROM enrollments WHERE term_id=? AND campus_id=? ORDER BY id DESC LIMIT 2)",term,campus);
+        var active=call(HttpMethod.GET,"/api/guidance/risks?termId="+term,null,guidanceToken);assertThat(active.getStatusCode()).isEqualTo(HttpStatus.OK);assertThat(active.getBody()).containsEntry("total",5000).containsEntry("evaluatedTotal",5000);
     }
 
 }

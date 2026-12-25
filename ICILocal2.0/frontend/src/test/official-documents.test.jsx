@@ -51,6 +51,18 @@ describe('Official documents screen', () => {
     expect(pages.find(page => page.path === '/documents/official').allowedRoles).toEqual(['registrar']);
   });
 
+  it('reaches matching students after the first ten', async () => {
+    docs.searchStudents.mockImplementation(async (text, page) => ({ total: 12, items: page === 0
+      ? Array.from({ length: 10 }, (_, index) => ({ id: index + 1, first_name: `Student${index + 1}`, last_name: 'Santos', student_number: `STU-${index + 1}` }))
+      : [{ id: 12, first_name: 'Zita', last_name: 'Santos', student_number: 'STU-12' }] }));
+    render(<OfficialDocuments />);
+    fireEvent.change(screen.getByLabelText('Find a student'), { target: { value: 'Santos' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Next page' }));
+    expect(await screen.findByRole('button', { name: /Zita Santos/ })).toBeInTheDocument();
+    expect(docs.searchStudents).toHaveBeenLastCalledWith('Santos', 1);
+  });
+
   it('verifies the selected student, policy and matching terms, and lists blockers in plain language', async () => {
     await pickStudent();
     expect(screen.getByLabelText('Document policy')).toHaveValue('4');

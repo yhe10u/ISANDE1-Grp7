@@ -168,4 +168,18 @@ describe('Adviser Student Monitoring screen (ICI2-67)', () => {
     expect(screen.queryByLabelText('Referral reason')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Guidance Records/i })).not.toBeInTheDocument();
   });
+
+  it('does not present students as free of signals when the evaluation failed', async () => {
+    setupMocks();
+    monitoringApi.loadAdviserRisks.mockRejectedValue(new Error('Risk signals are unavailable.'));
+    render(
+      <MemoryRouter initialEntries={['/academic/student-monitoring']}>
+        <StudentMonitoring />
+      </MemoryRouter>
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('Risk signals are unavailable.');
+    expect(screen.getAllByText('Not evaluated')).toHaveLength(2);
+    expect(screen.queryByText('No active signals')).not.toBeInTheDocument();
+    expect(screen.getByText('Flagged at risk').nextSibling).toHaveTextContent('—');
+  });
 });

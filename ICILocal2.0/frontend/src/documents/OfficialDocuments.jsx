@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Failure } from '../EnrollmentWorkspace.jsx';
+import { Failure, Pager } from '../EnrollmentWorkspace.jsx';
 import { Button, Dialog, StatusChip } from '../ui/components.jsx';
 import {
   approveDocumentPolicy, createDocumentPolicy, describeBlocker, documentTypes, downloadIssuedDocument, issueDocument, loadDocumentPolicies,
@@ -36,16 +36,18 @@ function policyName(policy, reference) {
 function StudentPicker({ selected, onSelect }) {
   const [search, setSearch] = useState('');
   const [results, setResults] = useState({ status: 'idle', items: [], error: '' });
-  async function find(event) {
-    event.preventDefault();
-    if (!search.trim()) return;
+  async function load(text, page) {
     setResults({ status: 'loading', items: [], error: '' });
     try {
-      const data = await searchStudents(search.trim());
-      setResults({ status: 'ready', items: data?.items ?? [], error: '' });
+      const data = await searchStudents(text, page);
+      setResults({ status: 'ready', items: data?.items ?? [], total: data?.total ?? 0, text, page, error: '' });
     } catch (failure) {
       setResults({ status: 'error', items: [], error: failure?.message || 'Students could not be searched.' });
     }
+  }
+  function find(event) {
+    event.preventDefault();
+    if (search.trim()) load(search.trim(), 0);
   }
   return <section className="panel rs-section" aria-labelledby="student-title">
     <h2 id="student-title">1. Student</h2>
@@ -60,6 +62,7 @@ function StudentPicker({ selected, onSelect }) {
         {fullName(student)}<small>{student.student_number}{student.lrn ? `, LRN ${student.lrn}` : ''}</small>
       </button>
     </li>)}</ul>}
+    {results.total > 10 && <Pager page={results.page} size={10} total={results.total} onChange={page => load(results.text, page)} />}
   </section>;
 }
 

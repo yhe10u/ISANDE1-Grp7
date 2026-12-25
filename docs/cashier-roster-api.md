@@ -4,7 +4,7 @@ Implements an **on-demand** export; no scheduler or payment/billing system is in
 
 ## Authorization and scope
 
-Both endpoints require an authenticated bearer token and `cashier.read`. The permission and campus must be supplied by the same current role grant. `ROLE_CASHIER_REF` already has this permission; being an administrator, registrar or principal alone does not confer cashier access. Give appropriate staff an explicit cashier role grant at each authorized campus. Unauthenticated requests return 401; missing permission or an explicitly foreign campus filter returns 403. A foreign/unknown section returns 404.
+All endpoints require an authenticated bearer token and `cashier.read`. The permission and campus must be supplied by the same current role grant. `ROLE_CASHIER_REF` already has this permission; being an administrator, registrar or principal alone does not confer cashier access. Give appropriate staff an explicit cashier role grant at each authorized campus. Unauthenticated requests return 401; missing permission or an explicitly foreign campus filter returns 403. A foreign/unknown section returns 404.
 
 ## Preview
 
@@ -26,6 +26,12 @@ Each item contains enrollment ID, student number/name, campus, year, term, progr
 Only current `enrolled` records with confirmation and attendance-verification attribution are included. Provisional, withdrawn and completed enrollment records are excluded; active student status alone is not enrollment confirmation. Enrollment is unique per student/term. No joins to one-to-many grades/requirements are made, preventing duplicate roster entries. Null section is retained as an empty section label.
 
 Application voucher classification takes precedence over the student's current voucher default, preserving the enrollment application's categorization. QVR, ESC and ALS retain their exact categories. Other configured classifications (including REGULAR) are explicitly grouped under OTHER with the original code retained. Missing classifications appear under UNCLASSIFIED rather than being omitted.
+
+## Filter choices
+
+`GET /api/cashiering/rosters/filter-options`
+
+Returns `items`: every distinct campus, term and section on the caller's roster, without student data. The screen uses it so that its filters do not depend on which pages were opened.
 
 ## CSV export
 
