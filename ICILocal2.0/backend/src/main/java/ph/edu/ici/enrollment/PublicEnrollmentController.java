@@ -27,6 +27,7 @@ import ph.edu.ici.students.StudentInput.Guardian;
 @RequestMapping("/api/public/enrollment")
 public class PublicEnrollmentController {
     private final PublicEnrollmentService service;
+    private final ApplicationCorrectionService corrections;
     private final PublicSubmissionRateLimiter rateLimiter;
     private final PublicCaptchaService captchaService;
     private final ObjectMapper json;
@@ -34,12 +35,14 @@ public class PublicEnrollmentController {
 
     public PublicEnrollmentController(
         PublicEnrollmentService service,
+        ApplicationCorrectionService corrections,
         PublicSubmissionRateLimiter rateLimiter,
         PublicCaptchaService captchaService,
         ObjectMapper json,
         Validator validator
     ) {
         this.service = service;
+        this.corrections = corrections;
         this.rateLimiter = rateLimiter;
         this.captchaService = captchaService;
         this.json = json;
@@ -104,7 +107,7 @@ public class PublicEnrollmentController {
         @RequestParam(value = "captchaToken", required = false) String captchaTokenParam,
         @RequestParam(value = "captchaAnswer", required = false) String captchaAnswerParam
     ) {
-        ResponseEntity<?> throttled = checkRateLimit(request);
+        ResponseEntity<?> throttled = checkRateLimit(rateLimiter.resolveClientIp(request), "enrollment submissions");
         if (throttled != null) {
             return throttled;
         }
@@ -137,7 +140,7 @@ public class PublicEnrollmentController {
         HttpServletRequest request,
         @Valid @RequestBody PortalSubmissionInput input
     ) {
-        ResponseEntity<?> throttled = checkRateLimit(request);
+        ResponseEntity<?> throttled = checkRateLimit(rateLimiter.resolveClientIp(request), "enrollment submissions");
         if (throttled != null) {
             return throttled;
         }
@@ -145,14 +148,54 @@ public class PublicEnrollmentController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.submit(input, List.of(), List.of()));
     }
 
-    private ResponseEntity<?> checkRateLimit(HttpServletRequest request) {
-        var result = rateLimiter.tryAcquire(request);
+    // No rules on the code itself: a refused value would be written to the server log.
+    public record OpenCorrectionInput(String applicationNumber, String code, String captchaToken, String captchaAnswer) {}
+    public record SendCorrectionInput(String applicationNumber, String code, PortalSubmissionInput details) {}
+
+    /** POST, so that the code is never part of an address. */
+    @PostMapping(value = "/corrections/open", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> openCorrection(HttpServletRequest request, @RequestBody OpenCorrectionInput input) {
+        ResponseEntity<?> throttled = checkCorrectionLimit(request);
+        if (throttled != null) {
+            return throttled;
+        }
+        captchaService.verify(input.captchaToken(), input.captchaAnswer(), rateLimiter.resolveClientIp(request));
+        return ResponseEntity.ok(corrections.open(input.applicationNumber(), input.code()));
+    }
+
+    @PostMapping(value = "/corrections/submit", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> submitCorrection(
+        HttpServletRequest request,
+        @RequestPart("correction") String correctionJson,
+        @RequestParam(value = "documentCodes", required = false) List<String> documentCodes,
+        @RequestPart(value = "files", required = false) List<MultipartFile> files
+    ) {
+        ResponseEntity<?> throttled = checkCorrectionLimit(request);
+        if (throttled != null) {
+            return throttled;
+        }
+        SendCorrectionInput input;
+        try {
+            input = json.readValue(correctionJson, SendCorrectionInput.class);
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The correction could not be read. Check your answers and try again.");
+        }
+        return ResponseEntity.ok(corrections.submit(input.applicationNumber(), input.code(), input.details(), documentCodes, files));
+    }
+
+    /** Counted apart from new applications, so that wrong codes do not use up a family's chances to apply. */
+    private ResponseEntity<?> checkCorrectionLimit(HttpServletRequest request) {
+        return checkRateLimit("correction:" + rateLimiter.resolveClientIp(request), "correction requests");
+    }
+
+    private ResponseEntity<?> checkRateLimit(String key, String what) {
+        var result = rateLimiter.tryAcquireForKey(key);
         if (result.allowed()) {
             return null;
         }
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
             HttpStatus.TOO_MANY_REQUESTS,
-            "Too many enrollment submissions from your network. Please wait "
+            "Too many " + what + " from your network. Please wait "
                 + result.retryAfterSeconds()
                 + " second(s) and try again."
         );

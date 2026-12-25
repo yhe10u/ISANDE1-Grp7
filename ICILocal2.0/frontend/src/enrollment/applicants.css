@@ -12,6 +12,7 @@
 /* Cells wrap rather than scroll: beside the sidebar a small desktop leaves under 600px for six columns. */
 .ap-table { background: var(--surface); }
 /* Only the voucher chip is long enough to need a second line. */
+.ap-status { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .ap-voucher .ui-chip { min-width: 104px; white-space: normal; }
 .ap-docs { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
 .ap-docs-track { display: block; width: 56px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }

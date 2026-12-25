@@ -49,7 +49,7 @@ public class PublicEnrollmentService {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
-    private void setActorIfPresent() {
+    void setActorIfPresent() {
         var auth = SecurityContextHolder.getContext().getAuthentication();
         String actorId = auth != null && auth.getPrincipal() instanceof StaffIdentity staff
             ? Long.toString(staff.userId())
@@ -107,6 +107,46 @@ public class PublicEnrollmentService {
         return result;
     }
 
+    // The checks and the file entry below are shared with corrections.
+    Map<String, Object> requireProgram(long id) {
+        var rows = db.queryForList("SELECT id, code, name, category FROM programs WHERE id=:id", Map.of("id", id));
+        if (rows.isEmpty()) throw error(HttpStatus.BAD_REQUEST, "Choose an existing strand or program.");
+        return rows.getFirst();
+    }
+
+    static String trackOf(Map<String, Object> program) {
+        return "TVET".equals(program.get("category"))
+            ? "TVET"
+            : program.get("code").toString().startsWith("TVL_") ? "TVL" : "ACADEMIC";
+    }
+
+    String requireTrack(Map<String, Object> program, String track) {
+        String expected = trackOf(program);
+        if (!expected.equals(track)) {
+            throw error(HttpStatus.BAD_REQUEST, "Track must match the selected strand or program.");
+        }
+        return expected;
+    }
+
+    String requireVoucher(String voucher) {
+        String code = text(voucher) == null ? "REGULAR" : voucher.trim();
+        if (!Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM vouchers WHERE code=:code)", Map.of("code", code), Boolean.class))) {
+            throw error(HttpStatus.BAD_REQUEST, "Choose a valid voucher classification.");
+        }
+        return code;
+    }
+
+    static Map<String, Object> uploadedDocument(HardenedUploadValidator.ValidatedUpload u, Instant now) {
+        var doc = new LinkedHashMap<String, Object>();
+        doc.put("code", u.code());
+        doc.put("originalFilename", u.originalFilename());
+        doc.put("contentType", u.mediaType());
+        doc.put("sizeBytes", u.sizeBytes());
+        doc.put("sha256", u.sha256());
+        doc.put("uploadedAt", now.toString());
+        return doc;
+    }
+
     @Transactional
     public Map<String, Object> submit(
         PublicEnrollmentController.PortalSubmissionInput input,
@@ -115,8 +155,7 @@ public class PublicEnrollmentService {
     ) {
         var campusRows = db.queryForList("SELECT id, name FROM campuses WHERE id=:id AND active", Map.of("id", input.campusId()));
         if (campusRows.isEmpty()) throw error(HttpStatus.BAD_REQUEST, "Choose an active campus.");
-        var programRows = db.queryForList("SELECT id, code, name, category FROM programs WHERE id=:id", Map.of("id", input.programId()));
-        if (programRows.isEmpty()) throw error(HttpStatus.BAD_REQUEST, "Choose an existing strand or program.");
+        var program = requireProgram(input.programId());
         var termRows = db.queryForList("""
             SELECT t.id, concat(y.label, ' / ', t.name) AS label
             FROM academic_terms t JOIN academic_years y ON y.id = t.academic_year_id
@@ -124,17 +163,8 @@ public class PublicEnrollmentService {
             """, Map.of("id", input.termId()));
         if (termRows.isEmpty()) throw error(HttpStatus.BAD_REQUEST, "Choose an existing academic term.");
 
-        String expectedTrack = "TVET".equals(programRows.getFirst().get("category"))
-            ? "TVET"
-            : programRows.getFirst().get("code").toString().startsWith("TVL_") ? "TVL" : "ACADEMIC";
-        if (!expectedTrack.equals(input.track())) {
-            throw error(HttpStatus.BAD_REQUEST, "Track must match the selected strand or program.");
-        }
-
-        String voucherCode = text(input.voucher()) == null ? "REGULAR" : input.voucher().trim();
-        if (!Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM vouchers WHERE code=:code)", Map.of("code", voucherCode), Boolean.class))) {
-            throw error(HttpStatus.BAD_REQUEST, "Choose a valid voucher classification.");
-        }
+        String expectedTrack = requireTrack(program, input.track());
+        String voucherCode = requireVoucher(input.voucher());
 
         String lrn = text(input.lrn());
         if (lrn != null && !lrn.matches("^[0-9]{12}$")) {
@@ -155,16 +185,7 @@ public class PublicEnrollmentService {
         Instant now = Instant.now();
 
         List<Map<String, Object>> uploadedDocsMeta = new ArrayList<>();
-        for (var u : validatedUploads) {
-            var doc = new LinkedHashMap<String, Object>();
-            doc.put("code", u.code());
-            doc.put("originalFilename", u.originalFilename());
-            doc.put("contentType", u.mediaType());
-            doc.put("sizeBytes", u.sizeBytes());
-            doc.put("sha256", u.sha256());
-            doc.put("uploadedAt", now.toString());
-            uploadedDocsMeta.add(doc);
-        }
+        for (var u : validatedUploads) uploadedDocsMeta.add(uploadedDocument(u, now));
 
         Map<String, Object> address = new LinkedHashMap<>();
         address.put("street", text(input.streetAddress()));
@@ -265,7 +286,7 @@ public class PublicEnrollmentService {
         response.put("applicantName", (input.firstName().trim() + " " + input.lastName().trim()).trim());
         response.put("campus", campusRows.getFirst().get("name"));
         response.put("term", termRows.getFirst().get("label"));
-        response.put("program", programRows.getFirst().get("name"));
+        response.put("program", program.get("name"));
         response.put("gradeLevel", input.gradeLevel().trim());
         response.put("uploadedDocuments", uploadedDocsMeta);
         return response;

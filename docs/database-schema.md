@@ -11,7 +11,7 @@ Implemented PostgreSQL 17 foundation, with versioned Flyway migrations V1-V8 in 
 | Institution | campuses, academic_years, academic_terms, grading_periods, programs, sections |
 | Access | users, roles, permissions, role_permissions, user_role_grants |
 | Identity | students, guardians |
-| Intake | applications, duplicate_cases, vouchers |
+| Intake | applications, duplicate_cases, vouchers, application_corrections |
 | Verification | requirement_types, application_requirements, orientation_attendance |
 | Enrollment | enrollments |
 | Academics | subjects, class_offerings, class_memberships, grading_windows, grades |
@@ -67,3 +67,7 @@ Applications, orientation attendance, sections and enrollments now have optimist
 ## Catalog display labels (V8)
 
 V8 replaces decorative punctuation in the default Bugo campus and TVL program names. It preserves IDs, references, institution-customized names and all released migration checksums.
+
+## Application corrections (V34)
+
+`application_corrections` holds what a registrar asked an applicant to correct: groups of details, requirement codes, the message, the end date and the status (`open`, `submitted`, `cancelled`). An application has at most one open correction. `token_hash` is present only while the correction is open, and the table has its own audit trigger that leaves the hash out. The corrected values are stored in `applications` and `application_requirements`; before and after values are read from `audit_logs`, because one correction writes all its rows in one transaction. V34 also adds the notification type `application_correction`.

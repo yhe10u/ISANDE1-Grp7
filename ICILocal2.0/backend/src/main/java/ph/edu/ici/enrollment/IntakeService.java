@@ -88,6 +88,7 @@ public class IntakeService {
         var app=row(id,true);
         if(((Number)app.get("version")).intValue()!=expected)throw error(HttpStatus.CONFLICT,"Application changed. Reload before reviewing.");
         if(!"submitted".equals(app.get("status")))throw error(HttpStatus.CONFLICT,"Only submitted applications can be reviewed through intake.");
+        duplicates.ensureNoOpenCorrection(id);
         duplicates.ensureClear(id);
         var profile=profile(app);
         if(profile.get("track")==null||profile.get("gradeLevel")==null)throw error(HttpStatus.CONFLICT,"Complete the application profile before pre-enlisting.");

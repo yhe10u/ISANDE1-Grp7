@@ -21,6 +21,7 @@ const statusTabs = [
 ];
 const otherStatuses = ['under_review', 'rejected', 'withdrawn'];
 const documentOptions = ['Open', 'Complete', 'Incomplete', 'Pending'];
+const correctionChips = { waiting: ['info', 'Waiting for applicant'], corrected: ['attention', 'Corrected by applicant'] };
 const noReference = { campuses: [], terms: [], specializations: [] };
 // Marks a history entry pushed by opening the drawer here, so closing can step back instead of duplicating the list.
 const fromList = { fromList: true };
@@ -48,7 +49,7 @@ export default function ApplicantsScreen() {
   const documents = documentOptions.find(option => option.toLowerCase() === rawDocuments) ?? '';
   const rawId = params.get('applicationId') ?? '';
   const selected = /^\d+$/.test(rawId) ? rawId : null;
-  const drawerTab = params.get('tab') === 'requirements' ? 'requirements' : 'summary';
+  const drawerTab = ['requirements', 'corrections'].includes(params.get('tab')) ? params.get('tab') : 'summary';
 
   const [search, setSearch] = useState('');
   const [term, setTerm] = useState('');
@@ -135,7 +136,13 @@ export default function ApplicantsScreen() {
         return tag ? <span className="ap-voucher"><StatusChip tone={tag.tone}>{tag.label}</StatusChip></span> : '—';
       },
     },
-    { key: 'status', header: 'Status', render: applicant => <StatusChip tone={applicationStatusTone(applicant.statusCode)}>{applicant.status}</StatusChip> },
+    { key: 'status', header: 'Status', render: applicant => {
+      const [tone, text] = correctionChips[applicant.correction] ?? [];
+      return <div className="ap-status">
+        <StatusChip tone={applicationStatusTone(applicant.statusCode)}>{applicant.status}</StatusChip>
+        {text && <StatusChip tone={tone}>{text}</StatusChip>}
+      </div>;
+    } },
     { key: 'updated', header: 'Updated', align: 'right', render: applicant => relativeDay(lastUpdated(applicant)) },
     {
       key: 'next', header: 'Next step', render: applicant => {
