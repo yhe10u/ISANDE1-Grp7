@@ -109,8 +109,8 @@ def backup(runner, source, work):
 
 
 def scripts(runner, source, work):
-    tests = source / 'scripts/local/test_local.py'
-    return runner.step('local-scripts', [sys.executable, '-B', str(tests)], source) if tests.exists() else absent('local-scripts')
+    return all([runner.step(name, [sys.executable, '-B', str(source / tests)], source) if (source / tests).exists() else absent(name)
+                for name, tests in (('local-scripts', 'scripts/local/test_local.py'), ('demo-scripts', 'scripts/test_demo_only.py'))])
 
 
 def monitor(runner, source, work):

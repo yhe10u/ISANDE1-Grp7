@@ -12,14 +12,16 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
+import ph.edu.ici.operations.DatabasePurpose;
 
 /** Explicit, checksum-verified bridge for the unpublished November 9 local V6–V9 sequence. */
 @Configuration
 public class LocalMigrationBridge {
     private static final String[] OLD={"V6__requirement_verification_metadata.sql","V7__enrollment_workflow_versions.sql","V8__plain_catalog_labels.sql","V9__identity_resolution_and_account_security.sql"};
     private static final String[] NEXT={"V8__requirement_verification_metadata.sql","V9__enrollment_workflow_versions.sql","V10__plain_catalog_labels.sql","V11__identity_resolution_and_account_security.sql"};
-    @Bean public FlywayMigrationStrategy migrations(@Value("${ici.migrations.reconcile-local-history:false}") boolean enabled){
-        return flyway->{reconcile(flyway,enabled);flyway.migrate();};
+    @Bean public FlywayMigrationStrategy migrations(@Value("${ici.migrations.reconcile-local-history:false}") boolean enabled,@Value("${ici.environment:demo}") String environment){
+        // Before the migrations too, so that a demo start never upgrades the real database.
+        return flyway->{DatabasePurpose.refuseMismatch(new JdbcTemplate(flyway.getConfiguration().getDataSource()),environment);reconcile(flyway,enabled);flyway.migrate();};
     }
     private static String script(String folder,String name){
         try{return new ClassPathResource("db/"+folder+"/"+name).getContentAsString(StandardCharsets.UTF_8);}catch(Exception e){throw new IllegalStateException(e);}
