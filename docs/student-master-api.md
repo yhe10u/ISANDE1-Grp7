@@ -16,7 +16,8 @@ Students represent permanent identities. The program, campus and voucher on the 
 | PUT | /api/students/{id} | Full profile replacement using current version; 200. Refuses a change of name, suffix, birth date, sex or LRN with 400 |
 | PUT | /api/students/{id}/details | Correct personal details, with a reason for identity changes; 200. See Corrections |
 | GET | /api/students/{id}/changes | Latest 50 changes with staff, date and reason, plus issued documents that still show old details and applications that show other details; 200 |
-| DELETE | /api/students/{id}?version=N | Archive by setting active=false; identity/history retained; 204 |
+| POST | /api/students/{id}/archive | Archive with `{version, reason}`; identity and history are kept |
+| POST | /api/students/{id}/restore | Make an archived student active again with `{version, reason}` |
 | GET | /api/students/reference-data | Authorized campuses, program catalog and voucher catalog |
 
 All requests require the Bearer token from /api/auth/login. Missing/invalid authentication returns 401. Baseline access requires ROLE_ADMIN or ROLE_REGISTRAR **at the requested student's campus**. Grants are read from the verified current identity, not a caller-provided actor header. Out-of-scope record IDs return 404; an explicit unauthorized campus filter or create returns 403. This local guard is the handoff point for ICI2-7; shared authentication/security configuration was not changed.
@@ -87,6 +88,12 @@ The response is `{student, similarStudents: [{id, studentNumber, name}], similar
 - **Conflicts:** a stale version or a busy record returns 409 and nothing is saved. Locks are taken in this order: advisory lock 142014, the student's applications by ID, then the student.
 
 Accepting an application copies its suffix, address, previous school ID and previous school address to a new student. For an application linked to an existing student it fills only a blank address, and blank previous school details when the school name is the same. It never fills the suffix or LRN of an existing student.
+
+## Archive and restore
+
+Registrars archive a student who graduated or left, and restore the record if the student comes back: Academic History, Details, Archive student. Only the student's own campus can do it. Nothing is deleted. Grades and documents stay available, but an archived student cannot be enrolled or placed in a section.
+
+The reason is required (at most 2,000 characters) and is shown with the change under Changes. Archiving is refused (409) while the student holds a place, or has an application that is still open, in a term that has not ended. A stale version, or a record that is already in that state, also gives 409. PUT must send the current `active` value and cannot change it (400).
 
 ## Directory and response contract
 

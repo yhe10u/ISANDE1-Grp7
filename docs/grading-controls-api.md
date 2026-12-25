@@ -33,6 +33,8 @@ The deadline is an offset-aware ISO timestamp and must be in the future (databas
 
 `POST /api/academic/sections/{sectionId}/grading-periods/{periodId}/classes/{classId}/approve`
 
+`POST /api/academic/sections/{sectionId}/grading-periods/{periodId}/classes/{classId}/return`
+
 `POST /api/academic/sections/{sectionId}/grading-periods/{periodId}/finalize-approved`
 
 `POST /api/academic/sections/{sectionId}/grading-periods/{periodId}/finalize`
@@ -52,6 +54,13 @@ Manual lock freezes teacher draft saves and submission. Reopening clears the sec
 
 Approving a class records the registrar against the current active roster and grade revision. A roster or grade change invalidates that approval. The Grade Finalization screen uses `finalize-approved`, which requires current approval for each active subject and at least one active roster. The existing `finalize` endpoint continues to enforce submission readiness for existing API callers.
 
+Returning a class sends every submitted grade of that class and period back to its teacher as a draft. The values stay, so the teacher corrects only what is wrong and submits again; the registrar then approves again. The reason is shown to the teacher in Grade Entry until the grades are submitted again, and the teacher gets a notification. The notification does not carry the reason, because it can name a student. Rules:
+
+- Refused (409) when the period is finalized, when submissions are closed by a lock or a passed deadline (reopen first), when the class has no submitted grades, and while a grade correction of the class is pending.
+- An open INC case stays open with its follow-ups, and a proposed completion is cleared. When the teacher submits a grade in place of the INC, the case is resolved with a system note.
+- `grade_returns` (V35) keeps each return: class, period, reason, number of grades, who, when, and when the teacher submitted again. The history of the section and period lists both events, and each class in the readiness list has `returned: true` while it waits.
+- The teacher's grade sheet has `returned: {reason, returnedAt, returnedBy}`, or null.
+
 Both finalization routes require complete submissions from active rosters. Empty offerings are skipped and returned in `skippedClasses`. Finalization and the section lock are atomic. Numeric values and INC/NG/DRP marks are retained, and grade versions increment.
 
 Section enrollment and subject-class membership are distinct. This service validates configured active class rosters. Creating a class offering (`POST /api/academic/class-offerings`) adds every active (provisional or enrolled) student of that section and term to the class roster. Students who join the section later are added with `POST /api/academic/class-offerings/{id}/members/sync?academicYearId=&termId=` (requires `enrollment.manage`; safe to repeat; the response includes `addedMembers`). Per-subject membership changes are described in "Per-subject class membership (ICI2-94)" below. This service does not close enrollment. New subject offerings are rejected for a section with any finalized period, avoiding a new ungradable subject beneath an already-finalized section.
@@ -67,7 +76,7 @@ All endpoints here require `enrollment.manage` and are campus-scoped (other-camp
 
 `GET /api/academic/assignments` also returns `memberCount` and `missingCount` per class and `missingStudents` per section. `missing`, `missingCount`, `missingStudents` and the enrollment's `missingClasses` all leave out students who were taken off the class on purpose; those are listed under `removed`.
 
-Grade rule on removal: a submitted or finalized grade always blocks removal (409, message says so). **Draft grades also block by default** (409 naming the draft count); the registrar must pass `discardDrafts=true` to delete the draft rows together with the membership. Drafts are never discarded implicitly. With `expectedDrafts=n` the removal is refused (409) when the student no longer has exactly `n` drafts, so a grade saved after the roster was opened is not deleted unseen. Adding or removing a single student is rejected (409) once any period of the class's section is finalized.
+Grade rule on removal: a submitted or finalized grade always blocks removal (409, message says so). **Draft grades also block by default** (409 naming the draft count); the registrar must pass `discardDrafts=true` to delete the draft rows together with the membership. Drafts are never discarded implicitly. With `expectedDrafts=n` the removal is refused (409) when the student no longer has exactly `n` drafts, so a grade saved after the roster was opened is not deleted unseen. A returned draft that has an INC case or a correction record blocks removal (409), because that record must be kept. Adding or removing a single student is rejected (409) once any period of the class's section is finalized.
 
 `sync` and class creation skip students deliberately removed from a class of their own section (table `class_membership_exclusions`), so a sync never undoes a removal. Adding the student again clears the exclusion, and so does any change of section: a student who returns to a section counts as missing from its classes again. Cross-section additions need no exclusion.
 

@@ -75,3 +75,7 @@ V8 replaces decorative punctuation in the default Bugo campus and TVL program na
 ## Application corrections (V34)
 
 `application_corrections` holds what a registrar asked an applicant to correct: groups of details, requirement codes, the message, the end date and the status (`open`, `submitted`, `cancelled`). An application has at most one open correction. `token_hash` is present only while the correction is open, and the table has its own audit trigger that leaves the hash out. The corrected values are stored in `applications` and `application_requirements`; before and after values are read from `audit_logs`, because one correction writes all its rows in one transaction. V34 also adds the notification type `application_correction`.
+
+## Returned grades (V35)
+
+`grade_returns` holds each time a registrar sent the submitted grades of one class and grading period back to the teacher: the reason, the number of grades, who and when. `resubmitted_at` is empty until the teacher submits again, and a class and period has at most one open return.

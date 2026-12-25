@@ -4,7 +4,7 @@ import { Button, Dialog, StatusChip } from '../ui/components.jsx';
 import {
   approveDocumentPolicy, createDocumentPolicy, describeBlocker, documentTypes, downloadIssuedDocument, issueDocument, loadDocumentPolicies,
   loadReference, loadSpecialOrder, loadStudentRecord, newRequestKey, previewDocument, saveSpecialOrder, searchStudents, typeLabel,
-  updateDocumentPolicy, verifyDocument,
+  updateDocumentPolicy, verifyDocument, withTermName,
 } from './officialDocumentsApi.js';
 import '../academic/academic-screens.css';
 import '../academic/records-screens.css';
@@ -212,6 +212,7 @@ function IssueDocument({ policies, reference }) {
 
   const result = check.data;
   const reasons = result?.reasons ?? [];
+  const notices = result?.notices ?? [];
   return <>
     <StudentPicker selected={student} onSelect={pickStudent} />
     {student && <section className="panel rs-section" aria-labelledby="document-title">
@@ -257,6 +258,10 @@ function IssueDocument({ policies, reference }) {
           const { title, detail } = describeBlocker(reason, termLabel);
           return <li key={reason}><strong>{title}</strong><span className="ac-muted">{detail}</span></li>;
         })}</ul>)}
+      {check.status === 'ready' && notices.length > 0 && <div className="notice">
+        <p><strong>These final marks will print instead of a grade:</strong></p>
+        <ul>{notices.map(text => <li key={text}>{withTermName(text, termLabel)}</li>)}</ul>
+      </div>}
       <div>
         <h3 className="ac-subheading">Special Order (SO) numbers</h3>
         <ul className="rs-so-list">{selection.enrollmentIds.map(id => <SpecialOrderEditor key={id} enrollmentId={id} label={termLabel(id) ?? `Enrollment ${id}`} onSaved={() => setRevision(value => value + 1)} />)}</ul>

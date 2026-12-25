@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Confirm, Failure } from '../EnrollmentWorkspace.jsx';
 import { Button, ProgressMeter, StatusChip } from '../ui/components.jsx';
-import { approvedNonNumericMarks, loadClassGradebook, loadGradingPeriods, loadTeacherClasses, saveGradeDraft, submitGrades } from './gradeEntryApi.js';
+import { approvedNonNumericMarks, formatDeadline, loadClassGradebook, loadGradingPeriods, loadTeacherClasses, saveGradeDraft, submitGrades } from './gradeEntryApi.js';
 import { useAcademicContext } from './useAcademicContext.js';
 import { shortStudentNumber } from './studentNumber.js';
 import './grade-entry.css';
@@ -58,7 +58,9 @@ function periodChip(book, readOnly) {
 }
 
 export default function GradeEntry() {
-  // The Assigned Classes screen links here with ?classId=&academicYearId=&termId=. Read once on arrival.
+  // The Assigned Classes screen links here with ?classId=&academicYearId=&termId=, and a notice of returned grades adds &gradingPeriodId=.
+  // Read once on arrival.
+  const requestedPeriod = useRef(null);
   const requested = useRef(typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search));
   const academic = useAcademicContext({ academicYearId: requested.current.get('academicYearId'), termId: requested.current.get('termId') });
   const { filters } = academic;
@@ -88,6 +90,7 @@ export default function GradeEntry() {
       if (!active) return;
       setClasses(result.items);
       const wanted = result.items.find(item => String(item.id) === requested.current.get('classId'));
+      requestedPeriod.current = wanted ? requested.current.get('gradingPeriodId') : null;
       requested.current = new URLSearchParams(); // later year or term changes go back to the first class
       setSelectedClassId(String((wanted || result.items[0])?.id || ''));
       setPeriodId('');
@@ -102,7 +105,9 @@ export default function GradeEntry() {
     loadGradingPeriods(selectedClassId, filters).then(result => {
       if (!active) return;
       setPeriods(result);
-      setPeriodId(String(result[0]?.id || ''));
+      const wanted = result.find(item => String(item.id) === requestedPeriod.current);
+      requestedPeriod.current = null;
+      setPeriodId(String((wanted || result[0])?.id || ''));
     }).catch(requestFailure => active && setError(requestError(requestFailure)));
     return () => { active = false; };
   }, [selectedClassId]);
@@ -252,6 +257,7 @@ export default function GradeEntry() {
     </section>}
 
     {notice && <div className="notice ge-notice" role="status">{notice}</div>}
+    {book?.returned && <div className="notice ge-notice"><p><strong>Returned by {book.returned.returnedBy} on {formatDeadline(book.returned.returnedAt)}.</strong> Correct the grades and submit them again.</p><p>Reason: {book.returned.reason}</p></div>}
     {classesLoaded && !hasClasses && !error && <div className="empty-state"><h2>No assigned classes</h2><p>Your Registrar-assigned classes will appear here when available.</p></div>}
     {loadingBook && <p role="status">Loading grade book…</p>}
 
@@ -296,6 +302,6 @@ export default function GradeEntry() {
         </table>
       </div>
     </section>}
-    {confirming && <Confirm title="Submit grades?" busy={saveState === 'submitting'} onCancel={() => setConfirming(false)} onConfirm={submit}><p>This will make the selected grading period read-only. Draft grades are saved first, and the class cannot be edited after submission.</p></Confirm>}
+    {confirming && <Confirm title="Submit grades?" busy={saveState === 'submitting'} onCancel={() => setConfirming(false)} onConfirm={submit}><p>This will make the selected grading period read-only. Draft grades are saved first, and the class cannot be edited after submission unless the Registrar returns it.</p></Confirm>}
   </div>;
 }

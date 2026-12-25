@@ -152,6 +152,20 @@ class OfficialDocumentTest {
         String reasons=call(HttpMethod.POST,"/verify",input,token).getBody().get("reasons").toString();assertThat(reasons).contains("MISSING_CREDENTIALS","WITHDRAWAL_CLEARANCE");
         assertThat(call(HttpMethod.POST,"/issue",input,token).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
     }
+    @Test void finalDroppedAndNoGradeMarksPrintWithTheirMeaning()throws Exception{
+        var policy=approve(create("TOR",false));var input=selection(policy);
+        db.update("UPDATE grades SET value=NULL,mark='DRP',state='submitted' WHERE id=?",grade);
+        assertThat(call(HttpMethod.POST,"/verify",input,token).getBody().get("reasons").toString()).as("not final yet").contains("UNRESOLVED_GRADES");
+        for(var mark:List.of(Map.entry("DRP","dropped"),Map.entry("NG","no grade"))){
+            db.update("UPDATE grades SET mark=?,state='finalized' WHERE id=?",mark.getKey(),grade);
+            var checked=call(HttpMethod.POST,"/verify",input,token).getBody();
+            assertThat(checked).containsEntry("eligible",true);assertThat(checked.get("notices").toString()).contains(mark.getKey()+" ("+mark.getValue()+") for Mathematics");
+        }
+        var issued=call(HttpMethod.POST,"/issue",input,token);assertThat(issued.getStatusCode()).as(issued.toString()).isEqualTo(HttpStatus.CREATED);
+        try(var doc=Loader.loadPDF(pdf("/generations/"+issued.getBody().get("id")+"/pdf",null,HttpMethod.GET).getBody())){assertThat(new PDFTextStripper().getText(doc)).contains("NG = no grade").doesNotContain("DRP = dropped");}
+        db.update("UPDATE grades SET value=95,mark=NULL WHERE id=?",grade);
+        assertThat((List)call(HttpMethod.POST,"/verify",input,token).getBody().get("notices")).isEmpty();
+    }
     @Test void activeSourceWriterProducesRetryConflictInsteadOfIssuance()throws Exception{
         var policy=approve(create("TOR",false));var input=selection(policy);
         try(var connection=Objects.requireNonNull(db.getDataSource()).getConnection()){

@@ -5,7 +5,7 @@ import { Failure, useResource } from '../EnrollmentWorkspace.jsx';
 import { apiRequest } from '../api.js';
 import { typeLabel } from '../documents/officialDocumentsApi.js';
 import { Button, Dialog } from '../ui/components.jsx';
-import { addressText, compareDetails, detailsErrors, detailsForm, emptyGuardian, saveStudentDetails, studentPath, withoutGuardian } from './studentDetailsApi.js';
+import { addressText, changeStudentStanding, compareDetails, detailsErrors, detailsForm, emptyGuardian, saveStudentDetails, studentPath, withoutGuardian } from './studentDetailsApi.js';
 import { shortStudentNumber } from './studentNumber.js';
 
 const dateOptions = { year: 'numeric', month: 'short', day: 'numeric' };
@@ -16,6 +16,7 @@ const fieldNames = {
   phone: 'Phone', email: 'Email', address: 'Home address', previous_school_name: 'Previous school', previous_school_id: 'Previous school ID', previous_school_address: 'Previous school address',
   active: 'Record status', program_id: 'Program', campus_id: 'Campus', voucher_code: 'Voucher', track: 'Track', household_income_bracket: 'Household income bracket',
 };
+const showValue = (field, value) => field === 'active' ? (value ? 'Active' : 'Archived') : (field === 'birth_date' ? showDate(value) : value) || 'Not recorded';
 const fieldName = field => fieldNames[field] ?? field.replaceAll('_', ' ');
 
 /** For example "Application APP-10 shows: LRN 123456789012, Middle name not recorded." */
@@ -78,7 +79,7 @@ function Changes({ changes }) {
     {changes.data && !items.length && <p className="ah-muted ah-pad">No changes recorded.</p>}
     {items.length > 0 && <ol className="ah-timeline">{items.map((item, index) => <li key={index}>
       {item.fields.map(({ field, from, to }) => <span key={field}><strong>{fieldName(field)}</strong>{from === undefined && to === undefined ? ' changed'
-        : `: ${(field === 'birth_date' ? showDate(from) : from) || 'Not recorded'} → ${(field === 'birth_date' ? showDate(to) : to) || 'Not recorded'}`}</span>)}
+        : `: ${showValue(field, from)} → ${showValue(field, to)}`}</span>)}
       {item.guardiansChanged && <strong>Parents or guardians changed</strong>}
       {item.applicationsCorrected && <strong>Application corrected to match</strong>}
       {item.reason && <span>Reason: {item.reason}</span>}
@@ -219,6 +220,31 @@ function SavedNotice({ result, identityChanged, ref }) {
   </div>;
 }
 
+/** Archives or restores the record. Nothing is deleted, and the reason is kept in the changes. */
+function StandingDialog({ record, onClose, onDone }) {
+  const id = useId();
+  const archive = record.active;
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState(null);
+  const close = () => { if (!busy) onClose(); };
+
+  async function confirm() {
+    setBusy(true);
+    setFailure(null);
+    try { onDone(await changeStudentStanding(record, archive, reason.trim())); } catch (error) { setFailure(error); setBusy(false); }
+  }
+  return <Dialog open title={archive ? 'Archive this student?' : 'Restore this student?'} onClose={close}
+    actions={<><Button variant="secondary" disabled={busy} onClick={close}>Cancel</Button>
+      <Button disabled={busy || !reason.trim()} onClick={confirm}>{busy ? 'Saving…' : archive ? 'Archive student' : 'Restore student'}</Button></>}>
+    <p>{archive ? 'For a student who graduated or left. Grades and documents stay available, but the student cannot be enrolled again until the record is restored.'
+      : 'The student can be enrolled again. Grades and documents did not change.'}</p>
+    <div className="ah-field"><label htmlFor={id}>Reason</label>
+      <textarea id={id} rows={3} required maxLength={2000} value={reason} disabled={busy} onChange={event => setReason(event.target.value)} /></div>
+    <Failure error={failure?.message} />
+  </Dialog>;
+}
+
 function EditableDetails({ studentId, onSaved, onDirty }) {
   const student = useResource(studentPath(studentId));
   const changes = useResource(`${studentPath(studentId)}/changes`);
@@ -226,6 +252,8 @@ function EditableDetails({ studentId, onSaved, onDirty }) {
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(null);
   const [leaving, setLeaving] = useState(false);
+  const [standing, setStanding] = useState(false); // the archive or restore dialog
+  const [moved, setMoved] = useState('');
   const dirty = useRef(false);
   const editButton = useRef(null);
   const savedNotice = useRef(null);
@@ -251,16 +279,20 @@ function EditableDetails({ studentId, onSaved, onDirty }) {
   if (!record) return <p className="ah-muted" role="status">Loading details…</p>;
   return <>
     {saved && <SavedNotice {...saved} ref={savedNotice} />}
+    {moved && <p className="notice" role="status">{moved}</p>}
     {editing
       ? <DetailsForm key={record.version} record={record} applications={applications} onDirty={reportDirty} onReload={newer => { setLatest(newer); changes.reload(); }}
         onCancel={() => dirty.current ? setLeaving(true) : close()}
         onSaved={(result, identityChanged) => { setLatest(result.student); setSaved({ result, identityChanged }); changes.reload(); onSaved(); close(); }} />
       : <>
-        <div className="ah-form-actions ah-form-end"><Button ref={editButton} onClick={() => { setSaved(null); setEditing(true); }}>Edit details</Button></div>
+        <div className="ah-form-actions ah-form-end"><Button ref={editButton} onClick={() => { setSaved(null); setMoved(''); setEditing(true); }}>Edit details</Button>
+          <Button variant="secondary" onClick={() => { setSaved(null); setMoved(''); setStanding(true); }}>{record.active ? 'Archive student' : 'Restore student'}</Button></div>
         <OtherApplications applications={applications} />
         <DetailsView record={record} />
         <Changes changes={changes} />
       </>}
+    {standing && <StandingDialog record={record} onClose={() => setStanding(false)}
+      onDone={student => { setLatest(student); setStanding(false); setMoved(student.active ? 'Student restored.' : 'Student archived.'); changes.reload(); onSaved(); }} />}
     {leaving && <LeaveDialog onKeep={() => setLeaving(false)} onLeave={close} />}
   </>;
 }

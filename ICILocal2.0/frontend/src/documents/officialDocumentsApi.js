@@ -45,6 +45,9 @@ const reasonTitles = {
   WITHDRAWAL_CLEARANCE: 'A withdrawal is not completed',
 };
 
+/** A server sentence with its enrollment numbers replaced by the terms the registrar recognises. */
+export const withTermName = (text, termLabel) => text.replace(/enrollment (\d+)/g, (whole, id) => termLabel(id) || whole);
+
 /**
  * Splits a server blocker such as `UNRESOLVED_GRADES: ... enrollment 12.` into a plain title and detail.
  * `termLabel` turns enrollment ids in the detail into term names the registrar recognises.
@@ -52,10 +55,7 @@ const reasonTitles = {
 export function describeBlocker(reason, termLabel = () => null) {
   const match = /^([A-Z_]+):\s*(.*)$/.exec(String(reason));
   const code = match?.[1] ?? '';
-  const detail = (match?.[2] ?? String(reason)).replace(/enrollment (\d+)/g, (whole, id) => {
-    const label = termLabel(id);
-    return label ? label : whole;
-  });
+  const detail = withTermName(match?.[2] ?? String(reason), termLabel);
   return { code, title: reasonTitles[code] ?? (code ? code.replaceAll('_', ' ').toLowerCase() : 'Blocked'), detail };
 }
 

@@ -323,6 +323,11 @@ public class AcademicService {
         for(var row:grades){long n=number(row,"n");if("draft".equals(row.get("state")))drafts+=n;else locked+=n;}
         if(locked>0)throw error(HttpStatus.CONFLICT,"This student already has a submitted or finalized grade in this class and cannot be removed from it.");
         if(drafts>0&&!discardDrafts)throw error(HttpStatus.CONFLICT,"This student has "+drafts+" draft grade(s) in this class. Pass discardDrafts=true to delete the drafts and remove the student.");
+        if(drafts>0&&Boolean.TRUE.equals(db.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM grades g WHERE g.class_id=:class AND g.enrollment_id=:enrollment
+                  AND (EXISTS(SELECT 1 FROM incomplete_cases ic WHERE ic.grade_id=g.id) OR EXISTS(SELECT 1 FROM grade_corrections gc WHERE gc.grade_id=g.id)))
+                """,Map.of("class",id,"enrollment",enrollmentId),Boolean.class)))
+            throw error(HttpStatus.CONFLICT,"This student's returned grade has an INC or correction record in this class, so the student cannot be removed from it.");
         if(expectedDrafts!=null&&expectedDrafts!=drafts)throw error(HttpStatus.CONFLICT,"The number of draft grades for this student changed to "+drafts+". Reload the roster before removing the student.");
         actor();
         db.update("DELETE FROM grades WHERE class_id=:class AND enrollment_id=:enrollment AND state='draft'",Map.of("class",id,"enrollment",enrollmentId));

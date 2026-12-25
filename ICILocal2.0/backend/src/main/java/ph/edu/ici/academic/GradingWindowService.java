@@ -82,15 +82,18 @@ public class GradingWindowService {
         var classes=classReadiness(sectionId,periodId);
         classes.forEach(row->row.remove("revision"));
         var history=db.queryForList("""
-            SELECT a.id,a.occurred_at AS "occurredAt",u.full_name AS actor,a.new_data->>'reason' AS reason,
+            SELECT a.id,a.occurred_at AS "occurredAt",u.full_name AS actor,
+                   CASE WHEN a.table_name='grade_returns' AND a.operation<>'INSERT' THEN NULL ELSE a.new_data->>'reason' END AS reason,
                    CASE WHEN a.table_name='grading_subject_approvals' THEN 'Subject approved: ' || sub.name
+                        WHEN a.table_name='grade_returns' AND a.operation='INSERT' THEN 'Returned to the teacher: ' || sub.name
+                        WHEN a.table_name='grade_returns' THEN 'Submitted again: ' || sub.name
                         WHEN a.new_data->>'finalized_at' IS NOT NULL AND a.old_data->>'finalized_at' IS NULL THEN 'Grades finalized'
                         WHEN a.new_data->>'locked_at' IS NOT NULL AND a.old_data->>'locked_at' IS NULL THEN 'Submissions locked'
                         WHEN a.new_data->>'deadline' IS NULL AND a.new_data->>'locked_at' IS NULL
                              AND (a.old_data->>'deadline' IS NOT NULL OR a.old_data->>'locked_at' IS NOT NULL) THEN 'Submissions reopened'
                         ELSE 'Submission deadline updated' END AS action
             FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_id
-            LEFT JOIN class_offerings co ON a.table_name='grading_subject_approvals' AND cast(co.id as text)=a.new_data->>'class_id'
+            LEFT JOIN class_offerings co ON a.table_name IN ('grading_subject_approvals','grade_returns') AND cast(co.id as text)=a.new_data->>'class_id'
             LEFT JOIN subjects sub ON sub.id=co.subject_id
             WHERE a.new_data->>'grading_period_id'=cast(:period as text) AND (
                 (a.table_name='section_grading_windows' AND a.new_data->>'section_id'=cast(:section as text)
@@ -98,7 +101,7 @@ public class GradingWindowService {
                       OR a.old_data->>'deadline' IS DISTINCT FROM a.new_data->>'deadline'
                       OR a.old_data->>'locked_at' IS DISTINCT FROM a.new_data->>'locked_at'
                       OR a.old_data->>'finalized_at' IS DISTINCT FROM a.new_data->>'finalized_at'))
-                OR (a.table_name='grading_subject_approvals' AND co.section_id=:section))
+                OR (a.table_name IN ('grading_subject_approvals','grade_returns') AND co.section_id=:section))
             ORDER BY a.id DESC LIMIT 50
             """,Map.of("section",sectionId,"period",periodId));
         return Map.of("window",window,"classes",classes,"history",history);
@@ -123,7 +126,9 @@ public class GradingWindowService {
                 LEFT JOIN grades g ON g.class_id=co.id AND g.enrollment_id=e.id AND g.grading_period_id=:period
                 WHERE co.section_id=:section GROUP BY co.id,sub.id,u.id
             )
-            SELECT r.*,coalesce(a.grade_revision=r.revision,false) AS approved
+            SELECT r.*,coalesce(a.grade_revision=r.revision,false) AS approved,
+                   EXISTS(SELECT 1 FROM grade_returns gr WHERE gr.class_id=r."classId" AND gr.grading_period_id=:period
+                          AND gr.resubmitted_at IS NULL) AS returned
             FROM roster r LEFT JOIN grading_subject_approvals a ON a.class_id=r."classId" AND a.grading_period_id=:period
             ORDER BY r."classId"
             """,Map.of("section",sectionId,"period",periodId));
@@ -150,6 +155,47 @@ public class GradingWindowService {
                 """,Map.of("classId",classId,"period",periodId,"revision",row.get("revision"),"actor",actor()));
             notifications.notifySubjectGradeApproved(sectionId,periodId,classId,input.reason());
         }
+        return detail(sectionId,periodId);
+    }
+
+    /**
+     * Sends every submitted grade of one class and period back to the teacher as a draft, with the reason. The values stay, so the
+     * teacher corrects only what is wrong and submits again. An earlier approval no longer applies, because the grades changed.
+     */
+    @Transactional
+    public Map<String,Object> returnToTeacher(long sectionId,long periodId,long classId,ChangeInput input){
+        var window=current(sectionId,periodId,true);expected(window,input.version());
+        if(!lockClasses(sectionId).contains(classId))throw error(HttpStatus.NOT_FOUND,"Class offering not found in this section.");
+        window=current(sectionId,periodId,false); // the deadline may have passed while waiting for the teacher's own save
+        if("finalized".equals(window.get("status")))throw error(HttpStatus.CONFLICT,"Finalized grades cannot be returned. The teacher can file a grade correction.");
+        var params=new MapSqlParameterSource("class",classId).addValue("period",periodId).addValue("actor",actor()).addValue("reason",input.reason().trim());
+        if("locked".equals(window.get("status"))||Boolean.TRUE.equals(db.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM grading_windows WHERE class_id=:class AND grading_period_id=:period
+                              AND (locked_at IS NOT NULL OR deadline<=clock_timestamp()))
+                """,params,Boolean.class)))
+            throw error(HttpStatus.CONFLICT,"Submissions are closed, so the teacher could not correct the grades. Reopen submissions first.");
+        String returned="""
+            FROM grades g JOIN enrollments e ON e.id=g.enrollment_id AND e.status IN ('provisional','enrolled')
+            WHERE g.class_id=:class AND g.grading_period_id=:period AND g.state='submitted'""";
+        var grades=db.queryForList("SELECT g.id "+returned+" ORDER BY g.id FOR UPDATE OF g",params,Long.class);
+        if(grades.isEmpty())throw error(HttpStatus.CONFLICT,"This class has no submitted grades to return.");
+        params.addValue("grades",grades).addValue("count",grades.size());
+        if(Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM grade_corrections WHERE grade_id IN (:grades) AND status='pending')",params,Boolean.class)))
+            throw error(HttpStatus.CONFLICT,"Decide the pending grade corrections of this class first.");
+        persist(sectionId,periodId,window,window.get("deadline"),input.reason(),false,false);
+        db.update("UPDATE grades SET state='draft',version=version+1,updated_at=current_timestamp,updated_by=:actor WHERE id IN (:grades)",params);
+        // An INC case stays open, with its follow-ups. A completion the teacher proposed was for the grade as it was submitted.
+        db.update("""
+            INSERT INTO incomplete_follow_ups(case_id,note,method,author_id)
+            SELECT id,'The Registrar returned the grades of this class to the teacher.','System note',:actor
+            FROM incomplete_cases WHERE grade_id IN (:grades) AND status<>'resolved'
+            """,params);
+        db.update("""
+            UPDATE incomplete_cases SET proposed_value=NULL,proposed_by=NULL,proposed_at=NULL,proposed_grade_version=NULL,version=version+1
+            WHERE grade_id IN (:grades) AND status<>'resolved'
+            """,params);
+        db.update("INSERT INTO grade_returns(class_id,grading_period_id,reason,grade_count,returned_by) VALUES(:class,:period,:reason,:count,:actor)",params);
+        notifications.notifyGradesReturned(periodId,classId);
         return detail(sectionId,periodId);
     }
 

@@ -102,6 +102,7 @@ public class StudentService {
         if(((Number)existing.get("campus_id")).longValue()!=input.campusId())throw new ResponseStatusException(HttpStatus.CONFLICT,"Use the transfer workflow to change a student's campus.");
         if(input.version()==null)throw invalid("Record version is required for updates.");
         if(((Number)existing.get("version")).intValue()!=input.version())throw stale();
+        if(!Objects.equals(existing.get("active"),input.active()))throw invalid("Archive or restore the student with a reason instead.");
         actor();var p=fields(input);p.put("id",id);p.put("version",input.version());
         var identity=new HashMap<String,Object>();identity.put("first_name",p.get("first"));identity.put("middle_name",p.get("middle"));identity.put("last_name",p.get("last"));identity.put("suffix",p.get("suffix"));identity.put("birth_date",p.get("birth"));identity.put("sex",p.get("sex"));identity.put("lrn",p.get("lrn"));
         if(IDENTITY.stream().anyMatch(field->differs(existing.get(field),identity.get(field))))throw invalid("Use the details correction and give a reason to change a name, birth date, sex or LRN.");
@@ -114,10 +115,34 @@ public class StudentService {
         for(var guardian:guardians){Map<String,Object> p=new HashMap<>();p.put("id",id);p.put("name",guardian.fullName().trim());p.put("relationship",guardian.relationship().trim());p.put("phone",text(guardian.phone()));p.put("address",text(guardian.address()));p.put("primary",guardian.primaryContact());
             db.update("INSERT INTO guardians(student_id,full_name,relationship,phone,address,is_primary) VALUES (:id,:name,:relationship,:phone,:address,:primary)",p);}
     }
-    @Transactional public void archive(long id,int version){
-        get(id);if(version<0)throw invalid("Version cannot be negative.");actor();
-        if(db.update("UPDATE students SET active=false,correction_reason=NULL,version=version+1 WHERE id=:id AND version=:version",Map.of("id",id,"version",version))==0)
-            throw new ResponseStatusException(HttpStatus.CONFLICT,"This student changed in another session. Reload before archiving.");
+    /**
+     * Archives a student who left or graduated, or brings the record back. Nothing is deleted: grades and documents stay available.
+     * A student who still holds a place, or whose application is still open, in a term that has not ended cannot be archived.
+     */
+    @Transactional public Map<String,Object> standing(long id,boolean active,StudentController.StandingInput input){
+        get(id);   // 404 outside the caller's campuses, before any lock
+        actor();lock(id);
+        var student=get(id);
+        if(((Number)student.get("version")).intValue()!=input.version())throw stale();
+        if(Boolean.valueOf(active).equals(student.get("active")))throw new ResponseStatusException(HttpStatus.CONFLICT,active?"This student is already active.":"This student is already archived.");
+        if(!active)notInUse(id);
+        db.update("UPDATE students SET active=:active,correction_reason=:reason,version=version+1 WHERE id=:id",Map.of("active",active,"reason",input.reason().trim(),"id",id));
+        return get(id);
+    }
+    private void notInUse(long id){
+        String open=" JOIN academic_terms t ON t.id=x.term_id JOIN academic_years y ON y.id=t.academic_year_id WHERE x.student_id=:id AND t.ends_on>=(now() AT TIME ZONE 'Asia/Manila')::date AND ";
+        for(var place:db.queryForList("SELECT x.status,y.label||', '||t.name AS term FROM enrollments x"+open+"x.status IN ('provisional','enrolled') ORDER BY t.starts_on,x.id LIMIT 1",Map.of("id",id)))
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"enrolled".equals(place.get("status"))
+                ?"This student is enrolled in "+place.get("term")+". Complete a withdrawal first, or archive the record after the term ends."
+                :"This student holds a place in "+place.get("term")+". Give back the place first.");
+        for(var application:db.queryForList("SELECT x.application_number,y.label||', '||t.name AS term FROM applications x"+open+"x.status IN ('submitted','duplicate_flag','under_review','pre_enlisted') ORDER BY t.starts_on,x.id LIMIT 1",Map.of("id",id)))
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Application "+application.get("application_number")+" for "+application.get("term")+" is still open. Close it first, or archive the record after the term ends.");
+    }
+    /** Lock order shared with intake, linking and confirmation: advisory lock 142014, applications by id, then students. */
+    private void lock(long id){
+        db.queryForObject("SELECT pg_advisory_xact_lock(142014)",Map.of(),Object.class);
+        db.queryForList("SELECT id FROM applications WHERE student_id=:id ORDER BY id FOR UPDATE",Map.of("id",id));
+        db.queryForList("SELECT id FROM students WHERE id=:id FOR UPDATE",Map.of("id",id));
     }
 
     // ---- Corrections -------------------------------------------------------------------------------------------
@@ -126,7 +151,7 @@ public class StudentService {
     /** The part of the identity that applications hold in their own columns. */
     private static final List<String> APPLICATION_IDENTITY=List.of("first_name","middle_name","last_name","birth_date","lrn");
     /** Shown with old and new value in the change history. Any other changed column is only named. */
-    private static final List<String> SHOWN=List.of("first_name","middle_name","last_name","suffix","birth_date","sex","lrn","phone","email","address","previous_school_name","previous_school_id","previous_school_address");
+    private static final List<String> SHOWN=List.of("active","first_name","middle_name","last_name","suffix","birth_date","sex","lrn","phone","email","address","previous_school_name","previous_school_id","previous_school_address");
     private static final Set<String> BOOKKEEPING=Set.of("version","correction_reason","created_at","created_by","updated_at","updated_by");
     private static final List<String> ADDRESS=List.of("street","barangay","city","province","postalCode");
 
@@ -154,11 +179,7 @@ public class StudentService {
     @Transactional public Map<String,Object> correctDetails(long id,StudentDetailsInput input){
         get(id);   // 404 outside the caller's campuses, before any lock
         if(input.guardians().stream().filter(StudentInput.Guardian::primaryContact).count()>1)throw invalid("Choose at most one primary guardian.");
-        actor();
-        // Lock order shared with intake, linking and confirmation: advisory lock 142014, applications by id, then students.
-        db.queryForObject("SELECT pg_advisory_xact_lock(142014)",Map.of(),Object.class);
-        db.queryForList("SELECT id FROM applications WHERE student_id=:id ORDER BY id FOR UPDATE",Map.of("id",id));
-        db.queryForList("SELECT id FROM students WHERE id=:id FOR UPDATE",Map.of("id",id));
+        actor();lock(id);
         var before=get(id);
         if(((Number)before.get("version")).intValue()!=input.version())throw stale();
 

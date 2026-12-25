@@ -7,7 +7,7 @@ import { apiRequest } from '../api.js';
 vi.mock('../api.js', () => ({ apiRequest: vi.fn() }));
 
 const record = {
-  id: 1, version: 3, first_name: 'Ana', middle_name: null, last_name: 'Santos', suffix: null, birth_date: '2009-01-01', sex: 'Female', lrn: '123456789012',
+  id: 1, version: 3, active: true, first_name: 'Ana', middle_name: null, last_name: 'Santos', suffix: null, birth_date: '2009-01-01', sex: 'Female', lrn: '123456789012',
   phone: '09171234567', email: 'ana@example.invalid', address: { street: 'Purok 1', barangay: 'Tibanga', city: 'Iligan', province: 'Lanao del Norte' },
   previous_school_name: 'Test High School', previous_school_id: null, previous_school_address: null,
   guardians: [
@@ -15,7 +15,7 @@ const record = {
     { id: 9, full_name: 'Jose Santos', relationship: 'father', phone: '09180000002', address: null, is_primary: false },
   ],
 };
-let student, access, changes, save, listed, scrolled;
+let standing, student, access, changes, save, listed, scrolled;
 
 function show(url = '/academic/registrar-records?studentId=1&tab=details') {
   return render(<MemoryRouter initialEntries={[url]}><AcademicHistory /></MemoryRouter>);
@@ -42,6 +42,7 @@ beforeEach(() => {
     }
     if (path.startsWith('/api/academic/history/students?')) return { items: listed, total: 2 };
     if (path.startsWith('/api/academic/history/students/')) return { student: { id: Number(path.at(-1)), name: path.endsWith('/2') ? 'Ben Cruz' : `${student.first_name} Santos`, studentNumber: '2026-0001', active: true, campus: 'Iligan Main', detailsAccess: access }, terms: [], sectionChanges: [], credentials: null };
+    if (options?.method === 'POST') { student = standing(path.endsWith('/restore')); return student; }
     if (path === '/api/students/1') return student;
     if (path === '/api/students/1/changes') return changes;
     if (path.startsWith('/api/students/2')) return path.endsWith('changes') ? changes : { ...record, id: 2, first_name: 'Ben' };
@@ -73,6 +74,27 @@ describe('Student details', () => {
     expect(screen.getByText('Purok 1, Tibanga, Iligan, Lanao del Norte')).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Parents and guardians' })).getByText('Maria Santos').parentElement).toHaveTextContent('mother, primary contact, 09180000001');
     expect(document.body.textContent).not.toContain('\u00b7');
+  });
+
+  it('archives with a reason, then offers to restore', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Archive student' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Archive this student?' });
+    const confirm = within(dialog).getByRole('button', { name: 'Archive student' });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText('Reason'), { target: { value: ' Graduated ' } });
+    standing = () => { throw conflict('This student is enrolled in 2026-2027, First Term. Complete a withdrawal first, or archive the record after the term ends.'); };
+    fireEvent.click(confirm);
+    expect(await within(dialog).findByText(/Complete a withdrawal first/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Reason')).toHaveValue(' Graduated ');
+    standing = active => ({ ...record, version: 4, active });
+    changes = { items: [{ occurredAt: '2026-12-01T00:00:00Z', actor: 'R. Santos', reason: 'Graduated', fields: [{ field: 'active', from: true, to: false }] }], documentsWithOldDetails: [] };
+    fireEvent.click(confirm);
+    expect(await screen.findByText('Student archived.')).toBeInTheDocument();
+    expect(apiRequest).toHaveBeenCalledWith('/api/students/1/archive', { method: 'POST', body: JSON.stringify({ version: 3, reason: 'Graduated' }) });
+    expect(await screen.findByText(/Active → Archived/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore student' }));
+    expect(await screen.findByRole('dialog', { name: 'Restore this student?' })).toBeInTheDocument();
   });
 
   it('saves a phone number without a reason and leaves everything else as it was', async () => {

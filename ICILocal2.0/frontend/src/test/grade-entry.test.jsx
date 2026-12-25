@@ -51,6 +51,26 @@ describe('Grade Entry', () => {
     expect(screen.getByRole('textbox', { name: 'Grade for Althea Santos' })).toHaveValue('87.50');
   });
 
+  it('shows why the grades were returned until they are submitted again', async () => {
+    renderPage();
+    api.loadClassGradebook.mockResolvedValue({ ...book, returned: { reason: 'Two grades are switched', returnedBy: 'R. Santos', returnedAt: '2026-10-01T02:00:00Z' } });
+    expect(await screen.findByText('Reason: Two grades are switched')).toBeInTheDocument();
+    api.saveGradeDraft.mockResolvedValue(book);
+    api.submitGrades.mockResolvedValue({ ...book, submission: 'submitted', returned: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit grades' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(screen.queryByText('Reason: Two grades are switched')).not.toBeInTheDocument());
+  });
+
+  it('opens the grading period that a notice of returned grades links to', async () => {
+    renderPageWith(classes, '?classId=301&academicYearId=1&termId=10&gradingPeriodId=8');
+    api.loadGradingPeriods.mockResolvedValue([...periods, { id: 8, label: 'Q2', status: 'open' }]);
+    await screen.findByText('Althea Santos');
+    expect(screen.getByRole('combobox', { name: 'Grading period' })).toHaveDisplayValue('Q2');
+    expect(api.loadClassGradebook).toHaveBeenCalledTimes(1);
+    window.history.replaceState({}, '', '/');
+  });
+
   it('keeps class, period, term, status and actions in one sticky context bar', async () => {
     renderPage();
     await screen.findByText('Althea Santos');

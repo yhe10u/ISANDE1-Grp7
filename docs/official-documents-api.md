@@ -67,11 +67,13 @@ Official issuance fails closed (409) for:
 
 - Unapproved or stale template/SO policy.
 - Provisional enrollment; absent class membership or configured grading periods.
-- Any missing, draft, submitted/unfinalized or nonnumeric grade (including INC/NG/DRP). All selected grades must be finalized numeric marks; treatment of other terminal marks requires additional registrar-approved policy.
+- Any missing, draft or submitted but unfinalized grade, and any INC, also a finalized one. A finalized DRP or NG does not block, because it is the student's true record.
 - Open INC cases or pending/legacy-approved-but-not-applied corrections. Applied corrections are allowed.
 - Any unverified mandatory credential, including a missing checklist row.
 - Missing/mismatched SO information where required.
 - Any unresolved student-wide withdrawal, even outside the selected terms. Other-campus clearance details are not disclosed.
+
+A finalized DRP or NG prints as the mark itself, and a line under the term says what it means (DRP = dropped, NG = no grade). Verification lists each one in `notices`, so the registrar sees them before issuing.
 
 Successful issuance inserts the existing `document_requests` row as issued and an immutable `official_document_generations` row containing the complete data/policy snapshot, PDF, SHA-256, actor/time and UUID. Later grade/configuration edits and corrections of the student's details do not rewrite that issued artifact. After a correction, Academic History, Details lists the issued documents that still show the old details, so the registrar can issue a new one. The generation audit excludes PDF and snapshot bodies to avoid duplicating sensitive content. Audit and generation rows cannot be mutated/deleted by ordinary application SQL.
 

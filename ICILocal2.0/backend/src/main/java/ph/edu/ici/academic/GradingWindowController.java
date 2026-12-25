@@ -55,6 +55,12 @@ public class GradingWindowController {
         return service.approve(sectionId,periodId,classId,input);
     }
 
+    @PostMapping("/api/academic/sections/{sectionId}/grading-periods/{periodId}/classes/{classId}/return")
+    public Map<String,Object> returnToTeacher(@PathVariable long sectionId,@PathVariable long periodId,
+            @PathVariable long classId,@Valid @RequestBody ChangeInput input){
+        return service.returnToTeacher(sectionId,periodId,classId,input);
+    }
+
     @PostMapping("/api/academic/sections/{sectionId}/grading-periods/{periodId}/finalize-approved")
     public Map<String,Object> finalizeApproved(@PathVariable long sectionId,@PathVariable long periodId,
             @Valid @RequestBody ChangeInput input){

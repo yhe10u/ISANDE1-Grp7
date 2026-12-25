@@ -18,7 +18,7 @@ const policy = {
 const blocked = {
   eligible: false,
   reasons: [
-    'UNRESOLVED_GRADES: Every selected grade must be finalized and numeric for enrollment 101.',
+    'UNRESOLVED_GRADES: Every selected grade must be finalized, and every INC completed, for enrollment 101.',
     'SPECIAL_ORDER_REQUIRED: Registrar SO information is required for enrollment 101.',
   ],
 };
@@ -66,6 +66,13 @@ describe('Official documents screen', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Next page' }));
     expect(await screen.findByRole('button', { name: /Zita Santos/ })).toBeInTheDocument();
     expect(docs.searchStudents).toHaveBeenLastCalledWith('Santos', 1);
+  });
+
+  it('shows which final marks will print without blocking the document', async () => {
+    docs.verifyDocument.mockResolvedValue({ eligible: true, reasons: [], notices: ['DRP (dropped) for Mathematics, Q1, enrollment 101.'] });
+    await pickStudent();
+    expect(await screen.findByText(/^DRP \(dropped\) for Mathematics, Q1, .*First Semester/)).toBeInTheDocument();
+    expect(screen.getByText('Ready to issue')).toBeInTheDocument();
   });
 
   it('verifies the selected student, policy and matching terms, and lists blockers in plain language', async () => {
