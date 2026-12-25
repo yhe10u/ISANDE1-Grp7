@@ -25,11 +25,12 @@ final class OfficialDocumentPdf {
     private static final float BOTTOM = 52;
     private static final float LINE = 11;
     private static final float SIZE = 9;
-    private static final Color TEAL = new Color(20, 89, 99);
-    private static final Color INK = new Color(23, 42, 44);
-    private static final Color HEADER_FILL = new Color(231, 240, 240);
-    private static final Color GRID = new Color(133, 150, 153);
-    private static final Color SIGNATURE = new Color(85, 105, 107);
+    // Colours from the ICI Brand Manual, page 13. White text needs the darkest turquoise.
+    private static final Color TURQUOISE = new Color(0x01787E);
+    private static final Color INK = new Color(0x383737);
+    private static final Color HEADER_FILL = new Color(0xE1F3F5);
+    private static final Color GRID = new Color(0x9C9C9C);
+    private static final Color SIGNATURE = new Color(0x6F6F6F);
 
     private OfficialDocumentPdf() {}
 
@@ -88,7 +89,7 @@ final class OfficialDocumentPdf {
             content.drawImage(logo, LEFT, TOP - 83, 138, 138f * logo.getHeight() / logo.getWidth());
             if (draft) text("DRAFT - NOT FOR OFFICIAL RELEASE", LEFT + WIDTH - 176, TOP - 45, 9, false);
             text(title, LEFT, TOP - 102, 19, false);
-            content.setStrokingColor(TEAL);
+            content.setStrokingColor(TURQUOISE);
             content.moveTo(LEFT, TOP - 112);
             content.lineTo(LEFT + WIDTH, TOP - 112);
             content.stroke();
@@ -153,7 +154,7 @@ final class OfficialDocumentPdf {
             var lines = wrap(heading, WIDTH - 12);
             for (String line : lines) {
                 if (y - 17 < BOTTOM) newPage();
-                content.setNonStrokingColor(TEAL);
+                content.setNonStrokingColor(TURQUOISE);
                 content.addRect(LEFT, y - 17, WIDTH, 17);
                 content.fill();
                 text(line, LEFT + 6, y - 12, SIZE, true);
@@ -239,6 +240,7 @@ final class OfficialDocumentPdf {
             int total = document.getNumberOfPages();
             for (int i = 0; i < total; i++) {
                 try (var footer = new PDPageContentStream(document, document.getPage(i), PDPageContentStream.AppendMode.APPEND, true, true)) {
+                    footer.setNonStrokingColor(INK);
                     footer.beginText();
                     footer.setFont(font, 8);
                     footer.newLineAtOffset(LEFT, 30);

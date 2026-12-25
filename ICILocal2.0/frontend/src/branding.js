@@ -4,5 +4,5 @@ const branding = import.meta.env.BASE_URL + 'branding/';
 export const logoUrl = branding + 'ici-logo.png';                 // "Symbol with Name", 920 x 346
 export const taglineLogoUrl = branding + 'ici-logo-tagline.png';  // full logo with the tagline
 
-// Older product logo with "Local 2.0" drawn into it. Only the academic history PDF still uses it.
-export const documentLogoUrl = branding + 'ici-local-2-logo.png';
+// Product logo with "Local 2.0" drawn into it, for the app after sign-in. Documents and signed-out screens use the official logo.
+export const productLogoUrl = branding + 'ici-local-2-logo.png';

@@ -8,7 +8,7 @@ public final class PdfBranding {
     private PdfBranding() {}
 
     public static PDImageXObject loadLogo(PDDocument document) throws IOException {
-        return load(document, "ici-local-2-logo");
+        return load(document, "ici-logo-tagline");
     }
 
     public static PDImageXObject loadCampusLogo(PDDocument document, String campusCode) throws IOException {
@@ -24,7 +24,7 @@ public final class PdfBranding {
 
     private static PDImageXObject load(PDDocument document, String asset) throws IOException {
         try (var stream = PdfBranding.class.getResourceAsStream("/branding/" + asset + ".png")) {
-            if (stream == null) throw new IOException("Bundled ICI Local logo is unavailable");
+            if (stream == null) throw new IOException("Bundled ICI logo is unavailable");
             return PDImageXObject.createFromByteArray(document, stream.readAllBytes(), asset);
         }
     }

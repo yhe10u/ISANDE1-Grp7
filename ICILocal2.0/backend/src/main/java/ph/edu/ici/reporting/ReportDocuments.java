@@ -57,7 +57,7 @@ public final class ReportDocuments {
             for(int offset=0;offset<wrapped.size();offset+=linesPerPage){
                 var page=new PDPage();document.addPage(page);
                 try(var content=new PDPageContentStream(document,page)){
-                    content.drawImage(logo, 501, 751, 75, 75f * logo.getHeight() / logo.getWidth());
+                    content.drawImage(logo, 466, 752, 110, 110f * logo.getHeight() / logo.getWidth());
                     content.beginText();content.setFont(font,9);content.setLeading(12);content.newLineAtOffset(36,736);
                     for(int i=offset;i<Math.min(offset+linesPerPage,wrapped.size());i++){content.showText(wrapped.get(i));content.newLine();}content.endText();
                 }

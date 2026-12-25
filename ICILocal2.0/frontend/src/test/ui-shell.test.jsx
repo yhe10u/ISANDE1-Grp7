@@ -66,6 +66,11 @@ describe('shared side panel', () => {
     expect(screen.getAllByText('Test Staff')).toHaveLength(2);
   });
 
+  it('shows the ICI Local 2.0 logo once signed in', async () => {
+    await showAs('teacher', '/academic/grade-entry');
+    expect(document.querySelector('.sidebar-brand img')).toHaveAttribute('src', expect.stringContaining('ici-local-2-logo.png'));
+  });
+
   it('provides a top-bar slot for screens that own campus or term scope', async () => {
     await showAs('teacher', '/academic/grade-entry');
     expect(document.querySelector('.topbar .topbar-controls')).toBeInTheDocument();
