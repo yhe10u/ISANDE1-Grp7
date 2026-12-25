@@ -274,7 +274,7 @@ describe('Applicant drawer', () => {
     fireEvent.click(await screen.findByRole(role, { name }));
     const drawer = await screen.findByRole('dialog');
     // Changing tab keeps the entry marked as one to step back over.
-    const other = within(drawer).getByRole('tab', { selected: false });
+    const other = within(drawer).getAllByRole('tab', { selected: false })[0];
     fireEvent.click(other);
     fireEvent.click(within(drawer).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

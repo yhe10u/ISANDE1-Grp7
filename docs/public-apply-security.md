@@ -8,7 +8,7 @@ This document summarizes the upload hardening, per-IP rate limiting, and CAPTCHA
 
 - **Magic-byte content validation:** Uploaded bytes are inspected directly for genuine PDF (`%PDF-`), PNG (`89 50 4E 47 0D 0A 1A 0A`), or JPEG (`FF D8 FF` + valid marker) signatures. Renamed or disguised payloads (e.g., `.exe` renamed `.pdf`, HTML/JS renamed `.jpg`, or PNG bytes renamed `.pdf`) are rejected with `400 Bad Request`.
 - **Plain filename hygiene:** Filenames containing paths (`/`, `\`, `..`) or control characters are rejected.
-- **Per-file and per-request limits:** Enforced explicitly via `ici.public-upload.max-file-bytes` (default `2 MB`), `ici.public-upload.max-request-bytes` (default `5 MB`), and `ici.public-upload.max-files` (`4`), returning `413 Payload Too Large` on violation.
+- **Per-file and per-request limits:** Enforced explicitly via `ici.public-upload.max-file-bytes` (default `2 MB`), `ici.public-upload.max-request-bytes` (default `5 MB`), and `ici.public-upload.max-files` (`5`), returning `413 Payload Too Large` on violation.
 - **Malware scanning (`UploadMalwareScanner`):**
   - `builtin` (default): blocks EICAR test signatures, PDF `/JavaScript`, `/JS`, `/Launch` actions, and embedded `<script` / `<?php` payloads.
   - `clamav` (production on-premise option): streams every upload to a local `clamd` daemon over the ClamAV `INSTREAM` protocol (`127.0.0.1:3310`) and fails closed (`503`) if `clamd` is unavailable. **Production must run this mode:** install ClamAV (`clamd` + `freshclam` for signature updates) on the server and set `UPLOAD_MALWARE_SCAN_MODE=clamav`. The `builtin` default is only a minimum signature check and does not replace a real scanner.
@@ -52,3 +52,23 @@ This document summarizes the upload hardening, per-IP rate limiting, and CAPTCHA
 **Recommendation for ICI Local 2.0:**
 1. **Use `self-hosted` (the built-in default) on the on-premise Iligan server.** It costs **\$0**, requires no third-party accounts or API keys, remains operational during campus ISP interruptions, and keeps applicant metadata strictly on-premise for RA 10173 compliance.
 2. **Optional internet-facing upgrade:** If ICI exposes `/apply` directly to the public internet and later needs invisible bot-scoring, operators can switch `PUBLIC_APPLY_CAPTCHA_PROVIDER=turnstile` with `PUBLIC_APPLY_TURNSTILE_SITE_KEY` and `PUBLIC_APPLY_TURNSTILE_SECRET_KEY` (Cloudflare Turnstile Free tier — **\$0/month**) without changing application code.
+
+---
+
+## 4. Corrections to a Sent Application (`/apply/correct`)
+
+An applicant cannot open a sent application with its number alone. The registrar starts a correction and hands over a one-time code. See [enrollment workflows](enrollment-workflows.md#corrections-by-the-applicant) for the staff side.
+
+| Endpoint | Request | Reply |
+| --- | --- | --- |
+| `POST /api/public/enrollment/corrections/open` | JSON: `applicationNumber`, `code`, `captchaToken`, `captchaAnswer` | The registrar's message, the end date, the requested documents that are not accepted yet, and the current answers of the requested groups of details |
+| `POST /api/public/enrollment/corrections/submit` | Multipart: `correction` (JSON with `applicationNumber`, `code`, `details`), `documentCodes`, `files` | `applicationNumber` and `receivedAt` |
+
+- **The code:** 12 characters from a secure random generator, without 0, O, 1 and I. It works for 7 days and for one correction. A new code cancels the old one. Spaces, dashes and small letters make no difference.
+- **What is stored:** only an HMAC-SHA256 hash made with a key derived from `JWT_SECRET`, and only while the code can be used. The audit trigger leaves the hash out. Without `JWT_SECRET` no code can be made or used (`503`). Changing `JWT_SECRET` stops the open codes; staff can make new ones.
+- **No code in an address:** both requests are `POST`. The link in the copied message carries the number and the code after `#`, which browsers do not send to a server, and the page takes them out of the address at once.
+- **One answer for every failure:** a wrong number, a wrong code, and an expired, used, cancelled or closed correction, and one with nothing left to correct, all get the same `404` text.
+- **Limits:** opening and sending share a limit per IP address with the numbers of section 2, counted apart from new applications. Opening also needs a new verification question every time.
+- **What the applicant sees:** only the groups that the registrar ticked. The PSA number, staff notes, stored files and duplicate checks are never returned. The page says only whether a PSA number is on file.
+- **Files** pass the same checks as new applications, and only the requested documents are accepted. A refused file does not use up the code.
+- **All or nothing:** the details, the files and the end of the code are saved in one transaction. Two sends at the same time store one correction.

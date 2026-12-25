@@ -49,7 +49,29 @@ dialog.ui-drawer.rq-drawer { width: min(560px, 100%); }
 .ap-facts dd { margin: 0; overflow-wrap: anywhere; }
 .ap-facts .ui-chip { white-space: normal; }
 
+/* Corrections tab */
+.apc-form { display: grid; gap: 12px; }
+.apc-form fieldset { display: grid; gap: 4px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-card); }
+.apc-form legend { padding: 0 4px; font-size: 13px; font-weight: 600; }
+.apc-form fieldset label { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; font-weight: 400; }
+.apc-form input[type="checkbox"] { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--action); }
+.apc-form small { color: var(--ink-2); }
+.apc-form textarea { width: 100%; box-sizing: border-box; padding: 8px; font: inherit; resize: vertical; }
+.apc-code, .apc-waiting { display: grid; gap: 8px; justify-items: start; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-card); font-size: 14px; }
+.apc-code { border-color: var(--action); background: var(--brand-50); }
+.apc-code h3, .apc-code p, .apc-message { margin: 0; }
+.apc-code .apc-code-value { font-size: 24px; font-weight: 700; letter-spacing: 0.06em; user-select: all; }
+.apc-waiting .ui-chip { white-space: normal; }
+.apc-message { font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.apc-past { list-style: none; display: grid; gap: 12px; margin: 0; padding: 0; }
+.apc-past li { display: grid; gap: 6px; justify-items: start; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-card); }
+.apc-changes { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+.apc-changes caption { padding: 4px 0; font-weight: 600; text-align: left; }
+.apc-changes th, .apc-changes td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.apc-changes tbody th { font-weight: 400; color: var(--ink-2); }
+
 @media (max-width: 600px) {
+  .apc-form fieldset label { min-height: 44px; }
   .rq-who { flex-direction: column; }
   .rq-contact, .rq-contact > .ui-btn { width: 100%; }
   .rq-progress { flex-direction: column; align-items: stretch; }

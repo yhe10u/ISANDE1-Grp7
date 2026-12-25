@@ -26,7 +26,7 @@ const blocked = {
 beforeEach(() => {
   docs.loadReference.mockResolvedValue({ campuses: [{ id: 1, name: 'Iligan Main' }], programs: [{ id: 1, code: 'STEM', name: 'STEM' }, { id: 2, code: 'ABM', name: 'ABM' }] });
   docs.loadDocumentPolicies.mockResolvedValue([policy]);
-  docs.searchStudents.mockResolvedValue({ items: [{ id: 9, first_name: 'Ana', last_name: 'Santos', student_number: 'STU-9', lrn: '1234' }], total: 1 });
+  docs.searchStudents.mockResolvedValue({ items: [{ id: 9, first_name: 'Ana', last_name: 'Santos', suffix: 'Jr.', student_number: 'STU-9', lrn: '1234' }], total: 1 });
   docs.loadStudentRecord.mockResolvedValue({ terms: [
     { enrollmentId: 101, academicYear: '2025-2026', term: 'First Semester', program: 'STEM', gradeLevel: '11', section: 'STEM 11-A', status: 'completed' },
     { enrollmentId: 102, academicYear: '2026-2027', term: 'First Semester', program: 'STEM', gradeLevel: '12', section: 'STEM 12-A', status: 'enrolled' },
@@ -47,6 +47,11 @@ async function pickStudent() {
 }
 
 describe('Official documents screen', () => {
+  it('names the student with the suffix', async () => {
+    await pickStudent();
+    expect(screen.getByRole('heading', { name: /for Ana Santos Jr\.$/ })).toBeInTheDocument();
+  });
+
   it('is routed for the registrar', () => {
     expect(pages.find(page => page.path === '/documents/official').allowedRoles).toEqual(['registrar']);
   });

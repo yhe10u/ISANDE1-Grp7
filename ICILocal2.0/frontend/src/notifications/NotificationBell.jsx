@@ -13,6 +13,7 @@ import './notifications.css';
 const EVENT_META = {
   missing_requirement: { label: 'Missing requirement', tone: 'blocked' },
   approval: { label: 'Approval', tone: 'success' },
+  application_correction: { label: 'Correction', tone: 'info' },
   grade_deadline: { label: 'Grade deadline', tone: 'attention' },
 };
 

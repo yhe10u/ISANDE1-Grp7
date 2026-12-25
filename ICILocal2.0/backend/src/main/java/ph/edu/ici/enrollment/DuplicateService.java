@@ -67,15 +67,39 @@ public class DuplicateService {
         scanRow(id,a);
     }
     private void scanRow(long id,Map<String,Object> a){
-        for(var b:candidates(a)){
-            String field="student".equals(b.get("kind"))?"matched_student_id":"matched_application_id";
-            if(settled(id,b)||Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM duplicate_cases WHERE application_id=:app AND "+field+"=:target)",Map.of("app",id,"target",b.get("id")),Boolean.class)))continue;
-            var evidence=Map.of("type",sameLrn(a,b)?LRN_EXACT:NAME_DOB,"nameScore",nameScore(a,b));
-            db.update("INSERT INTO duplicate_cases(application_id,"+field+",evidence) VALUES(:app,:target,CAST(:evidence AS jsonb))",Map.of("app",id,"target",b.get("id"),"evidence",encode(evidence)));
-        }
+        for(var b:candidates(a))flag(id,a,b);
         // Only change standing/version when new checks actually change standing.
-        boolean open=Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM duplicate_cases WHERE (application_id=:id OR matched_application_id=:id) AND status='open')",Map.of("id",id),Boolean.class));
-        String desired=open?"duplicate_flag":"submitted";if(!desired.equals(a.get("status")))db.update("UPDATE applications SET status=:status,version=version+1 WHERE id=:id",Map.of("id",id,"status",desired));
+        String desired=desiredStanding(id);if(!desired.equals(a.get("status")))db.update("UPDATE applications SET status=:status,version=version+1 WHERE id=:id",Map.of("id",id,"status",desired));
+    }
+    private void flag(long id,Map<String,Object> a,Map<String,Object> b){
+        String field="student".equals(b.get("kind"))?"matched_student_id":"matched_application_id";
+        if(settled(id,b)||Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM duplicate_cases WHERE application_id=:app AND "+field+"=:target)",Map.of("app",id,"target",b.get("id")),Boolean.class)))return;
+        db.update("INSERT INTO duplicate_cases(application_id,"+field+",evidence) VALUES(:app,:target,CAST(:evidence AS jsonb))",Map.of("app",id,"target",b.get("id"),"evidence",evidence(a,b)));
+    }
+    private String evidence(Map<String,Object> a,Map<String,Object> b){return encode(Map.of("type",sameLrn(a,b)?LRN_EXACT:NAME_DOB,"nameScore",nameScore(a,b)));}
+    private String desiredStanding(long id){return Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM duplicate_cases WHERE (application_id=:id OR matched_application_id=:id) AND status='open')",Map.of("id",id),Boolean.class))?"duplicate_flag":"submitted";}
+    /**
+     * Checks an application whose identity the applicant is correcting. Takes the corrected row before it is saved and returns the status
+     * to save with it, so that one correction stays one change in the audit log. A "different person" decision was made on the old
+     * details: it is opened again when the pair still matches, whether it was made on the student or on an application of that student.
+     */
+    String rescanCorrected(Map<String,Object> a){
+        serial();long id=n(a,"id");
+        for(var b:candidates(a)){
+            boolean isStudent="student".equals(b.get("kind"));
+            int reopened=db.update("""
+                UPDATE duplicate_cases SET status='open',reason=NULL,resolved_by=NULL,resolved_at=NULL,evidence=CAST(:evidence AS jsonb),version=version+1
+                WHERE application_id=:id AND status='distinct' AND (matched_application_id=:application OR matched_student_id=:student
+                  OR matched_application_id IN (SELECT id FROM applications WHERE student_id=:student))
+                """,Map.of("id",id,"evidence",evidence(a,b),"application",isStudent?0:b.get("id"),"student",b.get("canonical_student_id")==null?0:b.get("canonical_student_id")));
+            if(reopened==0)flag(id,a,b);
+        }
+        return desiredStanding(id);
+    }
+    /** The details may still change while the applicant holds a code for them, so nothing may be based on them yet. */
+    void ensureNoOpenCorrection(long id){
+        if(Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM application_corrections WHERE application_id=:id AND status='open' AND expires_at>current_timestamp AND detail_groups<>'[]')",Map.of("id",id),Boolean.class)))
+            throw error(HttpStatus.CONFLICT,"A correction is still open for this application. Wait for the applicant, or cancel it first under Corrections.");
     }
     public void ensureClear(long id){
         var a=app(id,false);
@@ -111,9 +135,9 @@ public class DuplicateService {
         if(Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM enrollments WHERE student_id=:student AND term_id=:term AND application_id<>:app) OR EXISTS(SELECT 1 FROM applications WHERE student_id=:student AND term_id=:term AND id<>:app AND status IN ('pre_enlisted','enrolled'))",Map.of("student",studentId,"term",a.get("term_id"),"app",applicationId),Boolean.class)))throw error(HttpStatus.CONFLICT,"This student already has an enrollment or reviewed application for this term. Use the canonical application instead.");return s;
     }
     @Transactional public void link(long id,long studentId,int applicationVersion,int studentVersion,String reason){
-        serial();var a=app(id,true);editable(a,applicationVersion);var s=linkedStudent(studentId,id);if(n(s,"version")!=studentVersion)throw error(HttpStatus.CONFLICT,"Student changed. Reload the selected record.");
+        serial();var a=app(id,true);editable(a,applicationVersion);ensureNoOpenCorrection(id);var s=linkedStudent(studentId,id);if(n(s,"version")!=studentVersion)throw error(HttpStatus.CONFLICT,"Student changed. Reload the selected record.");
         if(a.get("student_id")!=null&&n(a,"student_id")!=studentId)throw error(HttpStatus.CONFLICT,"A student identity is already linked; do not overwrite it.");
-        if(!Objects.equals(a.get("birth_date"),s.get("birth_date"))||!sameLrn(a,s)&&!sameNameDob(a,s)||a.get("lrn")!=null&&s.get("lrn")!=null&&!sameLrn(a,s))throw error(HttpStatus.CONFLICT,"Student DOB and identity identifiers must match. Correct the source record before linking.");
+        if(!Objects.equals(a.get("birth_date"),s.get("birth_date"))||!sameLrn(a,s)&&!sameNameDob(a,s)||a.get("lrn")!=null&&s.get("lrn")!=null&&!sameLrn(a,s))throw error(HttpStatus.CONFLICT,"Student DOB and identity identifiers must match. If the student record is wrong, correct it in Academic History, Details, before linking.");
         var cases=db.queryForList("SELECT d.* FROM duplicate_cases d LEFT JOIN applications m ON m.id=d.matched_application_id WHERE d.application_id=:id AND d.status='open' AND (d.matched_student_id=:student OR m.student_id=:student) FOR UPDATE OF d",Map.of("id",id,"student",studentId));
         for(var c:cases)caseRow(n(c,"id"),false);
         actor();db.update("UPDATE applications SET student_id=:student,version=version+1 WHERE id=:id",Map.of("id",id,"student",studentId));
@@ -131,7 +155,7 @@ public class DuplicateService {
         }
         if("distinct".equals(action)){
             var matched=c.get("matched_student_id")!=null?student(n(c,"matched_student_id"),false):app(n(c,"matched_application_id"),false);
-            if(sameLrn(a,matched))throw error(HttpStatus.CONFLICT,"Distinct people cannot share a permanent LRN. Correct the identifier or retain the canonical record.");
+            if(sameLrn(a,matched))throw error(HttpStatus.CONFLICT,"Distinct people cannot share a permanent LRN. If a student record or its application has the wrong LRN, correct it in Academic History, Details. Otherwise retain the canonical record.");
             decision(id,"distinct",reason);
             if(c.get("matched_application_id")!=null){long other=n(c,"matched_application_id");var reverse=db.queryForList("SELECT id FROM duplicate_cases WHERE application_id=:other AND matched_application_id=:id AND status='open'",Map.of("other",other,"id",appId));for(var r:reverse)decision(n(r,"id"),"distinct",reason);
                 if(reverse.isEmpty()&&!Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM duplicate_cases WHERE application_id=:other AND matched_application_id=:id)",Map.of("other",other,"id",appId),Boolean.class)))db.update("INSERT INTO duplicate_cases(application_id,matched_application_id,evidence,status,resolved_by,resolved_at,reason) VALUES(:other,:id,'{\"type\":\"RECIPROCAL_REVIEW\"}','distinct',:actor,current_timestamp,:reason)",Map.of("other",other,"id",appId,"actor",identity().userId(),"reason",reason.trim()));standing(other);}

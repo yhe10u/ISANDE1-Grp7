@@ -4,8 +4,8 @@
 
 The existing history response and frontend PDF summary are preserved. A dedicated directory now allows scoped Principal read access without granting access to the student-master management API.
 
-- `GET /api/academic/history/students?search=&page=0&size=10`: snake_case student picker rows (`id`, `first_name`, `middle_name`, `last_name`, `student_number`, `lrn`, `active`) plus `items`, `total`, `page`, `size`. Search is literal, parameterized and bounded to 150 characters. Size is 1–100.
-- `GET /api/academic/history/students/{studentId}`: original `student`, `terms`, `sectionChanges`, `credentials`, plus `adviserChanges`, `incompleteCases`, `withdrawals`, `withdrawalReleaseEligible` and a `finalRatingPolicy` explanation.
+- `GET /api/academic/history/students?search=&page=0&size=10`: snake_case student picker rows (`id`, `first_name`, `middle_name`, `last_name`, `suffix`, `student_number`, `lrn`, `active`) plus `items`, `total`, `page`, `size`. Search is literal, parameterized and bounded to 150 characters. Size is 1–100.
+- `GET /api/academic/history/students/{studentId}`: original `student`, `terms`, `sectionChanges`, `credentials`, plus `adviserChanges`, `incompleteCases`, `withdrawals`, `withdrawalReleaseEligible` and a `finalRatingPolicy` explanation. `student.detailsAccess` says whether the caller may correct the student's personal details: `edit` at the student's home campus, `home_campus` when another campus keeps the record, otherwise `none`. See Corrections in [student-master-api.md](student-master-api.md).
 
 Read authorization is the union of the caller's current `enrollment.manage` and `reports.read` campus grants. Each permission remains bound to its own granting campus. The seeded Principal can read academic history at authorized campuses; teachers/advisers/guidance/cashier roles do not receive unrestricted history access through these endpoints. Foreign or absent student IDs return 404. Only scoped terms and records are included.
 

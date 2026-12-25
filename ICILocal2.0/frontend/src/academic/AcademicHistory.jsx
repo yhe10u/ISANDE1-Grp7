@@ -1,13 +1,14 @@
 // ICI2-103: Academic History as master-detail. Searchable student list on the left, the selected student's
-// 360° record on the right (header, summary tiles, Grades / Sections / Credentials / Notes tabs).
+// 360° record on the right (header, summary tiles, Grades / Sections / Credentials / Notes / Details tabs).
 // The selected student and tab live in the URL (?studentId=&tab=) so a record can be linked to.
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Failure, Pager, useDebouncedValue, useResource } from '../EnrollmentWorkspace.jsx';
 import { Button, StatTile, StatusChip } from '../ui/components.jsx';
 import { formatVoucherTag } from '../enrollment/enrollmentApi.js';
 import { gradeFor, gradeText, periodColumns, statusLabel } from './historyFormat.js';
 import { shortStudentNumber } from './studentNumber.js';
+import StudentDetails, { LeaveDialog } from './StudentDetails.jsx';
 import './academic-history.css';
 
 const PAGE_SIZE = 12;
@@ -16,10 +17,11 @@ const TABS = [
   { id: 'sections', label: 'Sections' },
   { id: 'credentials', label: 'Credentials' },
   { id: 'notes', label: 'Notes' },
+  { id: 'details', label: 'Details' },
 ];
 const toneFor = { Complete: 'success', enrolled: 'success', completed: 'success', submitted: 'success', verified: 'success', Incomplete: 'blocked', missing: 'blocked', invalid: 'blocked', withdrawn: 'neutral', dropped: 'neutral' };
 const Status = ({ value }) => <StatusChip tone={toneFor[value] ?? 'attention'}>{statusLabel(value)}</StatusChip>;
-const fullName = row => [row.first_name, row.middle_name, row.last_name].filter(Boolean).join(' ');
+const fullName = row => [row.first_name, row.middle_name, row.last_name, row.suffix].filter(Boolean).join(' ');
 const formatDate = value => value ? new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
 
 /** Subject state from its period grades: finalized, submitted, incomplete or no grades yet. */
@@ -45,11 +47,13 @@ export function generalAverage(term) {
   return { value: finals.reduce((sum, value) => sum + value, 0) / finals.length, subjects: finals.length };
 }
 
-function StudentList({ selected, onSelect }) {
+function StudentList({ selected, onSelect, revision }) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
   const query = useDebouncedValue(search.trim());
   const list = useResource(`/api/academic/history/students?${new URLSearchParams({ search: query, page: String(page), size: String(PAGE_SIZE) })}`);
+  // A corrected name must show in the list too. The search and page stay as they are.
+  useEffect(() => { if (revision) list.reload(); }, [revision]);
   const rows = list.data?.items ?? [];
   return <section className="ah-list" aria-label="Students">
     <div className="ah-search">
@@ -78,19 +82,19 @@ function StudentList({ selected, onSelect }) {
   </section>;
 }
 
-function Tabs({ id, active, onChange, counts }) {
+function Tabs({ id, tabs, active, onChange, counts }) {
   const refs = useRef({});
   function onKeyDown(event) {
-    const index = TABS.findIndex(tab => tab.id === active);
+    const index = tabs.findIndex(tab => tab.id === active);
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (!step && event.key !== 'Home' && event.key !== 'End') return;
     event.preventDefault();
-    const next = event.key === 'Home' ? TABS[0] : event.key === 'End' ? TABS[TABS.length - 1] : TABS[(index + step + TABS.length) % TABS.length];
+    const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs[tabs.length - 1] : tabs[(index + step + tabs.length) % tabs.length];
     onChange(next.id);
     refs.current[next.id]?.focus();
   }
   return <div className="ah-tabs" role="tablist" aria-label="Record sections" onKeyDown={onKeyDown}>
-    {TABS.map(tab => <button key={tab.id} ref={element => { refs.current[tab.id] = element; }} type="button" role="tab" id={`${id}-${tab.id}`} aria-selected={tab.id === active} aria-controls={`${id}-panel`} tabIndex={tab.id === active ? 0 : -1} onClick={() => onChange(tab.id)}>
+    {tabs.map(tab => <button key={tab.id} ref={element => { refs.current[tab.id] = element; }} type="button" role="tab" id={`${id}-${tab.id}`} aria-selected={tab.id === active} aria-controls={`${id}-panel`} tabIndex={tab.id === active ? 0 : -1} onClick={() => onChange(tab.id)}>
       {tab.label}{counts[tab.id] != null && <span className="ah-tab-count" aria-hidden="true">{counts[tab.id]}</span>}
     </button>)}
   </div>;
@@ -180,12 +184,18 @@ function NotesTab({ data }) {
   </section>;
 }
 
-function StudentRecord({ studentId, tab, onTab }) {
+function StudentRecord({ studentId, tab: requestedTab, onTab, onDetailsSaved, onDirty }) {
   const history = useResource(`/api/academic/history/students/${studentId}`);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
   const tabsId = useId();
   const data = history.data;
+  const mayOpenDetails = ['edit', 'home_campus'].includes(data?.student.detailsAccess);
+  const tabs = mayOpenDetails ? TABS : TABS.filter(item => item.id !== 'details');
+  const tab = tabs.some(item => item.id === requestedTab) ? requestedTab : 'grades';
+  // Once shown, the details stay mounted so typed corrections survive a visit to another tab.
+  const [detailsShown, setDetailsShown] = useState(false);
+  if (data && tab === 'details' && !detailsShown) setDetailsShown(true);
 
   const summary = useMemo(() => {
     if (!data) return null;
@@ -236,12 +246,13 @@ function StudentRecord({ studentId, tab, onTab }) {
       <StatTile label="Credentials" value={credentials ? `${credentials.submitted}/${credentials.mandatoryTotal}` : '—'} hint={credentials ? statusLabel(credentials.overallStatus) : 'No application linked'} tone={credentials?.overallStatus === 'Incomplete' ? 'blocked' : credentials?.complete ? 'success' : undefined} />
     </div>
 
-    <Tabs id={tabsId} active={tab} onChange={onTab} counts={{ grades: data.terms.length || null, notes: summary.notes || null }} />
+    <Tabs id={tabsId} tabs={tabs} active={tab} onChange={onTab} counts={{ grades: data.terms.length || null, notes: summary.notes || null }} />
     <div className="ah-tabpanel" role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`} tabIndex={0}>
       {tab === 'grades' && <GradesTab data={data} />}
       {tab === 'sections' && <SectionsTab data={data} />}
       {tab === 'credentials' && <CredentialsTab data={data} />}
       {tab === 'notes' && <NotesTab data={data} />}
+      {detailsShown && mayOpenDetails && <div className="ah-tabpanel" hidden={tab !== 'details'}><StudentDetails student={student} onDirty={onDirty} onSaved={() => { history.reload(); onDetailsSaved(); }} /></div>}
     </div>
   </article>;
 }
@@ -253,6 +264,13 @@ export default function AcademicHistory() {
   const selected = /^\d+$/.test(requested) ? requested : '';
   const tab = TABS.some(item => item.id === params.get('tab')) ? params.get('tab') : 'grades';
   const detail = useRef(null);
+  const dirty = useRef(false);
+  const [leavingFor, setLeavingFor] = useState('');
+  const [revision, setRevision] = useState(0);
+  function choose(id) {
+    if (dirty.current && id !== selected) setLeavingFor(id);
+    else select(id);
+  }
   function select(id) {
     setParams({ studentId: id, tab });
     // On narrow screens the record sits below the list, so bring it into view.
@@ -266,12 +284,13 @@ export default function AcademicHistory() {
       <h1>Academic History</h1>
     </header>
     <div className="ah-layout">
-      <StudentList selected={selected} onSelect={select} />
+      <StudentList selected={selected} onSelect={choose} revision={revision} />
       <div className="ah-detail" ref={detail}>
         {selected
-          ? <StudentRecord key={selected} studentId={selected} tab={tab} onTab={changeTab} />
+          ? <StudentRecord key={selected} studentId={selected} tab={tab} onTab={changeTab} onDirty={value => { dirty.current = value; }} onDetailsSaved={() => setRevision(value => value + 1)} />
           : <div className="empty-state ah-empty"><h2>Select a student</h2><p>Choose a student from the list to see their grades, sections, credentials and notes.</p></div>}
       </div>
     </div>
+    {leavingFor && <LeaveDialog onKeep={() => setLeavingFor('')} onLeave={() => { setLeavingFor(''); select(leavingFor); }} />}
   </div>;
 }

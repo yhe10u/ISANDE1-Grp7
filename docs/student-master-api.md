@@ -13,7 +13,9 @@ Students represent permanent identities. The program, campus and voucher on the 
 | POST | /api/students | Create profile and guardians atomically; 201 with Location header |
 | GET | /api/students/{id} | Profile with address object and guardians; 200 |
 | GET | /api/students | Paginated directory; 200 |
-| PUT | /api/students/{id} | Full profile replacement using current version; 200 |
+| PUT | /api/students/{id} | Full profile replacement using current version; 200. Refuses a change of name, suffix, birth date, sex or LRN with 400 |
+| PUT | /api/students/{id}/details | Correct personal details, with a reason for identity changes; 200. See Corrections |
+| GET | /api/students/{id}/changes | Latest 50 changes with staff, date and reason, plus issued documents that still show old details and applications that show other details; 200 |
 | DELETE | /api/students/{id}?version=N | Archive by setting active=false; identity/history retained; 204 |
 | GET | /api/students/reference-data | Authorized campuses, program catalog and voucher catalog |
 
@@ -50,7 +52,41 @@ Names, birthDate, campusId, programId, voucherCode, track, address, guardians an
 
 Guardian relationship records represent mother, father or other guardian contacts; up to 10 contacts and at most one primary contact are permitted. An empty guardian list is accepted for incomplete intake. Household income is a descriptive school-defined bracket, not an invented set of monetary thresholds. Optional previous-school and family data can be completed later.
 
-Student numbers are generated immutable STU-UUID values. Updates cannot change identity IDs/numbers or move a student to another campus; campus transfer is a separate controlled workflow. PUT requires the current version and all required fields. Guardians are replaced as a complete set in the same transaction: their row IDs are internal and may change on replacement. Omitted optional fields clear those values. A stale update/archive returns 409 without modifying profile, guardians or audit records. Unrecognized IDs return 404. Referenced catalog/validation failures return 400.
+Student numbers are generated immutable STU-UUID values. Updates cannot change identity IDs/numbers or move a student to another campus; campus transfer is a separate controlled workflow. PUT requires the current version and all required fields. It cannot change the first, middle or last name, suffix, birth date, sex or LRN, because those need a reason: use the details correction below. Guardians are replaced as a complete set in the same transaction, only when the list differs: their row IDs are internal and may change on replacement. Omitted optional fields clear those values. A stale update/archive returns 409 without modifying profile, guardians or audit records. Unrecognized IDs return 404. Referenced catalog/validation failures return 400.
+
+## Corrections
+
+Registrars correct a student in **Academic History, Details** (`/academic/registrar-records?studentId={id}&tab=details`). The tab uses `PUT /api/students/{id}/details`:
+
+```json
+{
+  "version": 3,
+  "firstName": "Ana", "middleName": "Reyes", "lastName": "Santos", "suffix": null,
+  "birthDate": "2009-01-01", "sex": "Female", "lrn": "123456789012",
+  "phone": "09171234567", "email": "ana@example.invalid",
+  "address": {"street":"Purok 1","barangay":"Tibanga","city":"Iligan","province":"Lanao del Norte","postalCode":null},
+  "previousSchoolName": "Example Junior High School", "previousSchoolId": null, "previousSchoolAddress": null,
+  "guardians": [{"fullName":"Maria Santos","relationship":"mother","phone":"09171234568","address":null,"primaryContact":true}],
+  "correctApplications": false,
+  "reason": "Checked the PSA birth certificate"
+}
+```
+
+The response is `{student, similarStudents: [{id, studentNumber, name}], similarElsewhere}`. Campus, program, voucher, track, income and active state are not part of the request, so a correction cannot change them. Old records without a program or voucher can be corrected.
+
+- **Who:** `enrollment.manage` at the student's home campus. Other campuses get 404. Academic history returns `student.detailsAccess` (`edit`, `home_campus` or `none`) so the screen can say whom to ask.
+- **Reason:** required when the name, suffix, birth date, sex or LRN changes, including when a blank is filled in, and when `correctApplications` corrects an application. It is stored in `students.correction_reason`, so the audit row carries it with the old and new values. No proof is uploaded and no second person approves.
+- **Suffix:** Jr., Sr. or II to VIII, and not when the first or last name already ends with it. Intake uses the same rule and leaves out anything else.
+- **Address:** when it changes, give street, barangay, city and province, or leave it completely blank.
+- **LRN:** 409 when another student has it. The other record is named only if it is in the caller's campuses.
+- **No change:** the version stays the same and nothing is written to the audit log.
+- **Look-alikes:** when the name or birth date changes, students with the same birth date and a similar name are returned as a warning. The save is not blocked, because twins are real. Matches at other campuses are only counted.
+- **Applications:** a corrected name, birth date or LRN is copied to the student's own applications, except rejected ones. Phone and email are copied only where the application still holds the old value, so a newer contact is kept. The submitted `profile` is never rewritten. For a linked application, screens read the suffix, sex, address and guardians from the student record. The applicant page also lists what the application gave differently, so a registrar can decide whether to update the record.
+- **Applications with other details:** an application can hold another name, birth date or LRN although the student record is right or blank, for example after linking. `changes` lists these in `applicationsWithOtherDetails` as `[{id, applicationNumber, fields: [{field, value}]}]`. Send `correctApplications: true` with a reason to copy all five values from the student record, blanks included. Without it they are left alone, because the application may hold the right value. The history marks such a save with `applicationsCorrected`.
+- **Issued documents:** never changed. `changes` lists those whose printed name, suffix, birth date, sex or LRN differs from the record now, at the caller's `documents.manage` campuses. Accepted credentials are kept as they are.
+- **Conflicts:** a stale version or a busy record returns 409 and nothing is saved. Locks are taken in this order: advisory lock 142014, the student's applications by ID, then the student.
+
+Accepting an application copies its suffix, address, previous school ID and previous school address to a new student. For an application linked to an existing student it fills only a blank address, and blank previous school details when the school name is the same. It never fills the suffix or LRN of an existing student.
 
 ## Directory and response contract
 

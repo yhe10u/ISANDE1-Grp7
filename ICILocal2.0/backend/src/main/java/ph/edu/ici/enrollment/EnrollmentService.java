@@ -136,7 +136,14 @@ public class EnrollmentService {
               creds.submitted AS "requirementsSubmitted",creds.mandatory AS "requirementsMandatory",
               EXISTS(SELECT 1 FROM orientation_attendance o WHERE o.application_id=a.id AND o.status='present') AS "attendancePresent",
               e.id AS "enrollmentId",e.version AS "enrollmentVersion",e.status AS "enrollmentStatus",
-              e.section_id AS "sectionId",s.name AS section
+              e.section_id AS "sectionId",s.name AS section,
+              CASE WHEN a.status IN ('submitted','duplicate_flag','under_review','pre_enlisted') THEN
+                (SELECT CASE WHEN x.status='submitted' THEN 'corrected'
+                   WHEN x.status='open' AND x.expires_at>current_timestamp AND (x.detail_groups<>'[]'::jsonb OR EXISTS(
+                     SELECT 1 FROM jsonb_array_elements_text(x.requirement_codes) asked(code) WHERE NOT EXISTS(
+                       SELECT 1 FROM application_requirements r WHERE r.application_id=a.id AND r.requirement_code=asked.code AND r.status IN ('submitted','verified'))))
+                   THEN 'waiting' END
+                 FROM application_corrections x WHERE x.application_id=a.id ORDER BY x.id DESC LIMIT 1) END AS correction
             """+APPLICATION_FROM+where+" ORDER BY a.submitted_at DESC,a.id DESC LIMIT :limit OFFSET :offset",params);
         // Carry the filtered total with the page in the same database exchange.
         // An out-of-range page has no carrier row, so retain an exact-count fallback.

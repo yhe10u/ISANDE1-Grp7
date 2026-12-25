@@ -1,4 +1,4 @@
-// The applicant drawer: a Summary tab and the requirements checklist. The checklist is ICI2-98: credentials are
+// The applicant drawer: a Summary tab, the requirements checklist and the corrections. The checklist is ICI2-98: credentials are
 // edited inline and follow-up contacts open in a popover, so no modal is ever stacked on another one.
 import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -7,6 +7,7 @@ import { Button, Drawer, Popover, ProgressMeter, StatusChip, TabList, TabPanel }
 import { downloadFile } from '../api/download.js';
 import { formatDay, parseStamp } from './applicantDates.js';
 import { applicationStatusTone, formatVoucherTag, send, statusLabel } from './enrollmentApi.js';
+import ApplicantCorrections from './ApplicantCorrections.jsx';
 import { nextStep } from './EnrollmentScreens.jsx';
 import './applicant-drawer.css';
 
@@ -200,6 +201,9 @@ export default function ApplicantDrawer({ id, row, tab, referenceData, onTabChan
   // Once shown, the checklist stays mounted so an unsaved credential edit survives a visit to Summary.
   const [checklistShown, setChecklistShown] = useState(tab === 'requirements');
   if (tab === 'requirements' && !checklistShown) setChecklistShown(true);
+  // The same for corrections: the code is shown only once, so a visit to another tab must not lose it.
+  const [correctionsShown, setCorrectionsShown] = useState(tab === 'corrections');
+  if (tab === 'corrections' && !correctionsShown) setCorrectionsShown(true);
 
   const data = detail.data;
   const workflow = data?.workflow;
@@ -238,7 +242,7 @@ export default function ApplicantDrawer({ id, row, tab, referenceData, onTabChan
     title={known ? `${known.firstName} ${known.lastName}` : 'Applicant'}
     subtitle={known && [known.applicationNumber, known.lrn ? `LRN ${known.lrn}` : 'No LRN'].filter(Boolean).join(', ')}>
     <TabList label="Applicant sections" idBase={idBase} value={tab} onChange={onTabChange} className="ap-drawer-tabs"
-      tabs={[{ id: 'summary', label: 'Summary' }, { id: 'requirements', label: 'Requirements' }]} />
+      tabs={[{ id: 'summary', label: 'Summary' }, { id: 'requirements', label: 'Requirements' }, { id: 'corrections', label: 'Corrections' }]} />
     <Failure error={detail.error} reload={detail.reload} />
     {detail.loading && !data && <p role="status">{tab === 'requirements' ? 'Loading checklist…' : 'Loading applicant…'}</p>}
     <TabPanel idBase={idBase} id="summary" active={tab === 'summary'}>
@@ -246,6 +250,10 @@ export default function ApplicantDrawer({ id, row, tab, referenceData, onTabChan
     </TabPanel>
     <TabPanel idBase={idBase} id="requirements" active={tab === 'requirements'}>
       {checklistShown && checklist && <Checklist data={data} voucherTag={voucherTag} notice={notice} revision={revision} onSaved={saved} />}
+    </TabPanel>
+    <TabPanel idBase={idBase} id="corrections" active={tab === 'corrections'}>
+      {correctionsShown && checklist && <ApplicantCorrections application={data} documents={checklist.items} linked={Boolean(checklist.studentId)}
+        onChanged={() => { detail.reload(); onSaved(); }} />}
     </TabPanel>
   </Drawer>;
 }
