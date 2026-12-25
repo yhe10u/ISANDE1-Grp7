@@ -87,18 +87,43 @@ public class GuidanceService {
             db.update("INSERT INTO daily_academic_attendance(enrollment_id,attendance_date,status,note) VALUES(:enrollment,:date,:status,:note) ON CONFLICT(enrollment_id,attendance_date) DO UPDATE SET status=EXCLUDED.status,note=EXCLUDED.note,version=daily_academic_attendance.version+1",p);
         }return Map.of("saved",input.entries().size());
     }
+    /** Campus and term choices for the at-risk list. They cover every active enrollment in scope, not one page of results. */
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
-    public Map<String,Object> risks(ReportFilter filter,LocalDate asOf,int page,int size){
+    public Map<String,Object> riskFilterOptions(){
+        var p=Map.of("scope",scope("guidance.manage"));
+        return Map.of("campuses",db.queryForList("SELECT id,name FROM campuses WHERE id IN (:scope) ORDER BY name",p),"terms",db.queryForList("""
+            SELECT t.id,t.name,y.label AS "academicYear",t.starts_on<=current_date AS started FROM academic_terms t JOIN academic_years y ON y.id=t.academic_year_id
+            WHERE EXISTS(SELECT 1 FROM enrollments e WHERE e.term_id=t.id AND e.campus_id IN (:scope) AND e.status IN ('provisional','enrolled'))
+            ORDER BY t.starts_on DESC,t.id
+            """,p));
+    }
+    private static final String AT_RISK_ONLY="at_risk_only";
+    private static final Set<String> SIGNAL_FILTERS=Set.of(AT_RISK_ONLY,"incomplete_grades","failing_grades","overdue_credentials","consecutive_unexcused_absences");
+    private boolean matches(Map<String,Object> row,String signal){return signal==null||(signal.equals(AT_RISK_ONLY)?Boolean.TRUE.equals(row.get("atRisk")):((List<?>)row.get("signals")).contains(signal));}
+    /** The page and total follow the signal filter. The other counters cover every evaluated student, so they do not change with it. */
+    private Map<String,Object> riskPage(List<Map<String,Object>> rows,boolean guidanceRole,String signal,int page,int size,LocalDate day){
+        // Students at risk come first, so they are never behind pages of students without signals.
+        var matching=rows.stream().filter(r->matches(r,signal)).sorted(Comparator.comparing(r->!Boolean.TRUE.equals(r.get("atRisk")))).toList();
+        int offset=(int)Math.min((long)page*size,matching.size());
+        var result=new LinkedHashMap<String,Object>();
+        result.put("items",matching.subList(offset,Math.min(offset+size,matching.size())));result.put("total",matching.size());
+        result.put("evaluatedTotal",rows.size());result.put("atRiskTotal",rows.stream().filter(r->Boolean.TRUE.equals(r.get("atRisk"))).count());
+        if(guidanceRole)result.put("activeCaseTotal",rows.stream().filter(r->r.get("case")!=null&&!"closed".equals(((Map<?,?>)r.get("case")).get("status"))).count());
+        result.put("page",page);result.put("size",size);result.put("asOf",day);return result;
+    }
+    @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
+    public Map<String,Object> risks(ReportFilter filter,LocalDate asOf,String signal,Long studentId,int page,int size){
         if(page<0||size<1||size>100)throw error(HttpStatus.BAD_REQUEST,"Use page >= 0 and size between 1 and 100.");
+        if(signal!=null&&!SIGNAL_FILTERS.contains(signal))throw error(HttpStatus.BAD_REQUEST,"Invalid risk signal.");
         LocalDate day=asOf==null?db.queryForObject("SELECT current_date",Map.of(),LocalDate.class):asOf;
         boolean guidanceRole=access.hasPermission("guidance.manage");
-        var candidates=reports.bounded(filter,guidanceRole?"guidance.manage":"advisory.read");
+        var candidates=reports.boundedActive(filter,guidanceRole?"guidance.manage":"advisory.read",studentId);
         if(!guidanceRole){
             var adviserCampuses=access.campuses("advisory.read");
             var ownedSections=adviserCampuses.isEmpty()?Set.<Long>of():new HashSet<>(db.queryForList("SELECT id FROM sections WHERE adviser_id=:actor AND campus_id IN (:scope)",Map.of("actor",actor(),"scope",adviserCampuses),Long.class));
             candidates=candidates.stream().filter(r->r.get("sectionId")!=null&&ownedSections.contains(((Number)r.get("sectionId")).longValue())).toList();
         }
-        if(candidates.isEmpty())return Map.of("items",List.of(),"total",0,"atRiskTotal",0,"page",page,"size",size,"asOf",day);
+        if(candidates.isEmpty())return riskPage(List.of(),guidanceRole,signal,page,size,day);
         var ids=candidates.stream().map(r->((Number)r.get("enrollmentId")).longValue()).toList();
         var grades=db.queryForList("SELECT enrollment_id,value,mark FROM grades WHERE enrollment_id IN (:ids) AND state IN ('submitted','finalized')"+(filter.gradingPeriodId()==null?"":" AND grading_period_id=:period"),new MapSqlParameterSource("ids",ids).addValue("period",filter.gradingPeriodId()));
         var attendance=db.queryForList("SELECT enrollment_id,attendance_date,status FROM daily_academic_attendance WHERE enrollment_id IN (:ids) AND attendance_date<=:day",Map.of("ids",ids,"day",day));
@@ -108,7 +133,6 @@ public class GuidanceService {
         var caseMap=new HashMap<Long,Map<String,Object>>();for(var c:caseRows)caseMap.put(((Number)c.get("enrollment_id")).longValue(),c);
         var policyCache=new HashMap<String,Map<String,Object>>();var calendarCache=new HashMap<String,Map<LocalDate,Boolean>>();var riskRows=new ArrayList<Map<String,Object>>();
         for(var row:candidates){
-            if(!Set.of("provisional","enrolled").contains(row.get("status")))continue;
             long id=((Number)row.get("enrollmentId")).longValue(),campus=((Number)row.get("campusId")).longValue(),term=((Number)row.get("termId")).longValue();String key=campus+":"+term;
             var policy=policyCache.computeIfAbsent(key,k->rawPolicy(campus,term));var signals=new ArrayList<String>();var unconfigured=new ArrayList<String>();
             var marks=gradeMap.getOrDefault(id,List.of());long inc=marks.stream().filter(g->"INC".equals(g.get("mark"))).count();if(inc>0)signals.add("incomplete_grades");
@@ -127,7 +151,7 @@ public class GuidanceService {
             }
             var item=new LinkedHashMap<String,Object>(row);item.put("signals",signals);item.put("unconfiguredSignals",unconfigured);item.put("incompleteGrades",inc);item.put("failingGrades",failures);item.put("consecutiveUnexcusedAbsences",consecutive);item.put("referredToGuidance",caseMap.containsKey(id));item.put("case",guidanceRole?caseMap.get(id):null);item.put("atRisk",!signals.isEmpty());riskRows.add(item);
         }
-        int offset=(int)Math.min((long)page*size,riskRows.size());return Map.of("items",riskRows.subList(offset,Math.min(offset+size,riskRows.size())),"total",riskRows.size(),"atRiskTotal",riskRows.stream().filter(r->Boolean.TRUE.equals(r.get("atRisk"))).count(),"page",page,"size",size,"asOf",day);
+        return riskPage(riskRows,guidanceRole,signal,page,size,day);
     }
     private Map<String,Object> caseRow(long id,boolean lock){
         var rows=db.queryForList("SELECT c.*,e.campus_id,e.student_id,st.student_number,concat_ws(' ',st.first_name,st.middle_name,st.last_name) AS name FROM guidance_cases c JOIN enrollments e ON e.id=c.enrollment_id JOIN students st ON st.id=e.student_id WHERE c.id=:id AND e.campus_id IN (:scope)"+(lock?" FOR UPDATE OF c":""),Map.of("id",id,"scope",scope("guidance.manage")));

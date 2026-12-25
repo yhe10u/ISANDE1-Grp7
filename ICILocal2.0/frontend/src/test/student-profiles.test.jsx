@@ -147,7 +147,8 @@ describe('Guidance Student Profiles screen (ICI2-59)', () => {
     expect(screen.getByText('Ms. Reyes')).toBeInTheDocument();
     expect(screen.getByText('11-ABM-B → 11-ABM-A')).toBeInTheDocument();
 
-    // Risk signals & counseling cases displayed
+    // Risk signals & counseling cases displayed, asked for this student and not for a page of the campus
+    expect(guidanceApi.listGuidanceRisks).toHaveBeenCalledWith(expect.objectContaining({ studentId: '102' }));
     expect(await screen.findByText('Failing grades')).toBeInTheDocument();
     expect(screen.getByText('First-week absence flag')).toBeInTheDocument();
     expect(await screen.findByText('Four consecutive absences and two failing subjects.')).toBeInTheDocument();

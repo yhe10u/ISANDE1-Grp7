@@ -18,6 +18,9 @@ public class CashierRosterController {
         return rosters.preview(filter, page, size);
     }
 
+    @GetMapping("/filter-options")
+    public Map<String, Object> filterOptions() { return rosters.filterOptions(); }
+
     @GetMapping("/export")
     public ResponseEntity<byte[]> export(@ModelAttribute CashierRosterFilter filter) {
         return ResponseEntity.ok()

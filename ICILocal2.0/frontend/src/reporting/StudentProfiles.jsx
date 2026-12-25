@@ -63,7 +63,7 @@ function StudentProfileDetail({ studentId }) {
         }
       });
 
-    listGuidanceRisks({ page: 0, size: 100 })
+    listGuidanceRisks({ studentId, page: 0, size: 100 })
       .then(data => {
         if (live) setRisksState({ data, loading: false, error: '' });
       })

@@ -7,6 +7,7 @@ import { pages } from '../routes/routeConfig.js';
 vi.mock('../cashiering/cashierApi.js', async importOriginal => ({
   ...(await importOriginal()),
   loadRoster: vi.fn(),
+  loadRosterChoices: vi.fn(),
   exportRoster: vi.fn(),
 }));
 
@@ -25,6 +26,7 @@ const roster = {
 
 beforeEach(() => {
   cashier.loadRoster.mockResolvedValue(roster);
+  cashier.loadRosterChoices.mockResolvedValue({ items: roster.items });
   cashier.exportRoster.mockResolvedValue('ici-cashiering-roster.csv');
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
@@ -57,13 +59,45 @@ describe('Cashiering enrolled student reference', () => {
     await screen.findByText('Ana Santos');
     await screen.findByRole('option', { name: 'Tibanga' });
     fireEvent.change(screen.getByLabelText('Campus'), { target: { value: '1' } });
-    expect(screen.queryByRole('option', { name: '2026-2027 · Second Semester' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: '2026-2027, Second Semester' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Term'), { target: { value: '10' } });
     expect(screen.queryByRole('option', { name: 'ABM 11-B' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Section'), { target: { value: '40' } });
     fireEvent.change(screen.getByLabelText('Voucher type'), { target: { value: 'REGULAR' } });
     fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
     await waitFor(() => expect(cashier.loadRoster).toHaveBeenLastCalledWith({ campusId: '1', termId: '10', sectionId: '40', voucher: 'REGULAR' }, 0, expect.anything()));
+  });
+
+  it('offers sections of students who are not on the loaded page', async () => {
+    cashier.loadRosterChoices.mockResolvedValue({ items: Array.from({ length: 130 }, (_, index) => ({ ...roster.items[0], sectionId: 200 + index, section: `Section ${index + 1}` })) });
+    render(<CashierRoster />);
+    expect(await screen.findByRole('option', { name: 'Section 130' })).toBeInTheDocument();
+  });
+
+  it('offers a shared term at every campus that uses it, whichever pages were opened', async () => {
+    const shared = [
+      { ...roster.items[0], campusId: 1, campus: 'Alpha', sectionId: 40, section: 'Alpha A' },
+      { ...roster.items[0], campusId: 2, campus: 'Beta', sectionId: 41, section: 'Beta A' },
+    ];
+    cashier.loadRosterChoices.mockResolvedValue({ items: shared });
+    cashier.loadRoster.mockResolvedValue({ ...roster, items: [shared[1]] });
+    render(<CashierRoster />);
+    await screen.findByRole('option', { name: 'Alpha' });
+    await screen.findByRole('table');
+    for (const [campus, own, other] of [['1', 'Alpha A', 'Beta A'], ['2', 'Beta A', 'Alpha A']]) {
+      fireEvent.change(screen.getByLabelText('Campus'), { target: { value: campus } });
+      expect(screen.getAllByRole('option', { name: '2026-2027, First Semester' })).toHaveLength(1);
+      fireEvent.change(screen.getByLabelText('Term'), { target: { value: '10' } });
+      expect(screen.getByRole('option', { name: own })).toBeInTheDocument();
+      expect(screen.queryByRole('option', { name: other })).not.toBeInTheDocument();
+    }
+  });
+
+  it('says so when the filter choices could not be loaded', async () => {
+    cashier.loadRosterChoices.mockRejectedValue(new Error('Choices unavailable.'));
+    render(<CashierRoster />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Choices unavailable.');
+    expect(await screen.findByText('Ana Santos')).toBeInTheDocument();
   });
 
   it('exports the applied filters as CSV and shows server errors', async () => {

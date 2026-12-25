@@ -22,6 +22,7 @@ vi.mock('../auth/AuthContext.jsx', () => ({
 vi.mock('../reporting/guidanceApi.js', async importOriginal => ({
   ...(await importOriginal()),
   listGuidanceRisks: vi.fn(),
+  getGuidanceRiskFilters: vi.fn(),
   getGuidancePolicy: vi.fn(),
   saveGuidancePolicy: vi.fn(),
   listGuidanceCases: vi.fn(),
@@ -119,6 +120,29 @@ const sampleCase = {
   ],
 };
 
+// Answers like the server: signal filter, students at risk first, one page of rows, counters over everyone.
+function serveRisks(all) {
+  guidanceApi.getGuidanceRiskFilters.mockResolvedValue({
+    campuses: [{ id: 1, name: 'Iligan Main' }],
+    terms: [{ id: 14, name: '1st Semester', academicYear: '2026-2027' }],
+  });
+  guidanceApi.listGuidanceRisks.mockImplementation(async ({ signal, page, size }) => {
+    const matching = all
+      .filter(row => !signal || (signal === 'at_risk_only' ? row.atRisk : row.signals.includes(signal)))
+      .sort((a, b) => Number(b.atRisk) - Number(a.atRisk));
+    return {
+      items: matching.slice(page * size, (page + 1) * size),
+      total: matching.length,
+      evaluatedTotal: all.length,
+      atRiskTotal: all.filter(row => row.atRisk).length,
+      activeCaseTotal: all.filter(row => row.case && row.case.status !== 'closed').length,
+      page,
+      size,
+      asOf: '2026-11-27',
+    };
+  });
+}
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -134,14 +158,7 @@ describe('Guidance At-Risk Dashboard & Counseling Cases (ICI2-58)', () => {
   });
 
   it('filters at-risk students by campus, term, and signal type, inspects evidence, and opens a counseling case', async () => {
-    guidanceApi.listGuidanceRisks.mockResolvedValue({
-      items: sampleRisks,
-      total: 2,
-      atRiskTotal: 2,
-      page: 0,
-      size: 100,
-      asOf: '2026-11-27',
-    });
+    serveRisks(sampleRisks);
     guidanceApi.getGuidancePolicy.mockResolvedValue(samplePolicy);
     guidanceApi.createGuidanceCase.mockResolvedValue({
       id: 45,
@@ -162,8 +179,8 @@ describe('Guidance At-Risk Dashboard & Counseling Cases (ICI2-58)', () => {
 
     // Filter by signal type
     fireEvent.change(screen.getByLabelText('Signal type'), { target: { value: 'incomplete_grades' } });
+    await waitFor(() => expect(screen.queryByText('Ben Cruz')).not.toBeInTheDocument());
     expect(screen.getByText('Ana Santos')).toBeInTheDocument();
-    expect(screen.queryByText('Ben Cruz')).not.toBeInTheDocument();
 
     // Filter by campus & term triggers API call
     fireEvent.change(screen.getByLabelText('Campus', { selector: '#risk-campus-filter' }), { target: { value: '1' } });
@@ -193,6 +210,116 @@ describe('Guidance At-Risk Dashboard & Counseling Cases (ICI2-58)', () => {
       })
     );
     expect(await screen.findByText(/Confidential counseling case #45 opened for Ana Santos/)).toBeInTheDocument();
+  });
+
+  it('reaches every one of 130 students, with counters and filters that cover all of them', async () => {
+    const crowd = Array.from({ length: 130 }, (_, index) => ({
+      ...sampleRisks[0],
+      enrollmentId: 1000 + index,
+      name: `Student ${index + 1}`,
+      signals: [],
+      atRisk: false,
+    }));
+    crowd[129] = { ...crowd[129], signals: ['failing_grades'], atRisk: true, case: { id: 77, status: 'open' } };
+    serveRisks(crowd);
+    guidanceApi.getGuidancePolicy.mockResolvedValue(samplePolicy);
+    render(
+      <MemoryRouter>
+        <AtRiskReports />
+      </MemoryRouter>
+    );
+
+    // The last student is the only one at risk, and is on the first page.
+    fireEvent.click(await screen.findByRole('button', { name: 'Inspect Student 130' }));
+    expect(screen.getByText('Evaluated students').nextSibling).toHaveTextContent('130');
+    expect(screen.getByText('Flagged at risk').nextSibling).toHaveTextContent('1');
+    expect(screen.getByText('Active counseling cases').nextSibling).toHaveTextContent('1');
+
+    const seen = new Set();
+    for (let page = 0; page < 6; page++) {
+      if (page) fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+      await screen.findByText(`${page * 25 + 1} to ${Math.min((page + 1) * 25, 130)} of 130`);
+      await waitFor(() => expect(screen.queryByText('Evaluating student risk signals…')).not.toBeInTheDocument());
+      screen.getAllByRole('button', { name: /^Inspect / }).forEach(button => seen.add(button.textContent));
+    }
+    expect(seen.size).toBe(130);
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
+    expect(screen.getByRole('heading', { name: 'Student risk details — Student 130' })).toBeInTheDocument();
+
+    // A filter starts again at its first page and leaves the counters alone.
+    fireEvent.change(screen.getByLabelText('Signal type'), { target: { value: 'failing_grades' } });
+    expect(await screen.findByText('1 to 1 of 1')).toBeInTheDocument();
+    expect(screen.getByText('Evaluated students').nextSibling).toHaveTextContent('130');
+  });
+
+  it('opens on the newest term that has started, and keeps all terms as a choice', async () => {
+    serveRisks(sampleRisks);
+    guidanceApi.getGuidancePolicy.mockResolvedValue(samplePolicy);
+    guidanceApi.getGuidanceRiskFilters.mockResolvedValue({
+      campuses: [],
+      terms: [
+        { id: 16, name: 'Next term', academicYear: '2027-2028', started: false },
+        { id: 15, name: 'Current term', academicYear: '2026-2027', started: true },
+        { id: 14, name: 'Earlier term', academicYear: '2026-2027', started: true },
+      ],
+    });
+    render(
+      <MemoryRouter>
+        <AtRiskReports />
+      </MemoryRouter>
+    );
+    await screen.findByText('Ana Santos');
+    expect(guidanceApi.listGuidanceRisks.mock.calls.map(([filters]) => filters.termId)).toEqual(['15']);
+    const term = screen.getByLabelText('Term', { selector: '#risk-term-filter' });
+    expect(term).toHaveValue('15');
+
+    // A refresh loads the choices again and must keep the chosen term.
+    fireEvent.change(term, { target: { value: '' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Refresh risks' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh risks' }));
+    await waitFor(() => expect(guidanceApi.listGuidanceRisks).toHaveBeenCalledTimes(3));
+    expect(guidanceApi.listGuidanceRisks).toHaveBeenLastCalledWith(expect.objectContaining({ termId: '' }));
+    expect(term).toHaveValue('');
+  });
+
+  it('still lists students, with an error, when the term choices cannot be loaded', async () => {
+    serveRisks(sampleRisks);
+    guidanceApi.getGuidancePolicy.mockResolvedValue(samplePolicy);
+    guidanceApi.getGuidanceRiskFilters.mockRejectedValueOnce(new Error('Choices unavailable.'));
+    render(
+      <MemoryRouter>
+        <AtRiskReports />
+      </MemoryRouter>
+    );
+    expect(await screen.findByText('Ana Santos')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Choices unavailable.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reload records' }));
+    await waitFor(() => expect(screen.getByLabelText('Term', { selector: '#risk-term-filter' })).toHaveValue('14'));
+    await waitFor(() =>
+      expect(guidanceApi.listGuidanceRisks).toHaveBeenLastCalledWith(expect.objectContaining({ termId: '14' }))
+    );
+  });
+
+  it('shows an error, not an empty or complete list, when a page fails', async () => {
+    serveRisks(Array.from({ length: 130 }, (_, index) => ({ ...sampleRisks[0], enrollmentId: 1000 + index, name: `Student ${index + 1}` })));
+    guidanceApi.getGuidancePolicy.mockResolvedValue(samplePolicy);
+    render(
+      <MemoryRouter>
+        <AtRiskReports />
+      </MemoryRouter>
+    );
+    await screen.findByText('1 to 25 of 130');
+    guidanceApi.listGuidanceRisks.mockRejectedValueOnce(new Error('The service is unavailable.'));
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The service is unavailable.');
+    expect(screen.queryByRole('button', { name: /^Inspect / })).not.toBeInTheDocument();
+    expect(screen.queryByText('No students match these criteria')).not.toBeInTheDocument();
+    expect(screen.queryByText('No records')).not.toBeInTheDocument();
+    expect(screen.getByText('Evaluated students').nextSibling).toHaveTextContent('—');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reload records' }));
+    expect(await screen.findByText('26 to 50 of 130')).toBeInTheDocument();
   });
 
   it('lists counseling cases, updates status, logs intervention notes, and exports PDF/CSV', async () => {

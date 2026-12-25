@@ -77,12 +77,16 @@ Statuses are `present`, `absent` (unexcused) or `excused`. Each enrollment/date 
 
 ## Guidance risk assessment: ICI2-33
 
-`GET /api/guidance/risks` requires `guidance.manage`. It accepts the report filters, `page/size`, and optional ISO `asOf` (defaults to the database current date). It returns active enrollments with:
+`GET /api/guidance/risks` requires `guidance.manage`, or `advisory.read` for a teacher's own advisory sections. It accepts the report filters, `page/size` (maximum 100), and optional ISO `asOf` (defaults to the database current date), `studentId` (one student only) and `signal` (`at_risk_only` or one signal code below; anything else returns 400). It returns active enrollments, students at risk first, with:
 
 - `signals`: `incomplete_grades`, `failing_grades`, `overdue_credentials`, `consecutive_unexcused_absences` where supported by data/policy;
 - counts of unresolved submitted/finalized INC marks, failing numeric grades and the current consecutive unexcused absence streak;
 - `unconfiguredSignals`, identifying missing thresholds, due dates or school-calendar gaps;
-- `atRisk`, existing case metadata if any, filtered totals and `atRiskTotal`.
+- `atRisk` and existing case metadata if any.
+
+`total` counts the rows that match `signal`, for paging. `evaluatedTotal`, `atRiskTotal` and, for Guidance only, `activeCaseTotal` cover every evaluated student on all pages and do not change with `signal`.
+
+`GET /api/guidance/risks/filter-options` requires `guidance.manage` and returns the `campuses` and `terms` to choose from, newest term first, with `started` on each term. The screen opens on the newest started term. This endpoint also works when the list itself returns 413, which happens above 5,000 provisional and enrolled enrollments.
 
 Draft grades are excluded. INC is based on authoritative submitted/finalized grade marks; finalized INC later resolved to a numeric value no longer flags. Numeric failing marks use the configured exclusive `failingBelow` threshold. Credentials become overdue strictly after the configured due date, with any mandatory document not Submitted.
 

@@ -1,4 +1,5 @@
 import { apiRequest } from '../api.js';
+import { loadAllPages } from '../api/pages.js';
 
 function qs(params) {
   const search = new URLSearchParams();
@@ -11,9 +12,10 @@ function qs(params) {
   return text ? `?${text}` : '';
 }
 
-export function loadAdviserRisks({ academicYearId = '', termId = '', sectionId = '', asOf = '', page = 0, size = 100 } = {}, options = {}) {
-  return apiRequest(
-    `/api/guidance/risks${qs({ academicYearId, termId, sectionId, asOf, page, size })}`,
+/** Every student of one advisory section, because the screen filters and counts them itself. */
+export function loadAdviserRisks({ academicYearId = '', termId = '', sectionId = '', asOf = '' } = {}, options = {}) {
+  return loadAllPages(
+    `/api/guidance/risks${qs({ academicYearId, termId, sectionId, asOf })}`,
     options
   );
 }

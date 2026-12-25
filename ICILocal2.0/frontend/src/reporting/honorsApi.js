@@ -1,5 +1,6 @@
 import { apiRequest } from '../api.js';
 import { query } from '../api/download.js';
+import { loadAllPages } from '../api/pages.js';
 
 export const roundingModes = [['HALF_UP', 'Round half up'], ['HALF_EVEN', 'Round half to even'], ['DOWN', 'Truncate (round down)']];
 export const tiePolicy = 'competition_include_all';
@@ -8,7 +9,7 @@ export const tiePolicy = 'competition_include_all';
 export const loadHonorFilters = () => apiRequest('/api/honors/reference-data');
 
 export const loadPolicies = (scope, options = {}) =>
-  apiRequest(`/api/honors/policies${query({ ...scope, size: 100 })}`, options);
+  loadAllPages(`/api/honors/policies${query(scope)}`, options);
 
 export const createPolicy = (scope, rules) => apiRequest('/api/honors/policies', {
   method: 'POST',
