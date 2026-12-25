@@ -23,8 +23,8 @@ export async function downloadHistoryPdf(data){
     ['Program',[student.program, student.programName].filter(Boolean).join(' / ') || 'Not recorded'],['Campus',student.campus || 'Not recorded'],['Record status',student.active?'Active':'Archived'],
   ]});
 
-  function heading(text){
-    let y=doc.lastAutoTable.finalY+24;
+  function heading(text,gap=24){
+    let y=doc.lastAutoTable.finalY+gap;
     if(y>doc.internal.pageSize.getHeight()-120){doc.addPage();y=48;}
     doc.setFontSize(12);doc.setFont(undefined,'bold');doc.text(text,LEFT,y);doc.setFont(undefined,'normal');
     return y+8;
@@ -40,7 +40,7 @@ export async function downloadHistoryPdf(data){
   }
   doc.setFontSize(8);doc.text('* Submitted by the teacher, not yet finalized.',LEFT,doc.lastAutoTable.finalY+14);
 
-  const sectionY=heading('Section history');
+  const sectionY=heading('Section history',40); // leaves room for the note above
   autoTable(doc,{startY:sectionY,head:[['Term','Section','Grade level','Adviser','Room']],headStyles:HEAD,styles:{fontSize:9},
     body:terms.length?terms.map(term=>[`${term.academicYear} / ${term.term}`,term.section??'Unassigned',term.gradeLevel??'',term.adviser??'Not assigned',term.room??'']):[[{content:'No enrollment records.',colSpan:5}]]});
   if(sectionChanges.length){

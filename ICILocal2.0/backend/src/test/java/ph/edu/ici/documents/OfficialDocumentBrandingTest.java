@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 import ph.edu.ici.reporting.ReportDocuments;
 
@@ -35,6 +36,16 @@ class OfficialDocumentBrandingTest {
                     }
                 }
             }
+        }
+    }
+
+    @Test
+    void reportsBreakLongLinesBetweenWords() throws Exception {
+        String line = "Sample, Student | STEM | Grade 11 | Iligan Main | Enrolled | missing documents | ".repeat(12).strip();
+        try (var document = Loader.loadPDF(ReportDocuments.pdf("Sample report", List.of(line)))) {
+            var printed = new PDFTextStripper().getText(document).lines().skip(2).map(String::strip).toList();
+            assertThat(printed).hasSizeGreaterThan(5);
+            assertThat(String.join(" ", printed)).isEqualTo(line);
         }
     }
 
