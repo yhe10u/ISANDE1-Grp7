@@ -30,7 +30,8 @@ export function useDebouncedValue(value,delay=300){
   useEffect(()=>{const timer=setTimeout(()=>setSettled(value),delay);return()=>clearTimeout(timer);},[value,delay]);
   return settled;
 }
-export function Failure({error,reload}){return error?<div className="notice notice-error" role="alert">{error}{reload&&<button className="button button-outline retry-button" onClick={reload}>Reload records</button>}</div>:null;}
+// Takes the text or the caught error itself: React cannot draw an Error, and the whole page would go blank.
+export function Failure({error,reload}){return error?<div className="notice notice-error" role="alert">{error.message??error}{reload&&<button className="button button-outline retry-button" onClick={reload}>Reload records</button>}</div>:null;}
 function Badge({children}){const value=String(children??'Pending');return <span className={`status ${['Complete','submitted','present','enrolled'].includes(value)?'status-success':['Incomplete','invalid','missing','absent'].includes(value)?'status-danger':'status-warning'}`}>{value.replaceAll('_',' ')}</span>;}
 export function Pager({page,total,size=25,onChange,disabled=false}){return <div className="enrollment-pagination"><span>{total?`${page*size+1} to ${Math.min((page+1)*size,total)} of ${total}`:'No records'}</span><div className="table-actions"><button className="button button-outline" disabled={disabled||page===0} onClick={()=>onChange(page-1)}>Previous page</button><button className="button button-outline" disabled={disabled||(page+1)*size>=total} onClick={()=>onChange(page+1)}>Next page</button></div></div>;}
 export function Confirm({title,children,busy,confirmDisabled=false,onCancel,onConfirm}){

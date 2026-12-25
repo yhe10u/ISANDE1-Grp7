@@ -45,7 +45,10 @@ public class GuidanceController {
     public Map<String,Object> attendance(@Valid @RequestBody AttendanceImport input){return guidance.attendance(input);}
     @GetMapping("/guidance/risks")
     @PreAuthorize("@accessPolicy.hasPermission('guidance.manage') or @accessPolicy.hasPermission('advisory.read')")
-    public Map<String,Object> risks(@ModelAttribute ReportFilter filter,@RequestParam(required=false) LocalDate asOf,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="25") int size){return guidance.risks(filter,asOf,page,size);}
+    public Map<String,Object> risks(@ModelAttribute ReportFilter filter,@RequestParam(required=false) LocalDate asOf,@RequestParam(required=false) String signal,@RequestParam(required=false) Long studentId,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="25") int size){return guidance.risks(filter,asOf,signal,studentId,page,size);}
+    @GetMapping("/guidance/risks/filter-options")
+    @PreAuthorize("@accessPolicy.hasPermission('guidance.manage')")
+    public Map<String,Object> riskFilterOptions(){return guidance.riskFilterOptions();}
     @PostMapping("/guidance/referrals")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("@accessPolicy.hasPermission('advisory.read')")

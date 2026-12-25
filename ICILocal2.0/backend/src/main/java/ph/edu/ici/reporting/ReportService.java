@@ -80,8 +80,14 @@ public class ReportService {
         result.put("vouchers",db.queryForList("SELECT DISTINCT coalesce(a.voucher_code,st.voucher_code,'UNCLASSIFIED') AS code "+enrollmentJoin+" ORDER BY 1",params).stream().map(row->row.get("code")).toList());
         return result;
     }
-    public List<Map<String,Object>> bounded(ReportFilter f,String permission){
-        var q=query(f,permission);var rows=db.queryForList(q.sql+" ORDER BY e.id LIMIT "+(EXPORT_LIMIT+1),q.params);
+    public List<Map<String,Object>> bounded(ReportFilter f,String permission){return bounded(query(f,permission),"");}
+    /** Withdrawn and completed enrollments do not count toward the limit. A studentId limits the read to that student. */
+    public List<Map<String,Object>> boundedActive(ReportFilter f,String permission,Long studentId){
+        var q=query(f,permission);q.params.addValue("student",studentId);
+        return bounded(q," AND e.status IN ('provisional','enrolled')"+(studentId==null?"":" AND e.student_id=:student"));
+    }
+    private List<Map<String,Object>> bounded(Query q,String conditions){
+        var rows=db.queryForList(q.sql+conditions+" ORDER BY e.id LIMIT "+(EXPORT_LIMIT+1),q.params);
         if(rows.size()>EXPORT_LIMIT)throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,"Narrow the filters: this operation is limited to "+EXPORT_LIMIT+" enrollments.");return rows;
     }
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)

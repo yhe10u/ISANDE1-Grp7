@@ -24,13 +24,18 @@ export function formatGuidanceError(error, fallback = 'The guidance request coul
 }
 
 export function listGuidanceRisks(
-  { campusId = '', termId = '', academicYearId = '', gradingPeriodId = '', asOf = '', page = 0, size = 100 } = {},
+  { campusId = '', termId = '', academicYearId = '', gradingPeriodId = '', asOf = '', signal = '', studentId = '', page = 0, size = 25 } = {},
   options = {}
 ) {
   return apiRequest(
-    `/api/guidance/risks${qs({ campusId, termId, academicYearId, gradingPeriodId, asOf, page, size })}`,
+    `/api/guidance/risks${qs({ campusId, termId, academicYearId, gradingPeriodId, asOf, signal, studentId, page, size })}`,
     options
   );
+}
+
+/** Every campus and term with students to evaluate, for the filter choices. */
+export function getGuidanceRiskFilters(options = {}) {
+  return apiRequest('/api/guidance/risks/filter-options', options);
 }
 
 export function getGuidancePolicy(campusId, termId, options = {}) {

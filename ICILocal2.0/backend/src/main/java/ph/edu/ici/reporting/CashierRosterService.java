@@ -103,6 +103,14 @@ public class CashierRosterService {
     }
     private static final String ORDER = " ORDER BY CASE \"voucherGroup\" WHEN 'QVR' THEN 1 WHEN 'ESC' THEN 2 WHEN 'ALS' THEN 3 WHEN 'OTHER' THEN 4 ELSE 5 END,voucher,\"campusId\",\"termId\",\"studentNumber\",\"enrollmentId\"";
 
+    /** Every campus, term and section on the caller's roster, so the filters do not depend on which pages were opened. */
+    @Transactional(readOnly=true, isolation=Isolation.REPEATABLE_READ)
+    public Map<String,Object> filterOptions() {
+        var q = query(new CashierRosterFilter(null, null, null, null, null, null, null));
+        return Map.of("items", db.queryForList("SELECT DISTINCT \"campusId\",campus,\"academicYear\",\"termId\",term,\"sectionId\",section FROM ("
+                + q.sql + ") roster ORDER BY campus,\"academicYear\" DESC,term,section,\"termId\",\"sectionId\"", q.params));
+    }
+
     @Transactional(readOnly=true, isolation=Isolation.REPEATABLE_READ)
     public Map<String,Object> preview(CashierRosterFilter filter, int page, int size) {
         if (page < 0 || size < 1 || size > 100) throw bad("Use page >= 0 and size between 1 and 100.");

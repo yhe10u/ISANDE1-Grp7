@@ -104,6 +104,29 @@ describe('Enrollment Submission (ICI2-68)', () => {
     expect(screen.getByText('Step 1 of 6')).toBeInTheDocument();
   });
 
+  it('says so when the choices cannot be loaded, and loads them on the next try', async () => {
+    installCatalogAdapter();
+    const working = api.defaults.adapter;
+    let down = true;
+    api.defaults.adapter = async config => {
+      if (down && config.url === '/public/enrollment/reference-data') throw { config, response: { status: 500, data: '' } };
+      return working(config);
+    };
+    render(
+      <MemoryRouter>
+        <EnrollmentSubmission />
+      </MemoryRouter>
+    );
+
+    const reload = await screen.findByRole('button', { name: 'Reload records' });
+    expect(reload.parentElement).toHaveAttribute('role', 'alert');
+    expect(reload.parentElement.firstChild.textContent).toMatch(/\w+ \w+/);
+    down = false;
+    fireEvent.click(reload);
+    expect(await screen.findByRole('option', { name: 'Iligan Main' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reload records' })).not.toBeInTheDocument();
+  });
+
   it('validates each step before allowing navigation forward', async () => {
     installCatalogAdapter();
     render(

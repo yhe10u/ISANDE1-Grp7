@@ -90,6 +90,22 @@ class CashierRosterTest {
         assertThat(all.getFirst()).containsEntry("voucher", "QVR"); // application classification takes precedence over current student default
         for (Map row : all) assertThat(row.keySet()).doesNotContain("email", "phone", "grade", "missingDocuments", "notes", "birthDate");
     }
+    @Test void filterOptionsCoverEverySectionInTheCallersScopeWithoutStudentData() {
+        for (int n = 0; n < 101; n++) {
+            section = db.queryForObject("INSERT INTO sections(campus_id,term_id,program_id,name,grade_level,capacity) VALUES (?,?,?,?,'11',30) RETURNING id", Long.class, campus, term, program, "SEC" + key());
+            enrollment("Section member", "ESC", null, "enrolled", campus);
+        }
+        var response = get("/api/cashiering/rosters/filter-options", cashierToken);
+        assertThat(response.getStatusCode()).as(response.toString()).isEqualTo(HttpStatus.OK);
+        var items = (List<Map>)response.getBody().get("items");
+        assertThat(items.stream().filter(row -> ((Number)row.get("termId")).longValue() == term)).hasSize(102);
+        for (Map row : items) {
+            assertThat(((Number)row.get("campusId")).longValue()).isEqualTo(campus);
+            assertThat(row.keySet()).containsExactlyInAnyOrder("campusId", "campus", "academicYear", "termId", "term", "sectionId", "section");
+        }
+        assertThat(get("/api/cashiering/rosters/filter-options", principalToken).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(get("/api/cashiering/rosters/filter-options", null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
     @Test void permissionAndCampusStayBoundToTheSameGrant() {
         assertThat(get(path(), null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(get(path(), principalToken).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);

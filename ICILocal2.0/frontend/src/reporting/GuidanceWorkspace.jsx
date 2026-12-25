@@ -1,5 +1,5 @@
 // ICI2-58 Guidance At-Risk Dashboard (/reporting/reports) & Confidential Counseling Cases (/reporting/guidance).
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Failure, Pager } from '../EnrollmentWorkspace.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -9,6 +9,7 @@ import {
   exportGuidanceCase,
   formatGuidanceError,
   getGuidanceCase,
+  getGuidanceRiskFilters,
   listGuidanceCases,
   listGuidanceRisks,
   updateGuidanceCase,
@@ -523,15 +524,21 @@ export function AtRiskReports() {
   const canConfigure = roles.includes('admin') || roles.includes('registrar');
 
   const [campusId, setCampusId] = useState('');
-  const [termId, setTermId] = useState('');
+  // null until the choices are loaded and a term is chosen; '' is "All terms".
+  const [chosenTerm, setChosenTerm] = useState(null);
+  const termId = chosenTerm ?? '';
   const [signalFilter, setSignalFilter] = useState('all');
   const [asOf, setAsOf] = useState('');
-  const [selectedEnrollmentId, setSelectedEnrollmentId] = useState('');
+  const [selectedRow, setSelectedRow] = useState(null);
+  const [page, setPage] = useState(0);
   const [tick, setTick] = useState(0);
 
   const [risksState, setRisksState] = useState({ data: null, loading: true, error: '' });
   const [knownCampuses, setKnownCampuses] = useState([]);
   const [knownTerms, setKnownTerms] = useState([]);
+  const [choicesError, setChoicesError] = useState('');
+  // Without the choices the list still opens, on all terms.
+  const ready = chosenTerm !== null || Boolean(choicesError);
 
   const grantsKey = (user?.grants || [])
     .map(grant => `${grant.campusId ?? ''}:${grant.campusName || grant.campusCode || ''}`)
@@ -567,49 +574,36 @@ export function AtRiskReports() {
 
   useEffect(() => {
     let live = true;
+    setChoicesError('');
+    getGuidanceRiskFilters()
+      .then(data => {
+        if (!live) return;
+        setKnownCampuses(prev => [
+          ...new Map([...prev, ...(data?.campuses || [])].map(item => [String(item.id), item])).values(),
+        ]);
+        const terms = data?.terms || [];
+        setKnownTerms(terms);
+        // Open on the newest term that has started. All terms together can exceed the server's limit.
+        setChosenTerm(current => current ?? String((terms.find(term => term.started) ?? terms[0])?.id ?? ''));
+      })
+      .catch(err => {
+        if (live && err?.name !== 'AbortError') {
+          setChoicesError(formatGuidanceError(err, 'Campus and term choices could not be loaded.'));
+        }
+      });
+    return () => {
+      live = false;
+    };
+  }, [tick]);
+
+  useEffect(() => {
+    if (!ready) return undefined;
+    let live = true;
     setRisksState(prev => ({ ...prev, loading: true, error: '' }));
-    listGuidanceRisks({ campusId, termId, asOf, page: 0, size: 100 })
+    listGuidanceRisks({ campusId, termId, asOf, signal: signalFilter === 'all' ? '' : signalFilter, page, size: 25 })
       .then(data => {
         if (!live) return;
         setRisksState({ data, loading: false, error: '' });
-        const items = data?.items || [];
-        if (items.length) {
-          setKnownCampuses(prev => {
-            const merged = new Map(prev.map(item => [String(item.id), item]));
-            let changed = false;
-            items.forEach(row => {
-              if (row.campusId != null) {
-                const key = String(row.campusId);
-                const name = row.campus || `Campus #${row.campusId}`;
-                if (!merged.has(key) || merged.get(key).name !== name) {
-                  merged.set(key, { id: row.campusId, name });
-                  changed = true;
-                }
-              }
-            });
-            return changed ? [...merged.values()] : prev;
-          });
-          setKnownTerms(prev => {
-            const merged = new Map(prev.map(item => [String(item.id), item]));
-            let changed = false;
-            items.forEach(row => {
-              if (row.termId != null) {
-                const key = String(row.termId);
-                const next = {
-                  id: row.termId,
-                  name: row.term || `Term #${row.termId}`,
-                  academicYear: row.academicYear || '',
-                };
-                const existing = merged.get(key);
-                if (!existing || existing.name !== next.name || existing.academicYear !== next.academicYear) {
-                  merged.set(key, next);
-                  changed = true;
-                }
-              }
-            });
-            return changed ? [...merged.values()] : prev;
-          });
-        }
       })
       .catch(err => {
         if (live && err?.name !== 'AbortError') {
@@ -623,21 +617,19 @@ export function AtRiskReports() {
     return () => {
       live = false;
     };
-  }, [campusId, termId, asOf, tick]);
+  }, [ready, campusId, termId, asOf, signalFilter, page, tick]);
 
-  const allItems = risksState.data?.items || [];
-  const visibleItems = useMemo(() => {
-    if (signalFilter === 'all') return allItems;
-    if (signalFilter === 'at_risk_only') return allItems.filter(item => item.atRisk);
-    return allItems.filter(item => (item.signals || []).includes(signalFilter));
-  }, [allItems, signalFilter]);
-
+  const visibleItems = risksState.data?.items || [];
+  // The chosen student stays open while the list moves to another page or signal.
   const selectedStudent =
-    visibleItems.find(item => String(item.enrollmentId) === String(selectedEnrollmentId)) ||
-    allItems.find(item => String(item.enrollmentId) === String(selectedEnrollmentId)) ||
-    null;
+    visibleItems.find(item => item.enrollmentId === selectedRow?.enrollmentId) || selectedRow;
 
-  const activeCaseCount = allItems.filter(item => item.case && item.case.status !== 'closed').length;
+  // A different campus, term or date means a different evaluation, so the chosen student closes.
+  const changeScope = setter => event => {
+    setter(event.target.value);
+    setPage(0);
+    setSelectedRow(null);
+  };
 
   return (
     <div className="guidance-workspace">
@@ -657,15 +649,15 @@ export function AtRiskReports() {
       <div className="guidance-stats">
         <div>
           <span>Evaluated students</span>
-          <strong>{risksState.data?.total ?? 0}</strong>
+          <strong>{risksState.data?.evaluatedTotal ?? '—'}</strong>
         </div>
         <div>
           <span>Flagged at risk</span>
-          <strong>{risksState.data?.atRiskTotal ?? 0}</strong>
+          <strong>{risksState.data?.atRiskTotal ?? '—'}</strong>
         </div>
         <div>
           <span>Active counseling cases</span>
-          <strong>{activeCaseCount}</strong>
+          <strong>{risksState.data?.activeCaseTotal ?? '—'}</strong>
         </div>
         <div>
           <span>Evaluated as of</span>
@@ -682,7 +674,7 @@ export function AtRiskReports() {
               <select
                 id="risk-campus-filter"
                 value={campusId}
-                onChange={event => setCampusId(event.target.value)}
+                onChange={changeScope(setCampusId)}
               >
                 <option value="">All authorized campuses</option>
                 {knownCampuses.map(campus => (
@@ -698,7 +690,7 @@ export function AtRiskReports() {
               <select
                 id="risk-term-filter"
                 value={termId}
-                onChange={event => setTermId(event.target.value)}
+                onChange={changeScope(setChosenTerm)}
               >
                 <option value="">All terms</option>
                 {knownTerms.map(term => (
@@ -715,7 +707,10 @@ export function AtRiskReports() {
               <select
                 id="risk-signal-filter"
                 value={signalFilter}
-                onChange={event => setSignalFilter(event.target.value)}
+                onChange={event => {
+                  setSignalFilter(event.target.value);
+                  setPage(0);
+                }}
               >
                 <option value="all">All students</option>
                 <option value="at_risk_only">Flagged at risk only</option>
@@ -733,7 +728,7 @@ export function AtRiskReports() {
                 id="risk-as-of"
                 type="date"
                 value={asOf}
-                onChange={event => setAsOf(event.target.value)}
+                onChange={changeScope(setAsOf)}
               />
             </div>
 
@@ -747,7 +742,7 @@ export function AtRiskReports() {
             </button>
           </div>
 
-          <Failure error={risksState.error} reload={() => setTick(value => value + 1)} />
+          <Failure error={risksState.error || choicesError} reload={() => setTick(value => value + 1)} />
           {risksState.loading && <p role="status">Evaluating student risk signals…</p>}
 
           {!risksState.loading && !risksState.error && visibleItems.length === 0 && (
@@ -773,7 +768,7 @@ export function AtRiskReports() {
                   {visibleItems.map(row => (
                     <tr
                       key={row.enrollmentId}
-                      className={String(row.enrollmentId) === String(selectedEnrollmentId) ? 'selected-row' : undefined}
+                      className={row.enrollmentId === selectedRow?.enrollmentId ? 'selected-row' : undefined}
                     >
                       <td>
                         <strong>{row.name}</strong>
@@ -812,7 +807,7 @@ export function AtRiskReports() {
                         <button
                           type="button"
                           className="button button-outline"
-                          onClick={() => setSelectedEnrollmentId(String(row.enrollmentId))}
+                          onClick={() => setSelectedRow(row)}
                         >
                           Inspect {row.name}
                         </button>
@@ -823,13 +818,19 @@ export function AtRiskReports() {
               </table>
             </div>
           )}
+          {risksState.data && (
+            <Pager page={page} total={risksState.data.total} onChange={setPage} disabled={risksState.loading} />
+          )}
         </div>
       </section>
 
       {selectedStudent && (
         <RiskDetailsPanel
           student={selectedStudent}
-          onCaseOpened={() => setTick(value => value + 1)}
+          onCaseOpened={created => {
+            setSelectedRow({ ...selectedStudent, case: created });
+            setTick(value => value + 1);
+          }}
         />
       )}
 
