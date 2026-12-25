@@ -188,7 +188,7 @@ public class StudentService {
         if(db.update("UPDATE students SET "+String.join(",",sets)+" WHERE id=:id AND version=:version",p)==0)throw stale();
         if(guardiansChanged)replaceGuardians(id,input.guardians());
         var carried=new LinkedHashSet<>(changed);if(correctApplications)carried.addAll(APPLICATION_IDENTITY);
-        carryToApplications(before,carried,p);
+        carryToApplications(before,carried,p,correctApplications?newestApplication(id):null);
 
         var student=get(id);var similar=new ArrayList<Map<String,Object>>();int elsewhere=0;
         if(changed.contains("first_name")||changed.contains("last_name")||changed.contains("birth_date")){
@@ -206,12 +206,27 @@ public class StudentService {
         var owner=owners.getFirst();
         throw new ResponseStatusException(HttpStatus.CONFLICT,"Another student record"+(inScope(owner)?", "+owner.get("name")+" ("+owner.get("student_number")+"),":"")+" already has this LRN. Check both records before changing it.");
     }
-    /** The student's own applications that hold another name, birth date or LRN, with the values they hold. */
+    /** The application that staff contact the family with. Older ones keep the phone and email of their time. */
+    private Object newestApplication(long id){
+        return db.queryForList("SELECT id FROM applications WHERE student_id=:id AND status NOT IN ('rejected','withdrawn') ORDER BY submitted_at DESC NULLS LAST,id DESC LIMIT 1",Map.of("id",id))
+            .stream().map(row->row.get("id")).findFirst().orElse(null);
+    }
+    /** Two filled-in contacts that are not the same. 0917 and +63 917 are one number, and capital letters do not matter in an email. */
+    private boolean otherContact(Object left,Object right){
+        String a=text(Objects.toString(left,null)),b=text(Objects.toString(right,null));
+        return a!=null&&b!=null&&!contactKey(a).equals(contactKey(b));
+    }
+    private String contactKey(String value){
+        if(value.contains("@"))return value.toLowerCase(Locale.ROOT);
+        String digits=value.replaceAll("[^0-9]","");return digits.length()>10?digits.substring(digits.length()-10):digits;
+    }
+    /** The student's own applications that hold another name, birth date or LRN, with the values they hold. The newest one is also compared by phone and email. */
     private List<Map<String,Object>> applicationsWithOtherDetails(long id,Map<String,Object> student){
-        var result=new ArrayList<Map<String,Object>>();
-        for(var application:db.queryForList("SELECT id,application_number,first_name,middle_name,last_name,birth_date,lrn FROM applications WHERE student_id=:id AND status<>'rejected' ORDER BY id",Map.of("id",id))){
+        var result=new ArrayList<Map<String,Object>>();Object newest=newestApplication(id);
+        for(var application:db.queryForList("SELECT id,application_number,first_name,middle_name,last_name,birth_date,lrn,contact_phone AS phone,email FROM applications WHERE student_id=:id AND status<>'rejected' ORDER BY id",Map.of("id",id))){
             var fields=new ArrayList<Map<String,Object>>();
             for(String field:APPLICATION_IDENTITY)if(differs(student.get(field),application.get(field))){var other=new LinkedHashMap<String,Object>();other.put("field",field);other.put("value",application.get(field));fields.add(other);}
+            if(application.get("id").equals(newest))for(String field:List.of("phone","email"))if(otherContact(student.get(field),application.get(field)))fields.add(Map.of("field",field,"value",application.get(field)));
             if(!fields.isEmpty())result.add(Map.of("id",application.get("id"),"applicationNumber",application.get("application_number"),"fields",fields));
         }
         return result;
@@ -219,17 +234,21 @@ public class StudentService {
     /**
      * Lists, search and duplicate checks read applications, so a corrected name, birth date or LRN is copied there. A phone or
      * email is copied only where the application still holds the old one, because the application may have a newer contact.
+     * {@code match} is the application that staff chose to match to the student record: it also gets the phone and email on record.
      */
-    private void carryToApplications(Map<String,Object> before,Set<String> changed,Map<String,Object> p){
+    private void carryToApplications(Map<String,Object> before,Set<String> changed,Map<String,Object> p,Object match){
         var sets=new ArrayList<String>();var differs=new ArrayList<String>();
         for(String field:APPLICATION_IDENTITY)if(changed.contains(field)){
             String value="CAST(:"+field+" AS "+("birth_date".equals(field)?"date":"text")+")";
             sets.add(field+"="+value);differs.add(field+" IS DISTINCT FROM "+value);
         }
-        for(var contact:List.of(Map.entry("phone","contact_phone"),Map.entry("email","email")))if(changed.contains(contact.getKey())){
-            String field=contact.getKey(),column=contact.getValue(),same="nullif(btrim("+column+"),'') IS NOT DISTINCT FROM CAST(:old_"+field+" AS text)";
-            p.put("old_"+field,text((String)before.get(field)));
-            sets.add(column+"=CASE WHEN "+same+" THEN CAST(:"+field+" AS text) ELSE "+column+" END");differs.add(same);
+        for(var contact:List.of(Map.entry("phone","contact_phone"),Map.entry("email","email"))){
+            String field=contact.getKey(),column=contact.getValue(),value="CAST(:"+field+" AS text)";var where=new ArrayList<String>();
+            if(changed.contains(field)){where.add("nullif(btrim("+column+"),'') IS NOT DISTINCT FROM CAST(:old_"+field+" AS text)");p.put("old_"+field,text((String)before.get(field)));}
+            if(match!=null&&p.get(field)!=null){where.add("id=:match");p.put("match",match);}
+            if(where.isEmpty())continue;
+            String applies="("+String.join(" OR ",where)+")";
+            sets.add(column+"=CASE WHEN "+applies+" THEN "+value+" ELSE "+column+" END");differs.add("("+applies+" AND "+column+" IS DISTINCT FROM "+value+")");
         }
         if(!sets.isEmpty())db.update("UPDATE applications SET "+String.join(",",sets)+",version=version+1 WHERE student_id=:id AND status<>'rejected' AND ("+String.join(" OR ",differs)+")",p);
     }
@@ -258,8 +277,8 @@ public class StudentService {
                      AND coalesce(g.new_data,g.old_data)->>'student_id'=:student) AS guardians,
               EXISTS(SELECT 1 FROM audit_logs a WHERE a.actor_id=l.actor_id AND a.occurred_at=l.occurred_at AND a.table_name='applications' AND a.operation='UPDATE'
                      AND a.new_data->>'student_id'=:student
-                     AND ROW(a.old_data->>'first_name',a.old_data->>'middle_name',a.old_data->>'last_name',a.old_data->>'birth_date',a.old_data->>'lrn')
-                         IS DISTINCT FROM ROW(a.new_data->>'first_name',a.new_data->>'middle_name',a.new_data->>'last_name',a.new_data->>'birth_date',a.new_data->>'lrn')) AS applications
+                     AND ROW(a.old_data->>'first_name',a.old_data->>'middle_name',a.old_data->>'last_name',a.old_data->>'birth_date',a.old_data->>'lrn',a.old_data->>'contact_phone',a.old_data->>'email')
+                         IS DISTINCT FROM ROW(a.new_data->>'first_name',a.new_data->>'middle_name',a.new_data->>'last_name',a.new_data->>'birth_date',a.new_data->>'lrn',a.new_data->>'contact_phone',a.new_data->>'email')) AS applications
             FROM audit_logs l LEFT JOIN users u ON u.id=l.actor_id
             WHERE l.table_name='students' AND l.operation='UPDATE' AND l.record_id=jsonb_build_object('id',CAST(:id AS bigint))::text
             ORDER BY l.occurred_at DESC,l.id DESC LIMIT 50
