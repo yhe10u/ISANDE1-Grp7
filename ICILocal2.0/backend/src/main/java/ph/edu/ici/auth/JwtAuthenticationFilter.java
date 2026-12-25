@@ -18,7 +18,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final TokenService tokens;
     public JwtAuthenticationFilter(StaffRepository staff,TokenService tokens){this.staff=staff;this.tokens=tokens;}
     @Override protected boolean shouldNotFilter(HttpServletRequest request) {
-        return request.getServletPath().equals("/api/auth/login");
+        // Checking a token reads the database. The health address must answer even when that is impossible.
+        return java.util.Set.of("/api/auth/login","/api/public/health").contains(request.getServletPath());
     }
     @Override protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain chain) throws ServletException,IOException {
         String authorization=request.getHeader("Authorization");
