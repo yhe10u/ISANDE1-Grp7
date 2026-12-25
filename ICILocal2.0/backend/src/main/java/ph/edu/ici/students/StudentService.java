@@ -117,7 +117,7 @@ public class StudentService {
     }
     /**
      * Archives a student who left or graduated, or brings the record back. Nothing is deleted: grades and documents stay available.
-     * A student who still holds a place, or whose application is still open, in a term that has not ended cannot be archived.
+     * A student who still holds a place in a term that has not ended cannot be archived.
      */
     @Transactional public Map<String,Object> standing(long id,boolean active,StudentController.StandingInput input){
         get(id);   // 404 outside the caller's campuses, before any lock
@@ -129,14 +129,15 @@ public class StudentService {
         db.update("UPDATE students SET active=:active,correction_reason=:reason,version=version+1 WHERE id=:id",Map.of("active",active,"reason",input.reason().trim(),"id",id));
         return get(id);
     }
+    /** An application that holds no place does not stop archiving: it cannot be confirmed while the student is archived. */
     private void notInUse(long id){
-        String open=" JOIN academic_terms t ON t.id=x.term_id JOIN academic_years y ON y.id=t.academic_year_id WHERE x.student_id=:id AND t.ends_on>=(now() AT TIME ZONE 'Asia/Manila')::date AND ";
-        for(var place:db.queryForList("SELECT x.status,y.label||', '||t.name AS term FROM enrollments x"+open+"x.status IN ('provisional','enrolled') ORDER BY t.starts_on,x.id LIMIT 1",Map.of("id",id)))
+        for(var place:db.queryForList("""
+                SELECT e.status,y.label||', '||t.name AS term FROM enrollments e JOIN academic_terms t ON t.id=e.term_id JOIN academic_years y ON y.id=t.academic_year_id
+                WHERE e.student_id=:id AND e.status IN ('provisional','enrolled') AND t.ends_on>=(now() AT TIME ZONE 'Asia/Manila')::date ORDER BY t.starts_on,e.id LIMIT 1
+                """,Map.of("id",id)))
             throw new ResponseStatusException(HttpStatus.CONFLICT,"enrolled".equals(place.get("status"))
                 ?"This student is enrolled in "+place.get("term")+". Complete a withdrawal first, or archive the record after the term ends."
-                :"This student holds a place in "+place.get("term")+". Give back the place first.");
-        for(var application:db.queryForList("SELECT x.application_number,y.label||', '||t.name AS term FROM applications x"+open+"x.status IN ('submitted','duplicate_flag','under_review','pre_enlisted') ORDER BY t.starts_on,x.id LIMIT 1",Map.of("id",id)))
-            throw new ResponseStatusException(HttpStatus.CONFLICT,"Application "+application.get("application_number")+" for "+application.get("term")+" is still open. Close it first, or archive the record after the term ends.");
+                :"This student holds a place in "+place.get("term")+". Give back the place under Returning Students first.");
     }
     /** Lock order shared with intake, linking and confirmation: advisory lock 142014, applications by id, then students. */
     private void lock(long id){

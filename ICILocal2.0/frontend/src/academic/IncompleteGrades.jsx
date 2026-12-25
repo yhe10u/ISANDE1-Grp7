@@ -128,6 +128,7 @@ export default function IncompleteGrades() {
   }
 
   const picked = items.find(item => item.id === selectedId);
+  const isReturned = selected?.gradeState === 'draft' && selected.status !== 'completed';
   return <div className="incomplete-workspace">
     <header className="page-heading">
       <p className="eyebrow">Academic records / {isTeacher ? 'Subject teacher' : 'Registrar staff'}</p>
@@ -180,7 +181,8 @@ export default function IncompleteGrades() {
         {detailError && <p className="notice notice-error" role="alert">{detailError}</p>}
         {detailLoading && <p role="status">Loading case details…</p>}
         {selected?.status === 'completed' && <p className="notice">This case is completed. The final mark is {selected.currentMark}.</p>}
-        {selected?.periodLocked && selected?.status !== 'completed' && <p className="notice notice-error">This period is locked. Finalization is unavailable here; use ICI-27 grade correction review. Formal correction evidence and approval are required.</p>}
+        {isReturned && <p className="notice">{isTeacher ? 'The Registrar returned this class to you. Enter the grade in Grade Entry and submit the class again.' : 'This class was returned to the teacher. The case continues after the teacher submits the class again.'}</p>}
+        {selected?.periodLocked && !isReturned && selected?.status !== 'completed' && <p className="notice notice-error">This period is locked. Finalization is unavailable here; use ICI-27 grade correction review. Formal correction evidence and approval are required.</p>}
 
         {selected?.status !== 'completed' && <form className="incomplete-action-form" onSubmit={saveFollowUp}><h3>Log a follow-up</h3><label>Communication type<select value={followUp.method} onChange={event => setFollowUp(value => ({ ...value, method: event.target.value }))} disabled={busy}><option>Email</option><option>Phone</option><option>In person</option><option>System note</option></select></label><label>Follow-up note<textarea required maxLength={2000} value={followUp.note} onChange={event => setFollowUp(value => ({ ...value, note: event.target.value }))} placeholder="Record the contact, update, or next completion step." disabled={busy}/></label><button className="button button-outline" disabled={busy || !followUp.note.trim()}>{busy ? 'Saving…' : 'Save follow-up'}</button></form>}
 

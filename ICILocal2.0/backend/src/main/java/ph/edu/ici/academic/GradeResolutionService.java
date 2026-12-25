@@ -60,7 +60,13 @@ public class GradeResolutionService {
         return rows.getFirst();
     }
     private void expected(Map<String,Object> row,String key,int version){if(number(row,key)!=version)throw error(HttpStatus.CONFLICT,"This record changed. Reload before saving.");}
-    private void requireInc(Map<String,Object> grade){if(!"INC".equals(grade.get("mark"))||"draft".equals(grade.get("gradeState")))throw error(HttpStatus.CONFLICT,"This case no longer has a submitted incomplete grade.");}
+    /** The Registrar returned the class, so the teacher corrects the grade in Grade Entry. What is typed there is not submitted yet. */
+    private static boolean returned(Map<String,Object> grade){return "draft".equals(grade.get("gradeState"));}
+    private static Map<String,Object> hideDraft(Map<String,Object> grade){if(returned(grade)){grade.put("value",null);grade.put("mark",null);}return grade;}
+    private void requireInc(Map<String,Object> grade){
+        if(returned(grade))throw error(HttpStatus.CONFLICT,"The Registrar returned this grade. The teacher corrects it in Grade Entry and submits the class again.");
+        if(!"INC".equals(grade.get("mark")))throw error(HttpStatus.CONFLICT,"This case no longer has a submitted incomplete grade.");
+    }
     private void checkRange(BigDecimal value){if(value==null||value.compareTo(BigDecimal.ZERO)<0||value.compareTo(new BigDecimal("100"))>0||value.stripTrailingZeros().scale()>2)throw error(HttpStatus.BAD_REQUEST,"Enter a grade from 0 to 100 with at most two decimal places.");}
 
     @Transactional
@@ -108,7 +114,7 @@ public class GradeResolutionService {
                    c.reviewed_by AS "reviewedBy",c.reviewed_at AS "reviewedAt",c.review_reason AS "reviewReason"
             FROM grade_corrections c JOIN users u ON u.id=c.requested_by WHERE c.id=:id
             """,Map.of("id",id)));
-        result.put("grade",grade);result.put("evidenceUrl","/api/academic/grade-corrections/"+id+"/evidence");
+        result.put("grade",hideDraft(grade));result.put("evidenceUrl","/api/academic/grade-corrections/"+id+"/evidence");
         var files=db.queryForList("SELECT filename,media_type AS \"mediaType\",octet_length(content) AS \"byteLength\" FROM grade_correction_evidence WHERE correction_id=:id",Map.of("id",id));
         result.put("evidence",files.isEmpty()?null:files.getFirst());return result;
     }
@@ -118,7 +124,7 @@ public class GradeResolutionService {
         var p=params().addValue("status",status).addValue("size",size).addValue("offset",(long)page*size);
         String from=FROM+" JOIN grade_corrections c ON c.grade_id=g.id WHERE "+SCOPE+(status.equals("all")?"":" AND c.status=:status");
         long total=db.queryForObject("SELECT count(*) "+from,p,Long.class);
-        var items=db.queryForList("SELECT "+FIELDS+",c.id,c.status,c.version,c.original_value AS \"originalValue\",c.original_mark AS \"originalMark\",c.proposed_value AS \"proposedValue\",c.justification,c.requested_at AS \"requestedAt\",c.review_reason AS \"reviewReason\",c.reviewed_at AS \"reviewedAt\" "+from+" ORDER BY c.requested_at DESC,c.id DESC LIMIT :size OFFSET :offset",p);
+        var items=db.queryForList("SELECT "+FIELDS+",c.id,c.status,c.version,c.original_value AS \"originalValue\",c.original_mark AS \"originalMark\",c.proposed_value AS \"proposedValue\",c.justification,c.requested_at AS \"requestedAt\",c.review_reason AS \"reviewReason\",c.reviewed_at AS \"reviewedAt\" "+from+" ORDER BY c.requested_at DESC,c.id DESC LIMIT :size OFFSET :offset",p);items.forEach(GradeResolutionService::hideDraft);
         return Map.of("items",items,"total",total,"page",page,"size",size);
     }
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
@@ -148,7 +154,7 @@ public class GradeResolutionService {
     private void bounds(int page,int size){if(page<0||size<1||size>100)throw error(HttpStatus.BAD_REQUEST,"Use page >= 0 and size between 1 and 100.");}
     private static final String CASE_STATUS="CASE WHEN ic.status='resolved' THEN 'completed' WHEN ic.proposed_value IS NULL THEN 'pending_teacher_submission' WHEN coalesce("+LOCKED+",false) THEN 'grade_correction' ELSE 'registrar_review' END";
     private static final String CASE_FIELDS=FIELDS+",ic.id,ic.version,ic.status AS \"caseState\",ic.proposed_value AS \"proposedGrade\",ic.proposed_grade_version AS \"proposedGradeVersion\",ic.updated_at AS \"updatedAt\",coalesce("+LOCKED+",false) AS \"periodLocked\","+CASE_STATUS+" AS status";
-    private Map<String,Object> displayCase(Map<String,Object> source){var row=new LinkedHashMap<String,Object>(source);row.put("id",row.get("id").toString());row.put("canComplete",access.campuses("grades.review").contains(number(row,"campusId")));row.put("canPropose",access.campuses("grades.encode").contains(number(row,"campusId"))&&number(row,"teacherId")==actor());row.put("currentMark",row.get("mark")!=null?row.get("mark"):row.get("value")!=null?row.get("value").toString():"Not recorded");return row;}
+    private Map<String,Object> displayCase(Map<String,Object> source){var row=hideDraft(new LinkedHashMap<String,Object>(source));boolean returned=returned(row);row.put("id",row.get("id").toString());row.put("canComplete",!returned&&access.campuses("grades.review").contains(number(row,"campusId")));row.put("canPropose",!returned&&access.campuses("grades.encode").contains(number(row,"campusId"))&&number(row,"teacherId")==actor());row.put("currentMark",returned?"Returned to the teacher":row.get("mark")!=null?row.get("mark"):row.get("value")!=null?row.get("value").toString():"Not recorded");return row;}
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
     public Map<String,Object> cases(int page,int size,String search,String status,Long academicYearId,Long gradingPeriodId,Long sectionId,Long subjectId,Long teacherId){
         bounds(page,size);var p=params().addValue("size",size).addValue("offset",(long)page*size);
@@ -181,7 +187,7 @@ public class GradeResolutionService {
     private void note(long id,String text,String method){db.update("INSERT INTO incomplete_follow_ups(case_id,note,method,author_id) VALUES(:id,:note,:method,:actor)",Map.of("id",id,"note",text.trim(),"method",method,"actor",actor()));}
     @Transactional
     public Map<String,Object> follow(long id,FollowUpInput input){
-        var grade=grade(caseGrade(id),true,false,false);lockCase(id,input.version());requireInc(grade);audit();note(id,input.note(),input.method());
+        var grade=grade(caseGrade(id),true,false,false);lockCase(id,input.version());if(!returned(grade))requireInc(grade);audit();note(id,input.note(),input.method());
         db.update("UPDATE incomplete_cases SET status='following_up',version=version+1 WHERE id=:id",Map.of("id",id));return incomplete(id);
     }
     @Transactional

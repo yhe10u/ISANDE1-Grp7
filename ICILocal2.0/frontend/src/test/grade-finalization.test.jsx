@@ -128,12 +128,18 @@ describe('Grade Finalization revamp (ICI2-102)', () => {
     api.returnSubjectGrades.mockRejectedValueOnce(Object.assign(new Error('Grading status changed. Refresh and try again.'), { status: 409 }));
     fireEvent.click(confirm);
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Refresh and try again');
+    api.getGradingScope.mockResolvedValue({ ...partialScope, version: 4, offerings });
+    api.returnSubjectGrades.mockRejectedValueOnce(Object.assign(new Error('Grading controls changed.'), { status: 409 }));
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    await waitFor(() => expect(within(dialog).getByRole('alert')).toHaveTextContent('check the subject again'));
+    expect(api.returnSubjectGrades).toHaveBeenLastCalledWith('scope-1', 'b', 'Two grades are switched', 3);
     expect(reason).toHaveValue(' Two grades are switched ');
     await waitFor(() => expect(confirm).toBeEnabled());
     api.returnSubjectGrades.mockResolvedValue({ ...partialScope, offerings: offerings.map(item => item.id === 'b' ? { ...item, readinessState: 'Returned to teacher', canReturn: false } : item) });
     fireEvent.click(confirm);
     expect(await screen.findByText('Returned to teacher')).toBeInTheDocument();
-    expect(api.returnSubjectGrades).toHaveBeenLastCalledWith('scope-1', 'b', 'Two grades are switched', 3);
+    expect(api.returnSubjectGrades).toHaveBeenLastCalledWith('scope-1', 'b', 'Two grades are switched', 4);
     expect(screen.getByText('Oral Communication grades returned to Angela Lim, who was notified.')).toBeInTheDocument();
   });
 

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { BrowserRouter, Link } from 'react-router';
 import GradeEntry from '../academic/GradeEntry.jsx';
 import { pages } from '../routes/routeConfig.js';
 import * as api from '../academic/gradeEntryApi.js';
@@ -26,7 +27,7 @@ function renderPage() {
   api.loadTeacherClasses.mockResolvedValue(classes);
   api.loadGradingPeriods.mockResolvedValue(periods);
   api.loadClassGradebook.mockResolvedValue(book);
-  return render(<GradeEntry />);
+  return render(<BrowserRouter><GradeEntry /></BrowserRouter>);
 }
 
 function renderPageWith(classList, search) {
@@ -35,7 +36,7 @@ function renderPageWith(classList, search) {
   api.loadTeacherClasses.mockResolvedValue(classList);
   api.loadGradingPeriods.mockResolvedValue(periods);
   api.loadClassGradebook.mockResolvedValue(book);
-  return render(<GradeEntry />);
+  return render(<BrowserRouter><GradeEntry /></BrowserRouter>);
 }
 
 describe('Grade Entry', () => {
@@ -69,6 +70,31 @@ describe('Grade Entry', () => {
     expect(screen.getByRole('combobox', { name: 'Grading period' })).toHaveDisplayValue('Q2');
     expect(api.loadClassGradebook).toHaveBeenCalledTimes(1);
     window.history.replaceState({}, '', '/');
+  });
+
+  it('follows a notice while the screen is already open, and asks first when grades are not saved', async () => {
+    api.loadGradeCatalog.mockResolvedValue(catalog);
+    api.loadTeacherClasses.mockResolvedValue(classes);
+    api.loadGradingPeriods.mockResolvedValue([...periods, { id: 8, label: 'Q2', status: 'open' }]);
+    api.loadClassGradebook.mockImplementation(async (classId, periodId) => ({ ...book, returned: periodId === '8' ? { reason: 'Two grades are switched', returnedBy: 'R. Santos', returnedAt: '2026-10-01T02:00:00Z' } : null }));
+    window.history.replaceState({}, '', '/academic/grade-entry');
+    render(<BrowserRouter><Link to="/academic/grade-entry?classId=301&academicYearId=1&termId=10&gradingPeriodId=8">Notice</Link><GradeEntry /></BrowserRouter>);
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Grade for Althea Santos' }), { target: { value: '90' } });
+    fireEvent.click(screen.getByRole('link', { name: 'Notice' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Leave these grades?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('textbox', { name: 'Grade for Althea Santos' })).toHaveValue('90');
+    fireEvent.click(screen.getByRole('link', { name: 'Notice' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Leave these grades?' })).getByRole('button', { name: 'Confirm' }));
+    expect(await screen.findByText('Reason: Two grades are switched')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Grading period' })).toHaveDisplayValue('Q2');
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('says to ask for reopening when returned grades meet closed submissions', async () => {
+    renderPage();
+    api.loadClassGradebook.mockResolvedValue({ ...book, period: { ...book.period, status: 'locked' }, returned: { reason: 'Fix two', returnedBy: 'R. Santos', returnedAt: '2026-10-01T02:00:00Z' } });
+    expect(await screen.findByText(/Ask the Registrar to reopen them/)).toBeInTheDocument();
   });
 
   it('keeps class, period, term, status and actions in one sticky context bar', async () => {
@@ -110,7 +136,7 @@ describe('Grade Entry', () => {
     api.loadTeacherClasses.mockResolvedValue(classes);
     api.loadGradingPeriods.mockResolvedValue(periods);
     api.loadClassGradebook.mockResolvedValue({ ...book, students: [{ ...book.students[0], studentNumber: uuid }] });
-    render(<GradeEntry />);
+    render(<BrowserRouter><GradeEntry /></BrowserRouter>);
     const cell = await screen.findByText('STU-3F2A9C1D');
     expect(cell).toHaveAttribute('title', uuid);
     expect(screen.queryByText(uuid)).not.toBeInTheDocument();
@@ -156,7 +182,7 @@ describe('Grade Entry', () => {
     api.loadGradingPeriods.mockResolvedValue(periods);
     const late = { id: 13, studentNumber: '2026-0003', name: 'Late Reyes', version: null, locked: false };
     api.loadClassGradebook.mockResolvedValue({ ...book, students: [late, ...book.students.map(student => ({ ...student, locked: true }))], grades: { ...book.grades, 13: { value: '', kind: 'empty' } } });
-    render(<GradeEntry />);
+    render(<BrowserRouter><GradeEntry /></BrowserRouter>);
     const input = await screen.findByRole('textbox', { name: 'Grade for Late Reyes' });
     expect(input).toBeEnabled();
     expect(screen.getByRole('textbox', { name: 'Grade for Althea Santos' })).toBeDisabled();
@@ -178,7 +204,7 @@ describe('Grade Entry', () => {
     const students = [...book.students.map(student => ({ ...student, version: 1 })), { id: 13, studentNumber: '2026-0003', name: 'Late Reyes', version: null }];
     api.saveGradeDraft.mockResolvedValue({ ...book, students, grades: { ...book.grades, 13: { value: '', kind: 'empty' } } });
     api.submitGrades.mockRejectedValue(Object.assign(new Error('1 student(s) have no grade or mark.'), { status: 400 }));
-    render(<GradeEntry />);
+    render(<BrowserRouter><GradeEntry /></BrowserRouter>);
     await screen.findByRole('textbox', { name: 'Grade for Althea Santos' });
     fireEvent.click(screen.getByRole('button', { name: 'Submit grades' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
@@ -236,7 +262,7 @@ describe('Grade Entry', () => {
   it('shows a locked period as read-only', async () => {
     renderPage();
     api.loadClassGradebook.mockResolvedValue({ ...book, period: { ...book.period, status: 'locked' } });
-    render(<GradeEntry />);
+    render(<BrowserRouter><GradeEntry /></BrowserRouter>);
     expect((await screen.findAllByText('Period locked')).length).toBeGreaterThan(0);
   });
 

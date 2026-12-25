@@ -93,7 +93,7 @@ Accepting an application copies its suffix, address, previous school ID and prev
 
 Registrars archive a student who graduated or left, and restore the record if the student comes back: Academic History, Details, Archive student. Only the student's own campus can do it. Nothing is deleted. Grades and documents stay available, but an archived student cannot be enrolled or placed in a section.
 
-The reason is required (at most 2,000 characters) and is shown with the change under Changes. Archiving is refused (409) while the student holds a place, or has an application that is still open, in a term that has not ended. A stale version, or a record that is already in that state, also gives 409. PUT must send the current `active` value and cannot change it (400).
+The reason is required (at most 2,000 characters) and is shown with the change under Changes. Archiving is refused (409) while the student is enrolled or holds a place in a term that has not ended. An open application without a place does not stop it, but that application cannot be confirmed until the student is restored. A stale version, or a record that is already in that state, also gives 409. PUT must send the current `active` value and cannot change it (400).
 
 ## Directory and response contract
 

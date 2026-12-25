@@ -57,7 +57,8 @@ Approving a class records the registrar against the current active roster and gr
 Returning a class sends every submitted grade of that class and period back to its teacher as a draft. The values stay, so the teacher corrects only what is wrong and submits again; the registrar then approves again. The reason is shown to the teacher in Grade Entry until the grades are submitted again, and the teacher gets a notification. The notification does not carry the reason, because it can name a student. Rules:
 
 - Refused (409) when the period is finalized, when submissions are closed by a lock or a passed deadline (reopen first), when the class has no submitted grades, and while a grade correction of the class is pending.
-- An open INC case stays open with its follow-ups, and a proposed completion is cleared. When the teacher submits a grade in place of the INC, the case is resolved with a system note.
+- An open INC case stays open with its follow-ups, and a proposed completion is cleared. When the teacher submits a grade in place of the INC, the case is resolved with a system note. Until then Incomplete Grades shows the case as returned and hides what the teacher typed, and only follow-up notes can be added.
+- The last clearance of a withdrawal is refused (409) while a returned grade of that student waits for the teacher, because a withdrawn student is no longer on the grade sheet.
 - `grade_returns` (V35) keeps each return: class, period, reason, number of grades, who, when, and when the teacher submitted again. The history of the section and period lists both events, and each class in the readiness list has `returned: true` while it waits.
 - The teacher's grade sheet has `returned: {reason, returnedAt, returnedBy}`, or null.
 

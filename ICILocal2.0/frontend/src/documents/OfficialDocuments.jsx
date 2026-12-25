@@ -273,7 +273,7 @@ function IssueDocument({ policies, reference }) {
       <p className="ac-muted">A preview is marked DRAFT and lists any blockers. An issued document is permanent and cannot be changed afterwards.</p>
       <div className="rs-actions">
         <Button variant="secondary" onClick={preview} disabled={Boolean(busy)}>{busy === 'preview' ? 'Preparing preview…' : 'Preview draft PDF'}</Button>
-        <Button onClick={() => setConfirming(true)} disabled={Boolean(busy) || !result?.eligible || Boolean(issued)}>Issue document</Button>
+        <Button onClick={() => setConfirming(true)} disabled={Boolean(busy) || check.status !== 'ready' || !result?.eligible || Boolean(issued)}>Issue document</Button>
       </div>
       {actionError && <div className="notice notice-error" role="alert">{actionError}</div>}
       {issued && <div className="rs-stack" role="status">

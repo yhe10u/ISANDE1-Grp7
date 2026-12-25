@@ -57,18 +57,20 @@ export default function GradeFinalization() {
   const [deadlineInput, setDeadlineInput] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [switching, setSwitching] = useState(false); // another scope is loading, so the subjects shown are the old ones
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
   // Confirm dialogs: 'lock' | 'reopen' | 'return' | 'finalize' | null
   const [dialogMode, setDialogMode] = useState(null);
   const [reopenReason, setReopenReason] = useState('');
-  const [returning, setReturning] = useState(null); // the subject whose grades go back to the teacher
+  const [returning, setReturning] = useState(null); // the subject whose grades go back, with the version the Registrar was looking at
   const [returnReason, setReturnReason] = useState('');
   const [dialogError, setDialogError] = useState('');
 
   async function refresh(preferredId = selectedId) {
     setError('');
+    setSwitching(true);
     try {
       const result = await listGradingScopes();
       setScopes(result.items);
@@ -85,6 +87,7 @@ export default function GradeFinalization() {
       setError(requestError.message || 'Grading scopes could not be loaded.');
     } finally {
       setLoading(false);
+      setSwitching(false);
     }
   }
 
@@ -221,20 +224,25 @@ export default function GradeFinalization() {
   async function handleConfirmReturn() {
     if (!scope || !returning || !returnReason.trim()) return;
     setBusy(true);
+    setError('');
     setDialogError('');
     setNotice('');
     try {
-      const updated = await returnSubjectGrades(scope.id, returning.id, returnReason.trim(), scope.version);
+      const updated = await returnSubjectGrades(scope.id, returning.id, returnReason.trim(), returning.version);
       applyUpdatedScope(updated);
       setDialogMode(null);
       setNotice(`${returning.subject} grades returned to ${returning.teacher}, who was notified.`);
     } catch (requestError) {
       // The dialog stays open, so the typed reason is kept. A conflict can mean that the page is out of date.
-      setDialogError(requestError.message || 'The grades could not be returned.');
-      if (requestError.status === 409) {
-        const latest = await getGradingScope(scope.id).catch(() => null);
-        if (latest) applyUpdatedScope(latest);
+      let message = requestError.message || 'The grades could not be returned.';
+      const latest = requestError.status === 409 ? await getGradingScope(scope.id).catch(() => null) : null;
+      if (latest) {
+        applyUpdatedScope(latest);
+        const current = latest.offerings.find(item => item.id === returning.id);
+        if (latest.version !== returning.version) message = 'The grades or controls changed. Close this, check the subject again, then return it.';
+        setReturning({ ...returning, version: latest.version, canReturn: Boolean(current?.canReturn) });
       }
+      setDialogError(message);
     } finally {
       setBusy(false);
     }
@@ -434,7 +442,7 @@ export default function GradeFinalization() {
                               <Button
                                 variant="secondary"
                                 className="gf-inline-approve"
-                                disabled={busy}
+                                disabled={busy || switching}
                                 aria-label={`Approve ${offering.subject}`}
                                 onClick={() => handleApproveOffering(offering)}
                               >
@@ -445,10 +453,10 @@ export default function GradeFinalization() {
                               <Button
                                 variant="secondary"
                                 className="gf-inline-approve"
-                                disabled={busy}
+                                disabled={busy || switching}
                                 aria-label={`Return ${offering.subject} to the teacher`}
                                 onClick={() => {
-                                  setReturning(offering);
+                                  setReturning({ ...offering, version: scope.version });
                                   setReturnReason('');
                                   setDialogError('');
                                   setDialogMode('return');
@@ -697,7 +705,7 @@ export default function GradeFinalization() {
             <Button variant="secondary" disabled={busy} onClick={() => setDialogMode(null)}>
               Cancel
             </Button>
-            <Button variant="primary" disabled={busy || !returnReason.trim()} onClick={handleConfirmReturn}>
+            <Button variant="primary" disabled={busy || !returning?.canReturn || !returnReason.trim()} onClick={handleConfirmReturn}>
               {busy ? 'Returning…' : 'Return grades'}
             </Button>
           </>

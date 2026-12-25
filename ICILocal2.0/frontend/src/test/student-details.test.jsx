@@ -97,6 +97,22 @@ describe('Student details', () => {
     expect(await screen.findByRole('dialog', { name: 'Restore this student?' })).toBeInTheDocument();
   });
 
+  it('reads the newer record when archiving is refused, so a second try works', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Archive student' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Archive this student?' });
+    fireEvent.change(within(dialog).getByLabelText('Reason'), { target: { value: 'Graduated' } });
+    standing = () => { student = { ...record, version: 9 }; throw conflict('Record changed.'); };
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Archive student' }));
+    expect(await within(dialog).findByText(/Someone else changed this record/)).toBeInTheDocument();
+    standing = () => { student = { ...record, version: 10, active: false }; throw conflict('Record changed.'); };
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Archive student' }));
+    expect(await screen.findByText('Someone else already archived this student.')).toBeInTheDocument();
+    expect(apiRequest).toHaveBeenCalledWith('/api/students/1/archive', { method: 'POST', body: JSON.stringify({ version: 9, reason: 'Graduated' }) });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Restore student' })).toBeInTheDocument();
+  });
+
   it('saves a phone number without a reason and leaves everything else as it was', async () => {
     show();
     await edit();

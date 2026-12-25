@@ -221,9 +221,9 @@ function SavedNotice({ result, identityChanged, ref }) {
 }
 
 /** Archives or restores the record. Nothing is deleted, and the reason is kept in the changes. */
-function StandingDialog({ record, onClose, onDone }) {
+function StandingDialog({ record, onClose, onDone, onNewer }) {
   const id = useId();
-  const archive = record.active;
+  const [archive] = useState(record.active); // stays the same when a newer record is read below
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(null);
@@ -232,7 +232,16 @@ function StandingDialog({ record, onClose, onDone }) {
   async function confirm() {
     setBusy(true);
     setFailure(null);
-    try { onDone(await changeStudentStanding(record, archive, reason.trim())); } catch (error) { setFailure(error); setBusy(false); }
+    try { onDone(await changeStudentStanding(record, archive, reason.trim())); } catch (error) {
+      // Someone else may have saved the record. Read it again, so that a second try can work, and keep the typed reason.
+      const newer = error.status === 409 ? await apiRequest(studentPath(record.id)).catch(() => null) : null;
+      if (newer && newer.version !== record.version) {
+        onNewer(newer);
+        if (newer.active !== archive) return;
+        setFailure(new Error('Someone else changed this record. Check it, then try again.'));
+      } else setFailure(error);
+      setBusy(false);
+    }
   }
   return <Dialog open title={archive ? 'Archive this student?' : 'Restore this student?'} onClose={close}
     actions={<><Button variant="secondary" disabled={busy} onClick={close}>Cancel</Button>
@@ -292,6 +301,10 @@ function EditableDetails({ studentId, onSaved, onDirty }) {
         <Changes changes={changes} />
       </>}
     {standing && <StandingDialog record={record} onClose={() => setStanding(false)}
+      onNewer={newer => {
+        if (newer.active !== record.active) { setStanding(false); setMoved(`Someone else already ${newer.active ? 'restored' : 'archived'} this student.`); }
+        setLatest(newer); changes.reload(); onSaved();
+      }}
       onDone={student => { setLatest(student); setStanding(false); setMoved(student.active ? 'Student restored.' : 'Student archived.'); changes.reload(); onSaved(); }} />}
     {leaving && <LeaveDialog onKeep={() => setLeaving(false)} onLeave={close} />}
   </>;

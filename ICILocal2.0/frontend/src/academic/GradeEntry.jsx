@@ -1,6 +1,7 @@
 // ICI2-101: Grade Entry with one sticky context bar (class, period, term, status chips, progress, save state,
 // actions) above a compact score grid, so a teacher sees at least eight students at 1440×900.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 import { Confirm, Failure } from '../EnrollmentWorkspace.jsx';
 import { Button, ProgressMeter, StatusChip } from '../ui/components.jsx';
 import { approvedNonNumericMarks, formatDeadline, loadClassGradebook, loadGradingPeriods, loadTeacherClasses, saveGradeDraft, submitGrades } from './gradeEntryApi.js';
@@ -57,11 +58,32 @@ function periodChip(book, readOnly) {
   return <StatusChip tone="success">Period open</StatusChip>;
 }
 
+/**
+ * The Assigned Classes screen links here with ?classId=&academicYearId=&termId=, and a notice of returned grades adds &gradingPeriodId=.
+ * A link followed while this screen is open starts it again on the linked class, after asking about marks that are not saved.
+ */
 export default function GradeEntry() {
-  // The Assigned Classes screen links here with ?classId=&academicYearId=&termId=, and a notice of returned grades adds &gradingPeriodId=.
+  const location = useLocation();
+  const [opened, setOpened] = useState(location);
+  const [asking, setAsking] = useState(false);
+  const unsaved = useRef(false);
+  const reportUnsaved = useCallback(value => { unsaved.current = value; }, []);
+  useEffect(() => {
+    if (location.key === opened.key || !new URLSearchParams(location.search).has('classId')) return;
+    if (unsaved.current) setAsking(true); else setOpened(location);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]);
+  return <>
+    <GradeSheet key={opened.key} search={opened.search} onUnsaved={reportUnsaved} />
+    {asking && <Confirm title="Leave these grades?" onCancel={() => setAsking(false)} onConfirm={() => { setAsking(false); setOpened(location); }}>
+      <p>Grades you typed are not saved yet and will be lost. Cancel to stay and save them.</p></Confirm>}
+  </>;
+}
+
+function GradeSheet({ search, onUnsaved }) {
   // Read once on arrival.
   const requestedPeriod = useRef(null);
-  const requested = useRef(typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search));
+  const requested = useRef(new URLSearchParams(search));
   const academic = useAcademicContext({ academicYearId: requested.current.get('academicYearId'), termId: requested.current.get('termId') });
   const { filters } = academic;
   const [classes, setClasses] = useState([]);
@@ -131,6 +153,7 @@ export default function GradeEntry() {
   const hasErrors = Object.values(validation).some(item => item.error);
   const readOnly = book?.submission === 'submitted' || book?.period.status !== 'open';
   const busy = saveState === 'saving' || saveState === 'submitting';
+  useEffect(() => { onUnsaved(!['saved', 'submitted'].includes(saveState)); return () => onUnsaved(false); }, [saveState, onUnsaved]);
 
   const progress = useMemo(() => {
     const students = book?.students || [];
@@ -257,7 +280,7 @@ export default function GradeEntry() {
     </section>}
 
     {notice && <div className="notice ge-notice" role="status">{notice}</div>}
-    {book?.returned && <div className="notice ge-notice"><p><strong>Returned by {book.returned.returnedBy} on {formatDeadline(book.returned.returnedAt)}.</strong> Correct the grades and submit them again.</p><p>Reason: {book.returned.reason}</p></div>}
+    {book?.returned && <div className="notice ge-notice"><p><strong>Returned by {book.returned.returnedBy} on {formatDeadline(book.returned.returnedAt)}.</strong> {readOnly ? 'Submissions are closed now. Ask the Registrar to reopen them, then correct the grades and submit them again.' : 'Correct the grades and submit them again.'}</p><p>Reason: {book.returned.reason}</p></div>}
     {classesLoaded && !hasClasses && !error && <div className="empty-state"><h2>No assigned classes</h2><p>Your Registrar-assigned classes will appear here when available.</p></div>}
     {loadingBook && <p role="status">Loading grade book…</p>}
 

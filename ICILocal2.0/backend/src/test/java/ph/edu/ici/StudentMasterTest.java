@@ -162,14 +162,33 @@ class StudentMasterTest {
         long application=linkedApplication(id,"under_review","09171234567");long term=db.queryForObject("SELECT term_id FROM applications WHERE id=?",Long.class,application);
         db.update("UPDATE academic_years SET ends_on=current_date+60 WHERE id=(SELECT academic_year_id FROM academic_terms WHERE id=?)",term);
         db.update("UPDATE academic_terms SET ends_on=current_date+30 WHERE id=?",term);
-        assertThat(call(HttpMethod.POST,path,standing(0)).getBody().get("detail").toString()).contains("is still open");
         long section=db.queryForObject("INSERT INTO sections(campus_id,term_id,program_id,name,grade_level,capacity) SELECT campus_id,term_id,program_id,?,'Grade 11',30 FROM applications WHERE id=? RETURNING id",Long.class,"Sec "+UUID.randomUUID(),application);
         long enrollment=db.queryForObject("INSERT INTO enrollments(student_id,application_id,campus_id,term_id,program_id,section_id,status) SELECT student_id,id,campus_id,term_id,program_id,?,'provisional' FROM applications WHERE id=? RETURNING id",Long.class,section,application);
-        assertThat(call(HttpMethod.POST,path,standing(0)).getBody().get("detail").toString()).contains("holds a place in");
+        assertThat(call(HttpMethod.POST,path,standing(0)).getBody().get("detail").toString()).contains("holds a place in","Returning Students");
         assertThat(call(HttpMethod.GET,"/api/students/"+id,null).getBody()).containsEntry("active",true).containsEntry("version",0);
         db.update("UPDATE academic_terms SET ends_on=current_date-2 WHERE id=?",term);
         assertThat(call(HttpMethod.POST,path,standing(0)).getStatusCode()).as("the term has ended").isEqualTo(HttpStatus.OK);
         assertThat(db.queryForObject("SELECT status FROM enrollments WHERE id=?",String.class,enrollment)).isEqualTo("provisional");
+    }
+    @Test void anOpenApplicationWithoutAPlaceDoesNotStopArchiving(){
+        var student=create(input());Object id=student.get("id");long application=linkedApplication(id,"pre_enlisted","09171234567");
+        assertThat(call(HttpMethod.POST,"/api/students/"+id+"/archive",standing(0)).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(call(HttpMethod.GET,"/api/applications/"+application+"/enrollment",null).toString()).contains("Restore the record under Academic History");
+    }
+    @Test void anArchivedStudentCannotBePlacedInASection(){
+        var student=create(input());Object id=student.get("id");long application=linkedApplication(id,"enrolled","09171234567"); // its term ended in October 2026
+        db.update("UPDATE academic_terms SET ends_on=current_date-1 WHERE id=(SELECT term_id FROM applications WHERE id=?) AND ends_on>=current_date",application);
+        db.update("UPDATE applications SET profile=profile||'{\"gradeLevel\":\"11\"}' WHERE id=?",application);
+        long section=db.queryForObject("INSERT INTO sections(campus_id,term_id,program_id,name,grade_level,capacity) SELECT campus_id,term_id,program_id,?,'11',30 FROM applications WHERE id=? RETURNING id",Long.class,"Sec "+UUID.randomUUID(),application);
+        db.update("INSERT INTO application_requirements(application_id,requirement_code,status) SELECT ?,code,'submitted' FROM requirement_types WHERE mandatory ON CONFLICT DO NOTHING",application);
+        db.update("INSERT INTO orientation_attendance(application_id,attendance_date,status,recorded_by) VALUES(?,current_date,'present',?)",application,user);
+        long enrollment=db.queryForObject("INSERT INTO enrollments(student_id,application_id,campus_id,term_id,program_id,status,confirmed_at,confirmed_by,attendance_verified_at,attendance_verified_by) SELECT student_id,id,campus_id,term_id,program_id,'enrolled',now(),?,now(),? FROM applications WHERE id=? RETURNING id",Long.class,user,user,application);
+        assertThat(call(HttpMethod.POST,"/api/students/"+id+"/archive",standing(0)).getStatusCode()).isEqualTo(HttpStatus.OK);
+        var body=Map.of("sectionId",section,"version",0);
+        var refused=call(HttpMethod.PUT,"/api/enrollments/"+enrollment+"/section",body);
+        assertThat(refused.getStatusCode()).as(refused.toString()).isEqualTo(HttpStatus.CONFLICT);assertThat(refused.getBody().get("detail").toString()).contains("archived");
+        assertThat(call(HttpMethod.POST,"/api/students/"+id+"/restore",standing(1)).getStatusCode()).isEqualTo(HttpStatus.OK);
+        var placed=call(HttpMethod.PUT,"/api/enrollments/"+enrollment+"/section",body);assertThat(placed.getStatusCode()).as(placed.toString()).isEqualTo(HttpStatus.OK);
     }
     @Test void savingWithoutAnyChangeWritesNothing(){
         var student=create(input());Object id=student.get("id");int students=audits("students",id),guardians=audits("guardians",id);

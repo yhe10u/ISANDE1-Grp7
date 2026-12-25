@@ -373,6 +373,8 @@ public class EnrollmentService {
         List<Blocker> result=new ArrayList<>();
         long id=number(enrollment,"id");
         if(target!=null){
+            if(!Boolean.TRUE.equals(db.queryForObject("SELECT active FROM students WHERE id=:id",Map.of("id",enrollment.get("student_id")),Boolean.class)))
+                result.add(new Blocker("STUDENT_INACTIVE",HttpStatus.CONFLICT,ARCHIVED));
             if(number(target,"campus_id")!=number(enrollment,"campus_id")||number(target,"term_id")!=number(enrollment,"term_id")||number(target,"program_id")!=number(enrollment,"program_id"))
                 result.add(new Blocker("SECTION_INCOMPATIBLE",HttpStatus.CONFLICT,"Section must match the enrollment's campus, term and program."));
             else{
