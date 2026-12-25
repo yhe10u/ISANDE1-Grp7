@@ -334,8 +334,9 @@ class RealOrDemoTest {
         var db = connect(database);
         Flyway.configure().dataSource(db.getDataSource()).load().migrate();
         new EnvironmentCheck(db, real());
-        db.update("DELETE FROM flyway_schema_history WHERE version='35'");   // as if this release brought a migration the database lacks
+        String newest = db.queryForObject("SELECT version FROM flyway_schema_history ORDER BY installed_rank DESC LIMIT 1", String.class);
+        assertThat(db.update("DELETE FROM flyway_schema_history WHERE version=?", newest)).isOne();   // as if this release brought a migration the database lacks
         assertThatThrownBy(() -> start(database, "--ici.auth.secret=" + KEY)).hasRootCauseInstanceOf(StartRefused.class);
-        assertThat(db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version='35'", Integer.class)).isZero();
+        assertThat(db.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version=?", Integer.class, newest)).isZero();
     }
 }
