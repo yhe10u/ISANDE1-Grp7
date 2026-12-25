@@ -8,22 +8,22 @@
 .ui-table td.is-right { white-space: nowrap; }
 .ui-table.is-compact td { height: 34px; padding-top: 0; padding-bottom: 0; line-height: 16px; }
 .ui-table.is-clickable tbody tr { cursor: pointer; }
-.ui-table tbody tr:hover { background: #f5f7f9; }
-.ui-table tbody tr.is-selected { background: var(--blue-50); }
+.ui-table tbody tr:hover { background: var(--wash); }
+.ui-table tbody tr.is-selected { background: var(--brand-50); }
 /* Keeps a row control that takes keyboard focus clear of the sticky bars. */
 .ui-table tbody :focus { scroll-margin-top: 104px; }
 
 /* Cell content helpers. */
 .ui-table-primary { display: inline-flex; align-items: center; padding: 0; border: 0; background: transparent; color: var(--ink); font-size: 14px; font-weight: 600; line-height: inherit; text-align: left; cursor: pointer; }
-.ui-table-primary:hover { color: var(--ici-blue); text-decoration: underline; }
+.ui-table-primary:hover { color: var(--brand); text-decoration: underline; }
 .ui-table-sub { display: block; color: var(--ink-2); font-size: 12px; line-height: 16px; }
-.ui-table-link { display: inline-flex; align-items: center; color: var(--ici-blue); font-weight: 600; text-decoration: none; }
+.ui-table-link { display: inline-flex; align-items: center; color: var(--link); font-weight: 600; text-decoration: none; }
 .ui-table-link:hover { text-decoration: underline; }
 
 /* Density toggle */
 .ui-density { display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); }
 .ui-density button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font-size: 12px; font-weight: 600; }
-.ui-density button[aria-pressed="true"] { background: var(--blue-100); color: var(--ici-blue); }
+.ui-density button[aria-pressed="true"] { background: var(--brand-100); color: var(--brand); }
 
 /* Stacked, labelled cards. */
 @media (max-width: 700px) {

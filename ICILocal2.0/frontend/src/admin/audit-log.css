@@ -17,7 +17,7 @@
 
 .audit-header p {
   margin: 0;
-  color: var(--muted, #546670);
+  color: var(--muted);
 }
 
 .audit-readonly-badge {
@@ -30,9 +30,9 @@
   letter-spacing: 0.04em;
   padding: 0.3rem 0.65rem;
   border-radius: 999px;
-  background: #edf6fa;
-  border: 1px solid #b8d7e6;
-  color: var(--brand-primary, #005b7f);
+  background: var(--brand-50);
+  border: 1px solid var(--brand-line);
+  color: var(--brand);
   align-self: flex-start;
 }
 
@@ -54,7 +54,7 @@
   gap: 0.3rem;
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--brand-charcoal, #1d2d35);
+  color: var(--ink);
 }
 
 .audit-filter-field input,
@@ -62,9 +62,9 @@
   width: 100%;
   min-height: 40px;
   padding: 0.45rem 0.65rem;
-  border: 1px solid #c5d3dc;
+  border: 1px solid var(--control-line);
   border-radius: 6px;
-  background: #ffffff;
+  background: var(--surface);
   font-size: 0.9rem;
 }
 
@@ -78,7 +78,7 @@
 
 .audit-result-meta {
   font-size: 0.86rem;
-  color: var(--muted, #546670);
+  color: var(--muted);
 }
 
 /* Split layout: table + before/after detail drawer/panel */
@@ -106,7 +106,7 @@
 .audit-table td {
   padding: 0.7rem 0.65rem;
   text-align: left;
-  border-bottom: 1px solid var(--border, #d8e2e8);
+  border-bottom: 1px solid var(--border);
   vertical-align: top;
 }
 
@@ -114,27 +114,27 @@
   font-size: 0.76rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--muted, #546670);
-  background: #f6f9fb;
+  color: var(--muted);
+  background: var(--wash);
 }
 
 .audit-table tbody tr.is-selected {
-  background: #edf6fa;
+  background: var(--brand-50);
 }
 
 .audit-table tbody tr:hover {
-  background: #f5f9fc;
+  background: var(--wash);
 }
 
 .audit-cell-primary {
   font-weight: 600;
-  color: var(--brand-charcoal, #1d2d35);
+  color: var(--ink);
   display: block;
 }
 
 .audit-cell-sub {
   font-size: 0.78rem;
-  color: var(--muted, #546670);
+  color: var(--muted);
   display: block;
 }
 
@@ -151,17 +151,17 @@
 }
 
 .audit-mobile-card {
-  border: 1px solid var(--border, #d8e2e8);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.85rem;
-  background: #ffffff;
+  background: var(--surface);
   display: grid;
   gap: 0.5rem;
 }
 
 .audit-mobile-card.is-selected {
-  border-color: var(--brand-primary, #005b7f);
-  background: #f2f8fb;
+  border-color: var(--brand);
+  background: var(--brand-50);
 }
 
 .audit-mobile-card-top {
@@ -181,7 +181,7 @@
 }
 
 .audit-mobile-meta dt {
-  color: var(--muted, #546670);
+  color: var(--muted);
   font-size: 0.72rem;
   text-transform: uppercase;
 }
@@ -222,14 +222,14 @@
   margin: 0;
   padding: 0.75rem;
   border-radius: 8px;
-  background: #f7fafc;
-  border: 1px solid var(--border, #d8e2e8);
+  background: var(--wash);
+  border: 1px solid var(--border);
 }
 
 .audit-detail-meta dt {
   font-size: 0.72rem;
   text-transform: uppercase;
-  color: var(--muted, #546670);
+  color: var(--muted);
 }
 
 .audit-detail-meta dd {
@@ -270,7 +270,7 @@
 .audit-diff-table th,
 .audit-diff-table td {
   padding: 0.55rem;
-  border-bottom: 1px solid var(--border, #d8e2e8);
+  border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: top;
 }
@@ -278,12 +278,12 @@
 .audit-diff-table th {
   font-size: 0.74rem;
   text-transform: uppercase;
-  color: var(--muted, #546670);
-  background: #f6f9fb;
+  color: var(--muted);
+  background: var(--wash);
 }
 
 .audit-diff-row-changed {
-  background: #fffbeb;
+  background: var(--attention-soft);
 }
 
 .audit-diff-pre {
@@ -295,11 +295,11 @@
 }
 
 .audit-diff-before {
-  color: #9a2b20;
+  color: var(--blocked);
 }
 
 .audit-diff-after {
-  color: #165c37;
+  color: var(--success);
 }
 
 @media (min-width: 640px) {

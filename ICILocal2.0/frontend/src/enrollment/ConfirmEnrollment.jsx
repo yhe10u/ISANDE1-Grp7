@@ -31,7 +31,7 @@ export function AttendanceTable({ rows, selected, onRecord, onConfirm }) {
       const voucherTag = formatVoucherTag(row.voucher, row.voucherStatus);
       return <tr key={row.id} className={String(row.id) === selected ? 'is-selected' : undefined} aria-current={String(row.id) === selected ? 'true' : undefined}>
         <td data-label="Applicant"><div><strong>{row.name}</strong><small>{row.lrn ? `LRN ${row.lrn}` : 'No LRN'}</small></div></td>
-        <td data-label="Program"><div><span className="ce-line">{row.program}{row.gradeLevel ? ` · Grade ${row.gradeLevel}` : ''}</span><small>{row.campus}{row.term ? ` · ${row.term}` : ''}</small></div></td>
+        <td data-label="Program"><div><span className="ce-line">{row.program}{row.gradeLevel ? `, Grade ${row.gradeLevel}` : ''}</span><small>{row.campus}{row.term ? `, ${row.term}` : ''}</small></div></td>
         <td data-label="Documents"><StatusChip tone={docTone[row.requirementsStatus] ?? 'neutral'}>{row.requirementsStatus ?? '—'}</StatusChip></td>
         <td data-label="Voucher">{voucherTag ? <StatusChip tone={voucherTag.tone}>{voucherTag.label}</StatusChip> : '—'}</td>
         <td data-label="Attendance">{row.attendancePresent || enrolled

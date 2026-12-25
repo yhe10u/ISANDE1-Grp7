@@ -60,7 +60,7 @@
 .ac-overview { padding: 14px 16px; margin-bottom: 12px; }
 .ac-overview h2 { margin: 2px 0; font-size: 18px; }
 .ac-matrix-wrap { overflow-x: auto; }
-.ac-matrix-wrap:focus-visible { outline: var(--focus-ring, 2px solid #075B80); outline-offset: var(--focus-offset, 2px); }
+.ac-matrix-wrap:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .ac-matrix { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; }
 .ac-matrix th, .ac-matrix td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ac-matrix thead th { color: var(--ink-2); font-size: 12px; font-weight: 600; background: var(--surface); }

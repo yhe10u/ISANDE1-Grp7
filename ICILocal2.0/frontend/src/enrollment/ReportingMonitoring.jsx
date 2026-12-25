@@ -168,11 +168,11 @@ export default function ReportingMonitoring() {
                   const [tone, label] = standing[row.status] ?? ['neutral', row.status];
                   return <tr key={row.enrollmentId}>
                     <td data-label="Student"><strong>{row.name}</strong><small>{row.studentNumber}</small></td>
-                    <td data-label="Campus and term"><strong>{row.campus}</strong><small>{row.academicYear} · {row.term}</small></td>
-                    <td data-label="Class"><strong>{row.gradeLevel || '—'}{row.section ? ` · ${row.section}` : ''}</strong><small>{row.program}</small></td>
+                    <td data-label="Campus and term"><strong>{row.campus}</strong><small>{row.academicYear}, {row.term}</small></td>
+                    <td data-label="Class"><strong>{row.gradeLevel || '—'}{row.section ? `, ${row.section}` : ''}</strong><small>{row.program}</small></td>
                     <td data-label="Voucher">{row.voucher}</td>
                     <td data-label="Standing"><StatusChip tone={tone}>{label}</StatusChip></td>
-                    <td data-label="Missing documents">{row.missingRequirements > 0 ? <span><b>{row.missingRequirements}</b> · <span className="ac-muted">{row.missingDocuments}</span></span> : <StatusChip tone="success">Complete</StatusChip>}</td>
+                    <td data-label="Missing documents">{row.missingRequirements > 0 ? <span><b>{row.missingRequirements}</b>, <span className="ac-muted">{row.missingDocuments}</span></span> : <StatusChip tone="success">Complete</StatusChip>}</td>
                   </tr>;
                 })}</tbody>
               </table>

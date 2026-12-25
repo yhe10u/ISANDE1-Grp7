@@ -198,8 +198,8 @@ function RowReviewPanel({ kind, batchId, batchStatus, row, isAdmin, onClose, onS
             Row #{row.rowNumber} <StatusBadge value={row.status} />
           </h3>
           <small className="field-help">
-            Row ID #{row.id} · Version {row.version}
-            {row.studentId ? ` · Linked Student #${row.studentId}` : ''}
+            Row ID #{row.id}, Version {row.version}
+            {row.studentId ? `, Linked Student #${row.studentId}` : ''}
           </small>
         </div>
         <button type="button" className="button button-outline" onClick={onClose}>
@@ -292,7 +292,7 @@ function RowReviewPanel({ kind, batchId, batchStatus, row, isAdmin, onClose, onS
                 <strong>{formatStatus(item.kind)}</strong>
                 <StatusBadge value="duplicate_flagged" label={item.rule} />
                 {typeof item.nameScore === 'number' && (
-                  <span> · Name similarity {Math.round(item.nameScore * 100)}%</span>
+                  <span>, Name similarity {Math.round(item.nameScore * 100)}%</span>
                 )}
                 <div className="field-help" style={{ marginTop: 6 }}>
                   {item.campusVisible !== false ? (
@@ -318,7 +318,7 @@ function RowReviewPanel({ kind, batchId, batchStatus, row, isAdmin, onClose, onS
       {row.review && (
         <p className="notice">
           <strong>Recorded decision:</strong> {formatStatus(row.review.decision)}
-          {row.review.matchedStudentId ? ` → Student #${row.review.matchedStudentId}` : ''} ·{' '}
+          {row.review.matchedStudentId ? ` → Student #${row.review.matchedStudentId}` : ''},{' '}
           {formatDate(row.review.reviewedAt)}
           <br />
           Reason: {row.review.reason}
@@ -599,8 +599,8 @@ function BatchDetailWorkspace({ kind, batchId, campusNameFor, isAdmin, onBatchCh
             <div className="selected-app" style={{ paddingTop: 0 }}>
               <div>
                 <p className="eyebrow">
-                  {isGrades ? 'Grade Matrix' : 'Student CSV'} · Batch #{batch.id} ·{' '}
-                  {campusNameFor(batch.campusId)} · Version {batch.version}
+                  {isGrades ? 'Grade Matrix' : 'Student CSV'}, Batch #{batch.id},{' '}
+                  {campusNameFor(batch.campusId)}, Version {batch.version}
                 </p>
                 <h2>
                   {batch.sourceName}{' '}
@@ -764,13 +764,13 @@ function BatchDetailWorkspace({ kind, batchId, campusNameFor, isAdmin, onBatchCh
                   <div>
                     <dt>Grade cells</dt>
                     <dd>
-                      {batch.recordCount ?? 0} parsed · {batch.blankCellCount ?? 0} blank
+                      {batch.recordCount ?? 0} parsed, {batch.blankCellCount ?? 0} blank
                     </dd>
                   </div>
                   <div>
                     <dt>Stored records</dt>
                     <dd>
-                      {batch.liveRecordCount ?? 0} live · {batch.voidedRecordCount ?? 0} voided
+                      {batch.liveRecordCount ?? 0} live, {batch.voidedRecordCount ?? 0} voided
                     </dd>
                   </div>
                   {batch.uploadContext && (
@@ -786,7 +786,7 @@ function BatchDetailWorkspace({ kind, batchId, campusNameFor, isAdmin, onBatchCh
                             : null,
                         ]
                           .filter(Boolean)
-                          .join(' · ') || 'From CSV columns'}
+                          .join(', ') || 'From CSV columns'}
                       </dd>
                     </div>
                   )}
@@ -929,9 +929,9 @@ function BatchDetailWorkspace({ kind, batchId, campusNameFor, isAdmin, onBatchCh
                                 <strong>{displayName}</strong>
                                 <small>
                                   {displayNumber}
-                                  {norm.lrn ? ` · LRN ${norm.lrn}` : ''}
-                                  {!isGrades && norm.birthDate ? ` · DOB ${norm.birthDate}` : ''}
-                                  {isGrades && norm.matchedBy ? ` · matched by ${norm.matchedBy}` : ''}
+                                  {norm.lrn ? `, LRN ${norm.lrn}` : ''}
+                                  {!isGrades && norm.birthDate ? `, DOB ${norm.birthDate}` : ''}
+                                  {isGrades && norm.matchedBy ? `, matched by ${norm.matchedBy}` : ''}
                                 </small>
                               </td>
                               <td>
@@ -941,7 +941,7 @@ function BatchDetailWorkspace({ kind, batchId, campusNameFor, isAdmin, onBatchCh
                                     {norm.context?.section ? ` / ${norm.context.section}` : ''}
                                     <small>
                                       {cellCount} grade(s)
-                                      {norm.blankCells != null ? ` · ${norm.blankCells} blank` : ''}
+                                      {norm.blankCells != null ? `, ${norm.blankCells} blank` : ''}
                                     </small>
                                   </>
                                 ) : (
@@ -1664,7 +1664,7 @@ export default function LegacyImports() {
                           <td>
                             <strong>{item.sourceName}</strong>
                             <small>
-                              Batch #{item.id} · {formatDate(item.startedAt)}
+                              Batch #{item.id}, {formatDate(item.startedAt)}
                             </small>
                           </td>
                           <td>{campusNameFor(item.campusId)}</td>
@@ -1678,11 +1678,11 @@ export default function LegacyImports() {
                           <td>
                             <strong>{item.sourceCount ?? 0} total</strong>
                             <div className="imports-count-summary">
-                              <span>{item.validCount ?? 0} valid</span>
-                              <span>· {item.flaggedCount ?? 0} flagged</span>
-                              <span>· {item.invalidCount ?? 0} invalid</span>
-                              <span>· {item.skippedCount ?? 0} skipped</span>
-                              <span>· {item.importedCount ?? 0} imported</span>
+                              <span>{item.validCount ?? 0} valid,</span>
+                              <span>{item.flaggedCount ?? 0} flagged,</span>
+                              <span>{item.invalidCount ?? 0} invalid,</span>
+                              <span>{item.skippedCount ?? 0} skipped,</span>
+                              <span>{item.importedCount ?? 0} imported</span>
                             </div>
                           </td>
                           <td>

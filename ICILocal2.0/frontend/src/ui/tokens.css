@@ -1,44 +1,71 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
-/* ICI Local 2.0 design tokens (ICI2-96). One place for colour, radius, type and focus.
-   Contrast pairs are checked by src/test/ui-tokens.test.js (>= 4.5:1 for text). */
+/* ICI Local 2.0 design tokens. One place for colour, radius, type and focus.
+   Colours follow the ICI Brand Manual (September 2021), pages 12 and 13. The three brand colours are too
+   light for small text, so text and buttons use the darker steps the manual lists for the same hue.
+   Tints, marked "tint of", are the manual's colours mixed with white.
+   Contrast pairs are checked by src/test/ui-shell.test.jsx (>= 4.5:1 for text). */
 :root {
-  --ici-blue: #075B80;
-  --blue-100: #D7EBF4;
-  --blue-50: #EEF6FA;
-  --ink: #1B2A33;
-  --ink-2: #4A5A66;
-  --ink-nav: #33444F;
-  --ink-3: #5B6B77;
-  --line: #DCE3E8;
-  --canvas: #F4F6F8;
+  /* Manual page 12. Use for logos, rules and other accents, not for text. Guide: 70% / 20% / 10%. */
+  --brand-turquoise: #28ACB5;
+  --brand-blue: #198DC6;
+  --brand-magenta: #D72958;
+
+  /* Turquoise family: actions, selection, headings. */
+  --brand: #01787E;
+  --brand-dark: #016065;   /* button hover: --brand mixed with 20% black */
+  --brand-100: #E1F3F5;    /* tint of #28ACB5 */
+  --brand-50: #F2FAFB;     /* tint of #28ACB5 */
+  --brand-line: #9EDADE;   /* tint of #28ACB5 */
+  --on-brand: #FFFFFF;
+
+  /* Blue family: links and information. */
+  --link: #0677AD;
+
+  /* Neutrals. */
+  --ink: #383737;
+  --ink-2: #545353;        /* between #383737 and #6F6F6F, keeps small text easy to read */
+  --ink-nav: #383737;
+  --ink-3: #6F6F6F;
+  --line: #E3E3E3;         /* tint of #C7C7C7 */
+  --control-line: #868585; /* between #6F6F6F and #9C9C9C, 3:1 against white for field borders */
+  --wash: #F5F5F5;         /* tint of #C7C7C7: hover rows, notices, quiet blocks */
+  --canvas: #FCFBFB;
   --surface: #FFFFFF;
 
-  --success: #14654A; --success-bg: #E4F5EC;
-  --attention: #7A5200; --attention-bg: #FFF3D6;
-  --blocked: #8E2433; --blocked-bg: #FDECEE;
-  --info: #075B80; --info-bg: #E6F1F7;
-  --neutral: #4A5A66; --neutral-bg: #EEF2F5;
+  /* Status. Text steps are from the manual; backgrounds and lines are tints. */
+  --success: #006B42; --success-bg: #E4F4EE; --success-line: #9AD4BE;
+  --attention: #A23B07; --attention-bg: #FFEEDF; --attention-soft: #FFFAF5; --attention-line: #FFC491;
+  --blocked: #B50D3A; --blocked-bg: #FBECF0; --blocked-line: #ED9FB4;
+  --info: #045780; --info-bg: #E3F1F8;
+  --neutral: #545353; --neutral-bg: #EBEBEB;
 
   --radius-control: 8px;
   --radius-card: 12px;
   --radius-full: 999px;
 
-  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  /* The manual's typeface is Averta. It is a paid font and no licensed web file is in this repository, so it is
+     used where it is installed and Inter stands in everywhere else. */
+  --font-sans: 'Averta', 'Averta Std', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   --control-height: 40px;
-  --focus-ring: 2px solid var(--ici-blue);
+  --focus-ring: 2px solid var(--brand);
   --focus-offset: 2px;
-  --shadow-pop: 0 8px 24px rgba(27, 42, 51, .16);
+  --shadow-pop: 0 8px 24px rgba(56, 55, 55, .16);
+  --scrim: rgba(56, 55, 55, .5);
 
   /* Map the older foundation variables onto the shared tokens so existing screens follow. */
-  --action: var(--ici-blue);
+  --action: var(--brand);
   --border: var(--line);
+  --border-color: var(--line);
+  --border-light: var(--line);
   --muted: var(--ink-2);
+  --surface-muted: var(--wash);
+  --danger-color: var(--blocked);
   --background-color: var(--canvas);
   --text-primary: var(--ink);
   --text-secondary: var(--ink-2);
-  --primary-dark: var(--ici-blue);
-  --primary-light: var(--blue-50);
+  --primary-dark: var(--brand);
+  --primary-light: var(--brand-50);
 
   font-family: var(--font-sans);
   font-size: 16px;
@@ -54,7 +81,7 @@
 body { font-family: var(--font-sans); background: var(--canvas); color: var(--ink); }
 input, select, textarea, button { font-family: inherit; }
 
-/* 2 px ICI blue ring, 2 px offset, everywhere. */
+/* 2 px brand ring, 2 px offset, everywhere. */
 :focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 
 @media (prefers-reduced-motion: reduce) {

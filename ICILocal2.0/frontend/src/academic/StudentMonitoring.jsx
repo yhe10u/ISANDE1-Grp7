@@ -75,7 +75,7 @@ function StudentMonitoringDetail({ student, onReferred }) {
         <div className="selected-app" style={{ paddingTop: 0 }}>
           <div>
             <p className="eyebrow">
-              {student.studentNumber} · {student.section || 'Advisory section'}
+              {student.studentNumber}, {student.section || 'Advisory section'}
             </p>
             <h2>
               {student.name}{' '}
@@ -104,7 +104,7 @@ function StudentMonitoringDetail({ student, onReferred }) {
             <dt>Program / grade</dt>
             <dd>
               {student.program || '—'}
-              {student.gradeLevel ? ` · ${student.gradeLevel}` : ''}
+              {student.gradeLevel ? `, ${student.gradeLevel}` : ''}
             </dd>
           </div>
         </dl>
@@ -642,9 +642,9 @@ export default function StudentMonitoring() {
                         )}
                       </td>
                       <td>
-                        INC: <strong>{student.incompleteGrades}</strong> · Failing:{' '}
-                        <strong>{student.failingGrades}</strong> · Missing:{' '}
-                        <strong>{student.missingRequirements}</strong> · First-week absences:{' '}
+                        INC: <strong>{student.incompleteGrades}</strong>, Failing:{' '}
+                        <strong>{student.failingGrades}</strong>, Missing:{' '}
+                        <strong>{student.missingRequirements}</strong>, First-week absences:{' '}
                         <strong>{student.consecutiveUnexcusedAbsences}</strong>
                       </td>
                       <td>

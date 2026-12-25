@@ -10,12 +10,12 @@
 .ah-list { position: sticky; top: 76px; display: flex; flex-direction: column; max-height: calc(100vh - 92px); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; }
 .ah-search { display: grid; gap: 6px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
 .ah-search label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
-.ah-search input { width: 100%; min-height: 38px; margin: 0; padding: 0 12px; border: 1px solid #B9CEDA; border-radius: var(--radius-control); font-size: 14px; }
+.ah-search input { width: 100%; min-height: 38px; margin: 0; padding: 0 12px; border: 1px solid var(--control-line); border-radius: var(--radius-control); font-size: 14px; }
 .ah-list .notice { margin: 12px 16px; }
 .ah-students { flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 6px; }
 .ah-students button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; width: 100%; padding: 9px 10px; border: 0; border-radius: var(--radius-control); background: none; color: var(--ink); text-align: left; cursor: pointer; }
-.ah-students button:hover { background: var(--canvas); }
-.ah-students button.is-selected { background: var(--blue-50); }
+.ah-students button:hover { background: var(--wash); }
+.ah-students button.is-selected { background: var(--brand-50); }
 .ah-students strong { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .ah-students small { grid-column: 1; display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 12px; color: var(--ink-2); }
 .ah-students .ui-chip { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
@@ -37,7 +37,7 @@
 
 .ah-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
 .ah-tabs [role=tab] { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-2); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.ah-tabs [role=tab][aria-selected=true] { color: var(--ici-blue); border-bottom-color: var(--ici-blue); }
+.ah-tabs [role=tab][aria-selected=true] { color: var(--brand); border-bottom-color: var(--brand); }
 .ah-tabs [role=tab]:hover { color: var(--ink); }
 .ah-tab-count { min-width: 20px; padding: 0 6px; border-radius: var(--radius-full); background: var(--neutral-bg); color: var(--neutral); font-size: 12px; line-height: 20px; text-align: center; }
 .ah-tabpanel { display: grid; gap: 16px; }

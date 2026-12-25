@@ -242,8 +242,8 @@ export default function ImportMappingsPanel({ kind = 'students', mappings, loadi
                       <small>
                         Header row {item.settings?.headerRow ?? 1}
                         {isGrades
-                          ? ` · Decimal "${item.settings?.decimalSeparator || '.'}" · Separator "${item.mapping?.grid?.separator || ' - '}"`
-                          : ` · Dates: ${(item.settings?.dateFormats || []).join(', ') || 'Default'}`}
+                          ? `, Decimal "${item.settings?.decimalSeparator || '.'}", Separator "${item.mapping?.grid?.separator || ' - '}"`
+                          : `, Dates: ${(item.settings?.dateFormats || []).join(', ') || 'Default'}`}
                       </small>
                     </td>
                     <td>
@@ -300,20 +300,20 @@ export default function ImportMappingsPanel({ kind = 'students', mappings, loadi
               </button>
             </div>
             <p className="field-help">
-              Encoding: <strong>{inspecting.settings?.encoding}</strong> · Delimiter:{' '}
-              <strong>{delimiterLabel(inspecting.settings?.delimiter)}</strong> · Header row:{' '}
+              Encoding: <strong>{inspecting.settings?.encoding}</strong>, Delimiter:{' '}
+              <strong>{delimiterLabel(inspecting.settings?.delimiter)}</strong>, Header row:{' '}
               <strong>{inspecting.settings?.headerRow}</strong>
               {isGrades ? (
-                <>
-                  {' '}· Decimal separator: <strong>{inspecting.settings?.decimalSeparator || '.'}</strong> · Grid separator:{' '}
+                <>,
+                  {' '}Decimal separator: <strong>{inspecting.settings?.decimalSeparator || '.'}</strong>, Grid separator:{' '}
                   <strong>{inspecting.mapping?.grid?.separator || ' - '}</strong>
                   {inspecting.settings?.ignoredColumns?.length > 0 && (
-                    <> · Ignored: <strong>{inspecting.settings.ignoredColumns.join(', ')}</strong></>
+                    <>, Ignored: <strong>{inspecting.settings.ignoredColumns.join(', ')}</strong></>
                   )}
                 </>
               ) : (
-                <>
-                  {' '}· Name case normalization:{' '}
+                <>,
+                  {' '}Name case normalization:{' '}
                   <strong>{inspecting.settings?.normalizeNameCase ? 'On' : 'Off'}</strong>
                 </>
               )}

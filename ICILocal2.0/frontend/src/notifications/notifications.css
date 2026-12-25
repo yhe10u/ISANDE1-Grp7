@@ -15,7 +15,7 @@
   color: var(--ink-nav);
   cursor: pointer;
 }
-.notif-trigger:hover { background: var(--canvas); color: var(--ici-blue); border-color: #B9CEDA; }
+.notif-trigger:hover { background: var(--wash); color: var(--brand); border-color: var(--brand-line); }
 .notif-trigger:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 
 .notif-badge {
@@ -27,7 +27,7 @@
   padding: 0 5px;
   border-radius: var(--radius-full);
   background: var(--blocked);
-  color: #fff;
+  color: var(--on-brand);
   font-size: 11px;
   font-weight: 700;
   line-height: 18px;
@@ -46,7 +46,7 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
-  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 14px 32px rgba(56, 55, 55, 0.14);
   overflow: hidden;
 }
 
@@ -66,7 +66,7 @@
   gap: 6px;
   padding: 8px 14px;
   border-bottom: 1px solid var(--line);
-  background: var(--canvas);
+  background: var(--wash);
 }
 .notif-tab {
   padding: 4px 10px;
@@ -79,9 +79,9 @@
   cursor: pointer;
 }
 .notif-tab.is-active {
-  border-color: var(--ici-blue);
-  background: var(--blue-50);
-  color: var(--ici-blue);
+  border-color: var(--brand);
+  background: var(--brand-50);
+  color: var(--brand);
 }
 
 .notif-list {
@@ -98,7 +98,7 @@
   font-size: 13px;
 }
 .notif-item:last-child { border-bottom: 0; }
-.notif-item.is-unread { background: var(--blue-50); }
+.notif-item.is-unread { background: var(--brand-50); }
 .notif-item-top {
   display: flex;
   align-items: center;
@@ -122,7 +122,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ici-blue);
+  color: var(--link);
   font-size: 12px;
   font-weight: 600;
   text-decoration: none;

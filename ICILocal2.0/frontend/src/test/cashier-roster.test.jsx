@@ -57,7 +57,7 @@ describe('Cashiering enrolled student reference', () => {
     await screen.findByText('Ana Santos');
     await screen.findByRole('option', { name: 'Tibanga' });
     fireEvent.change(screen.getByLabelText('Campus'), { target: { value: '1' } });
-    expect(screen.queryByRole('option', { name: '2026-2027 · Second Semester' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: '2026-2027, Second Semester' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Term'), { target: { value: '10' } });
     expect(screen.queryByRole('option', { name: 'ABM 11-B' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Section'), { target: { value: '40' } });

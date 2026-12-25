@@ -180,7 +180,7 @@ describe('Requirements checklist in the applicant drawer (ICI2-98)', () => {
 
     const drawer = await screen.findByRole('dialog', { name: 'Ana Santos' });
     await within(drawer).findByRole('button', { name: 'Edit VOUCHER' });
-    expect(within(checklist()).getByText('QVR · Submitted')).toBeInTheDocument();
+    expect(within(checklist()).getByText('QVR, Submitted')).toBeInTheDocument();
     fireEvent.click(within(drawer).getByRole('button', { name: 'Edit VOUCHER' }));
     const select = within(drawer).getByLabelText('Status: VOUCHER');
     expect(select).toHaveValue('submitted');
@@ -195,7 +195,7 @@ describe('Requirements checklist in the applicant drawer (ICI2-98)', () => {
       '/api/applications/10/requirements/VOUCHER',
       expect.objectContaining({ method: 'PUT', body: JSON.stringify({ status: 'verified', notes: 'Verified DepEd QVR certificate', version: 1 }) })
     ));
-    await waitFor(() => expect(within(checklist()).getByText('QVR · Verified')).toBeInTheDocument());
+    await waitFor(() => expect(within(checklist()).getByText('QVR, Verified')).toBeInTheDocument());
     expect(within(drawer).getByText('Voucher / Subsidy Certificate').closest('li')).toHaveTextContent('Verified');
 
     fireEvent.change(screen.getByLabelText('Voucher'), { target: { value: 'verified' } });

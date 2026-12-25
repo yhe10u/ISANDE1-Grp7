@@ -2,16 +2,16 @@
 
 .submission-standalone {
   min-height: 100vh;
-  background: var(--brand-mist, #eef4f7);
+  background: var(--canvas);
   display: flex;
   flex-direction: column;
 }
 
 .submission-standalone-header {
   /* White header: the logo and the text keep their contrast (the light brand blue failed WCAG with white text). */
-  background: #ffffff;
-  color: #1c3442;
-  border-bottom: 3px solid var(--brand-primary, #56a9c8);
+  background: var(--surface);
+  color: var(--ink);
+  border-bottom: 3px solid var(--brand-turquoise);
   padding: 0.9rem 1rem;
   display: flex;
   align-items: center;
@@ -23,7 +23,7 @@
 .submission-standalone-brand {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 1rem;
 }
 
 .submission-standalone-brand strong {
@@ -35,15 +35,15 @@
 .submission-standalone-brand span {
   display: block;
   font-size: 0.78rem;
-  color: #4a5f6d;
+  color: var(--ink-2);
 }
 
 .submission-standalone-link {
-  color: var(--action, #075b80);
+  color: var(--action);
   font-size: 0.85rem;
   font-weight: 600;
   text-decoration: none;
-  border: 1px solid var(--action, #075b80);
+  border: 1px solid var(--action);
   border-radius: 6px;
   padding: 0.45rem 0.8rem;
   min-height: 38px;
@@ -53,7 +53,7 @@
 
 .submission-standalone-link:hover,
 .submission-standalone-link:focus-visible {
-  background: #e6f1f6;
+  background: var(--brand-50);
 }
 
 .submission-standalone-main {
@@ -84,7 +84,7 @@
 
 .submission-header p {
   margin: 0;
-  color: var(--muted, #546670);
+  color: var(--muted);
 }
 
 .submission-draft-bar {
@@ -94,7 +94,7 @@
   padding: 0.85rem 1rem;
   border-radius: 8px;
   border: 1px solid var(--border);
-  background: #f5f7f9;
+  background: var(--wash);
   font-size: 0.88rem;
 }
 
@@ -106,8 +106,8 @@
 
 /* Progress stepper (mobile-first) */
 .submission-stepper {
-  background: #ffffff;
-  border: 1px solid var(--border, #d8e2e8);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 0.9rem 1rem;
   display: grid;
@@ -127,26 +127,26 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--action, #075b80);
+  color: var(--action);
 }
 
 .submission-stepper-title {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--brand-charcoal, #1d2d35);
+  color: var(--ink);
 }
 
 .submission-progress-track {
   width: 100%;
   height: 6px;
   border-radius: 999px;
-  background: #e4edf2;
+  background: var(--line);
   overflow: hidden;
 }
 
 .submission-progress-fill {
   height: 100%;
-  background: var(--action, #075b80);
+  background: var(--action);
   border-radius: 999px;
   transition: width 0.2s ease;
 }
@@ -168,9 +168,9 @@
   gap: 0.4rem;
   padding: 0.4rem 0.65rem;
   border-radius: 999px;
-  border: 1px solid var(--border, #d8e2e8);
-  background: #f7fafc;
-  color: var(--muted, #546670);
+  border: 1px solid var(--border);
+  background: var(--wash);
+  color: var(--muted);
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
@@ -178,21 +178,21 @@
 }
 
 .submission-step-pill:disabled {
-  color: #3f525d;
+  color: var(--ink-2);
   opacity: 0.85;
   cursor: not-allowed;
 }
 
 .submission-step-pill.is-active {
-  background: var(--action, #075b80);
-  border-color: var(--action, #075b80);
-  color: #ffffff;
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--on-brand);
 }
 
 .submission-step-pill.is-completed {
-  background: #e8f5ee;
-  border-color: #9ed4b6;
-  color: #165c37;
+  background: var(--success-bg);
+  border-color: var(--success-line);
+  color: var(--success);
 }
 
 .submission-step-num {
@@ -208,13 +208,13 @@
 }
 
 .submission-step-pill.is-active .submission-step-num {
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--brand-dark);
 }
 
 /* Form card & fields */
 .submission-card {
-  background: #ffffff;
-  border: 1px solid var(--border, #d8e2e8);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 1.1rem 1rem;
   display: grid;
@@ -224,13 +224,13 @@
 .submission-section-head h2 {
   margin: 0 0 0.2rem;
   font-size: 1.15rem;
-  color: var(--brand-charcoal, #1d2d35);
+  color: var(--ink);
 }
 
 .submission-section-head p {
   margin: 0;
   font-size: 0.88rem;
-  color: var(--muted, #546670);
+  color: var(--muted);
 }
 
 .submission-grid {
@@ -249,11 +249,11 @@
 .submission-fieldset legend {
   font-size: 0.88rem;
   font-weight: 600;
-  color: var(--brand-charcoal, #1d2d35);
+  color: var(--ink);
 }
 
 .submission-required {
-  color: #b42318;
+  color: var(--blocked);
   margin-left: 0.15rem;
 }
 
@@ -266,29 +266,29 @@
   width: 100%;
   min-height: 44px;
   padding: 0.6rem 0.75rem;
-  border: 1px solid #c5d3dc;
+  border: 1px solid var(--control-line);
   border-radius: 6px;
   font-size: 0.95rem;
-  background: #ffffff;
-  color: var(--brand-charcoal, #1d2d35);
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .submission-field input:focus,
 .submission-field select:focus,
 .submission-field textarea:focus {
-  outline: 2px solid var(--action, #075b80);
+  outline: 2px solid var(--action);
   outline-offset: 1px;
-  border-color: var(--action, #075b80);
+  border-color: var(--action);
 }
 
 .submission-field input[aria-invalid="true"],
 .submission-field select[aria-invalid="true"] {
-  border-color: #b42318;
-  background: #fff9f9;
+  border-color: var(--blocked);
+  background: var(--surface);
 }
 
 .submission-fieldset {
-  border: 1px solid var(--border, #d8e2e8);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.85rem;
   margin: 0;
@@ -307,9 +307,9 @@
   align-items: center;
   gap: 0.55rem;
   padding: 0.6rem 0.75rem;
-  border: 1px solid #cfdbe3;
+  border: 1px solid var(--line);
   border-radius: 6px;
-  background: #f9fbfc;
+  background: var(--wash);
   min-height: 44px;
   cursor: pointer;
   font-size: 0.9rem;
@@ -319,15 +319,15 @@
 .submission-option-pill input {
   width: 18px;
   height: 18px;
-  accent-color: var(--action, #075b80);
+  accent-color: var(--action);
   flex-shrink: 0;
 }
 
 .submission-subpanel {
   padding: 0.85rem;
   border-radius: 8px;
-  background: #f5f9fb;
-  border: 1px solid #d7e5ee;
+  background: var(--wash);
+  border: 1px solid var(--line);
   display: grid;
   gap: 0.75rem;
 }
@@ -335,9 +335,9 @@
 .submission-consent {
   padding: 0.85rem;
   border-radius: 8px;
-  background: #f5f7f9;
+  background: var(--wash);
   font-size: 0.86rem;
-  color: var(--muted, #465863);
+  color: var(--muted);
   line-height: 1.45;
 }
 
@@ -348,17 +348,17 @@
 }
 
 .submission-upload-card {
-  border: 1px solid var(--border, #d8e2e8);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.9rem;
-  background: #fafcfd;
+  background: var(--wash);
   display: grid;
   gap: 0.65rem;
 }
 
 .submission-upload-card.has-file {
-  border-color: #8cc9a8;
-  background: #f3fbf6;
+  border-color: var(--success-line);
+  background: var(--success-bg);
 }
 
 .submission-upload-head {
@@ -372,12 +372,12 @@
 .submission-upload-head h3 {
   margin: 0;
   font-size: 0.96rem;
-  color: var(--brand-charcoal, #1d2d35);
+  color: var(--ink);
 }
 
 .submission-upload-meta {
   font-size: 0.8rem;
-  color: var(--muted, #546670);
+  color: var(--muted);
 }
 
 .submission-upload-controls {
@@ -398,8 +398,8 @@
   gap: 0.5rem;
   padding: 0.5rem 0.7rem;
   border-radius: 6px;
-  background: #ffffff;
-  border: 1px solid #b8dfca;
+  background: var(--surface);
+  border: 1px solid var(--success-line);
   font-size: 0.85rem;
   flex-wrap: wrap;
 }
@@ -411,10 +411,10 @@
 
 /* Review summary before final submit */
 .submission-review-box {
-  border: 1px solid var(--border, #d8e2e8);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.9rem;
-  background: #f8fbfd;
+  background: var(--wash);
   display: grid;
   gap: 0.65rem;
 }
@@ -435,21 +435,21 @@
   font-size: 0.76rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--muted, #546670);
+  color: var(--muted);
 }
 
 .submission-review-grid dd {
   margin: 0.1rem 0 0;
   font-size: 0.92rem;
   font-weight: 600;
-  color: var(--brand-charcoal, #1d2d35);
+  color: var(--ink);
 }
 
 .submission-captcha-box {
-  border: 1px solid #b5d6e6;
+  border: 1px solid var(--brand-line);
   border-radius: 8px;
   padding: 0.95rem;
-  background: #f4f9fc;
+  background: var(--brand-50);
   display: grid;
   gap: 0.75rem;
 }
@@ -473,7 +473,7 @@
   flex-direction: column;
   gap: 0.6rem;
   padding-top: 0.6rem;
-  border-top: 1px solid var(--border, #d8e2e8);
+  border-top: 1px solid var(--border);
 }
 
 .submission-actions-primary {
@@ -492,8 +492,8 @@
 
 /* Confirmation card */
 .submission-confirmation {
-  background: #ffffff;
-  border: 1px solid #9ed4b6;
+  background: var(--surface);
+  border: 1px solid var(--success-line);
   border-radius: 10px;
   padding: 1.25rem 1rem;
   display: grid;
@@ -501,7 +501,7 @@
 }
 
 .submission-ref-banner {
-  background: #f5f7f9;
+  background: var(--wash);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 1rem;
@@ -515,14 +515,14 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--action, #075b80);
+  color: var(--action);
 }
 
 .submission-ref-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--brand-charcoal, #1d2d35);
+  color: var(--ink);
   word-break: break-all;
 }
 
@@ -532,7 +532,7 @@
   display: grid;
   gap: 0.4rem;
   font-size: 0.9rem;
-  color: var(--brand-charcoal, #1d2d35);
+  color: var(--ink);
 }
 
 /* Tablet and Desktop progressive enhancements */

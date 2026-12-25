@@ -120,7 +120,7 @@ describe('Academic History master-detail (ICI2-103)', () => {
     expect(screen.getByRole('tabpanel')).toHaveTextContent('STEM 11-B → STEM 11-A');
     fireEvent.keyDown(sections, { key: 'End' });
     expect(screen.getByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('Incomplete grade · ENG101 Q1');
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Incomplete grade, ENG101 Q1');
   });
 
   it('shows empty states for a student without enrollments or an application', async () => {
@@ -168,7 +168,7 @@ describe('Academic History master-detail (ICI2-103)', () => {
     });
     show('/academic/registrar-records?studentId=1&tab=credentials');
     const record = await screen.findByRole('article', { name: 'Academic record for Ana Santos' });
-    expect(within(record).getAllByText('QVR · Verified').length).toBeGreaterThanOrEqual(2);
+    expect(within(record).getAllByText('QVR, Verified').length).toBeGreaterThanOrEqual(2);
     expect(within(record).getByRole('row', { name: /Voucher \/ Subsidy Certificate/ })).toHaveTextContent('Verified');
   });
 });

@@ -100,8 +100,8 @@ function TermGrades({ term }) {
   const columns = periodColumns(term);
   return <section className="ah-block" aria-label={`${term.academicYear} ${term.term}`}>
     <header className="ah-block-head">
-      <h3>{term.academicYear} · {term.term}</h3>
-      <span className="ah-muted">{term.section ? `${term.gradeLevel ? `${term.gradeLevel} · ` : ''}${term.section}` : 'No section assigned'}</span>
+      <h3>{term.academicYear}, {term.term}</h3>
+      <span className="ah-muted">{term.section ? `${term.gradeLevel ? `${term.gradeLevel}, ` : ''}${term.section}` : 'No section assigned'}</span>
       <Status value={term.status} />
     </header>
     {term.subjects.length ? <div className="ah-table-wrap"><table className="ah-table">
@@ -109,7 +109,7 @@ function TermGrades({ term }) {
       <tbody>{term.subjects.map(subject => {
         const state = subjectState(subject);
         return <tr key={subject.code}>
-          <th scope="row"><strong>{subject.name}</strong><small>{subject.code}{subject.units != null ? ` · ${subject.units} units` : ''}</small></th>
+          <th scope="row"><strong>{subject.name}</strong><small>{subject.code}{subject.units != null ? `, ${subject.units} units` : ''}</small></th>
           {columns.map(column => <td key={column.sequence} className="ah-num">{gradeText(gradeFor(subject, column.sequence))}</td>)}
           <td><StatusChip tone={state.tone}>{state.label}</StatusChip></td>
         </tr>;
@@ -133,7 +133,7 @@ function SectionsTab({ data }) {
       {data.terms.length ? <div className="ah-table-wrap"><table className="ah-table">
         <thead><tr><th scope="col">Term</th><th scope="col">Section</th><th scope="col">Grade level</th><th scope="col">Adviser</th><th scope="col">Room</th></tr></thead>
         <tbody>{data.terms.map(term => <tr key={term.enrollmentId}>
-          <th scope="row">{term.academicYear} · {term.term}</th><td>{term.section || 'Unassigned'}</td><td>{term.gradeLevel || 'Not recorded'}</td><td>{term.adviser || 'Not assigned'}</td><td>{term.room || 'Not recorded'}</td>
+          <th scope="row">{term.academicYear}, {term.term}</th><td>{term.section || 'Unassigned'}</td><td>{term.gradeLevel || 'Not recorded'}</td><td>{term.adviser || 'Not assigned'}</td><td>{term.room || 'Not recorded'}</td>
         </tr>)}</tbody>
       </table></div> : <p className="ah-muted ah-pad">No section records.</p>}
     </section>
@@ -141,7 +141,7 @@ function SectionsTab({ data }) {
       <header className="ah-block-head"><h3>Section changes</h3></header>
       <ol className="ah-timeline">{data.sectionChanges.map((change, index) => <li key={index}>
         <strong>{change.fromSection || 'Unassigned'} → {change.toSection || 'Unassigned'}</strong>
-        <small>{change.actor || 'System'} · {formatDate(change.occurredAt)}</small>
+        <small>{change.actor || 'System'}, {formatDate(change.occurredAt)}</small>
       </li>)}</ol>
     </section>}
   </>;
@@ -167,9 +167,9 @@ function CredentialsTab({ data }) {
 
 function NotesTab({ data }) {
   const notes = [
-    ...(data.incompleteCases || []).map(item => ({ key: `inc-${item.id}`, when: item.resolvedAt, title: `Incomplete grade · ${item.subjectCode} ${item.period}`, detail: item.status === 'resolved' ? `Resolved ${formatDate(item.resolvedAt)}` : statusLabel(item.status), tone: item.status === 'resolved' ? 'success' : 'attention', chip: item.status === 'resolved' ? 'Resolved' : 'Open' })),
+    ...(data.incompleteCases || []).map(item => ({ key: `inc-${item.id}`, when: item.resolvedAt, title: `Incomplete grade, ${item.subjectCode} ${item.period}`, detail: item.status === 'resolved' ? `Resolved ${formatDate(item.resolvedAt)}` : statusLabel(item.status), tone: item.status === 'resolved' ? 'success' : 'attention', chip: item.status === 'resolved' ? 'Resolved' : 'Open' })),
     ...(data.withdrawals || []).map(item => ({ key: `wd-${item.id}`, when: item.requestedAt, title: 'Withdrawal request', detail: `Requested ${formatDate(item.requestedAt)}`, tone: 'neutral', chip: statusLabel(item.status) })),
-    ...(data.adviserChanges || []).map((item, index) => ({ key: `adv-${index}`, when: item.occurredAt, title: `Adviser change · ${item.section}`, detail: `${item.previousAdviser || 'None'} → ${item.newAdviser || 'None'} · ${item.actor || 'System'} · ${formatDate(item.occurredAt)}`, tone: 'info', chip: 'Adviser' })),
+    ...(data.adviserChanges || []).map((item, index) => ({ key: `adv-${index}`, when: item.occurredAt, title: `Adviser change, ${item.section}`, detail: `${item.previousAdviser || 'None'} → ${item.newAdviser || 'None'}, ${item.actor || 'System'}, ${formatDate(item.occurredAt)}`, tone: 'info', chip: 'Adviser' })),
   ].sort((a, b) => String(b.when || '9999').localeCompare(String(a.when || '9999'))); // undated (still open) items first
   if (!notes.length) return <div className="empty-state"><h3>No notes on this record</h3><p>Incomplete-grade cases, withdrawals and adviser changes appear here.</p></div>;
   return <section className="ah-block" aria-label="Notes">
@@ -215,7 +215,7 @@ function StudentRecord({ studentId, tab, onTab }) {
         <p className="ah-muted">
           <span title={student.studentNumber}>{shortStudentNumber(student.studentNumber)}</span>
           <span>LRN {student.lrn || 'not recorded'}</span>
-          <span>{[student.program, student.programName].filter(Boolean).join(' · ') || 'Program not recorded'}</span>
+          <span>{[student.program, student.programName].filter(Boolean).join(', ') || 'Program not recorded'}</span>
           <span>{student.campus || 'Campus not recorded'}</span>
         </p>
       </div>
@@ -229,8 +229,8 @@ function StudentRecord({ studentId, tab, onTab }) {
     <Failure error={exportError} />
 
     <div className="ah-stats">
-      <StatTile label="General average" value={summary.average ? summary.average.value.toFixed(2) : '—'} hint={summary.average ? `Unofficial · ${summary.average.subjects} finalized subject${summary.average.subjects === 1 ? '' : 's'}` : 'Needs finalized grades'} />
-      <StatTile label="Subjects" value={summary.latest ? summary.latest.subjects.length : 0} hint={summary.latest ? `${summary.latest.academicYear} · ${summary.latest.term}` : 'No enrollment yet'} />
+      <StatTile label="General average" value={summary.average ? summary.average.value.toFixed(2) : '—'} hint={summary.average ? `Unofficial, ${summary.average.subjects} finalized subject${summary.average.subjects === 1 ? '' : 's'}` : 'Needs finalized grades'} />
+      <StatTile label="Subjects" value={summary.latest ? summary.latest.subjects.length : 0} hint={summary.latest ? `${summary.latest.academicYear}, ${summary.latest.term}` : 'No enrollment yet'} />
       <StatTile label="Incomplete" value={summary.openIncomplete} hint={summary.openIncomplete ? 'Open cases' : 'None open'} tone={summary.openIncomplete ? 'attention' : undefined} />
       <StatTile label="Credentials" value={credentials ? `${credentials.submitted}/${credentials.mandatoryTotal}` : '—'} hint={credentials ? statusLabel(credentials.overallStatus) : 'No application linked'} tone={credentials?.overallStatus === 'Incomplete' ? 'blocked' : credentials?.complete ? 'success' : undefined} />
     </div>

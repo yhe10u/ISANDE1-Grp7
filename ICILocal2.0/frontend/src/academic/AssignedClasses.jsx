@@ -25,7 +25,7 @@ function SubmissionCell({ summary }) {
   const chip = stateChip[summary.state] || stateChip.draft;
   return <span className="ac-submission">
     <StatusChip tone={chip.tone}>{chip.label}</StatusChip>
-    {summary.period && <small>{summary.period.label}{summary.period.status === 'locked' ? ' · locked' : ''}</small>}
+    {summary.period && <small>{summary.period.label}{summary.period.status === 'locked' ? ', locked' : ''}</small>}
   </span>;
 }
 
@@ -42,7 +42,7 @@ function ClassRow({ item, filters, onOpen }) {
 
   return <tr>
     <td data-label="Subject"><strong>{item.subject}</strong><small>{item.subjectCode}</small></td>
-    <td data-label="Section"><strong>{item.section}</strong><small>{item.gradeLevel}{item.room ? ` · Room ${item.room}` : ''}</small></td>
+    <td data-label="Section"><strong>{item.section}</strong><small>{item.gradeLevel}{item.room ? `, Room ${item.room}` : ''}</small></td>
     <td data-label="Students">{summary.status === 'ready' ? summary.studentCount : summary.status === 'error' ? '—' : '…'}</td>
     <td data-label="Grade submission"><SubmissionCell summary={summary} /></td>
     <td data-label="Actions" className="ac-actions">
@@ -63,14 +63,14 @@ function RosterDrawer({ item, filters, onClose }) {
     return () => { active = false; };
   }, [item.id]);
 
-  return <Drawer open onClose={onClose} title={`${item.subject} · ${item.section}`}
+  return <Drawer open onClose={onClose} title={`${item.subject}, ${item.section}`}
     footer={<Link className="ui-btn ui-btn-primary" to={gradeEntryLink(item, filters)}>Open grade entry</Link>}>
     {state.status === 'loading' && <p role="status">Loading roster…</p>}
     {state.status === 'error' && <div className="notice notice-error" role="alert">{state.error}</div>}
     {state.status === 'ready' && (state.students.length === 0
       ? <div className="empty-state"><h3>No students in this class</h3><p>Students appear here once they are enrolled and placed in the section.</p></div>
       : <>
-        <p className="ac-muted">{state.students.length} student{state.students.length === 1 ? '' : 's'} · read-only</p>
+        <p className="ac-muted">{state.students.length} student{state.students.length === 1 ? '' : 's'}, read-only</p>
         <ul className="ac-roster">
           {state.students.map(student => <li key={student.studentNumber}>
             <div><strong>{student.name}</strong><small>{student.studentNumber}</small></div>

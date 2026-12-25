@@ -56,7 +56,7 @@ export async function seedClass(browser,{students=1}={}){
 // Grade Entry reads ?classId=&academicYearId=&termId= once on arrival, so a test opens the class it seeded directly.
 export const gradeEntryUrl=f=>`/academic/grade-entry?classId=${f.classId}&academicYearId=${f.year.id}&termId=${f.term.id}`;
 
-// Grade Entry lists every term as "<year> · <term>"; choose the one belonging to the named academic year.
+// Grade Entry lists every term as "<year>, <term>"; choose the one belonging to the named academic year.
 export async function pickTermOfYear(page,yearLabel){
   const select=page.getByRole('combobox',{name:/^Term/});
   const value=await select.locator('option').filter({hasText:yearLabel}).first().getAttribute('value');

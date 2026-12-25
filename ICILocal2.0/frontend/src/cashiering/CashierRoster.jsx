@@ -22,7 +22,7 @@ function mergeChoices(current, items) {
   const next = { campuses: new Map(current.campuses), terms: new Map(current.terms), sections: new Map(current.sections) };
   for (const row of items ?? []) {
     if (row.campusId) next.campuses.set(String(row.campusId), row.campus);
-    if (row.termId) next.terms.set(String(row.termId), { label: `${row.academicYear} · ${row.term}`, campusId: String(row.campusId) });
+    if (row.termId) next.terms.set(String(row.termId), { label: `${row.academicYear}, ${row.term}`, campusId: String(row.campusId) });
     if (row.sectionId) next.sections.set(String(row.sectionId), { label: row.section, termId: String(row.termId), campusId: String(row.campusId) });
   }
   return next;
@@ -165,8 +165,8 @@ export default function CashierRoster() {
                 <thead><tr><th scope="col">Student</th><th scope="col">Campus and term</th><th scope="col">Class</th><th scope="col">Voucher</th><th scope="col">Confirmed</th></tr></thead>
                 <tbody>{rows.map(row => <tr key={row.enrollmentId}>
                   <td data-label="Student"><strong>{row.name}</strong><small>{row.studentNumber}</small></td>
-                  <td data-label="Campus and term"><strong>{row.campus}</strong><small>{row.academicYear} · {row.term}</small></td>
-                  <td data-label="Class"><strong>{row.gradeLevel || '—'}{row.section ? ` · ${row.section}` : ''}</strong><small>{row.program}</small></td>
+                  <td data-label="Campus and term"><strong>{row.campus}</strong><small>{row.academicYear}, {row.term}</small></td>
+                  <td data-label="Class"><strong>{row.gradeLevel || '—'}{row.section ? `, ${row.section}` : ''}</strong><small>{row.program}</small></td>
                   <td data-label="Voucher"><StatusChip tone={groupTone[row.voucherGroup] ?? 'neutral'}>{row.voucher === 'UNCLASSIFIED' ? 'Unclassified' : row.voucher}</StatusChip></td>
                   <td data-label="Confirmed">{formatTime(row.confirmedAt)}</td>
                 </tr>)}</tbody>

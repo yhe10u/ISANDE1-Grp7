@@ -92,7 +92,7 @@ function RiskDetailsPanel({ student, onCaseOpened }) {
         <div className="selected-app" style={{ paddingTop: 0 }}>
           <div>
             <p className="eyebrow">
-              {student.studentNumber} · {student.campus} · {student.academicYear} / {student.term}
+              {student.studentNumber}, {student.campus}, {student.academicYear} / {student.term}
             </p>
             <h2>
               {student.name}{' '}
@@ -114,7 +114,7 @@ function RiskDetailsPanel({ student, onCaseOpened }) {
           <div>
             <dt>Program / grade</dt>
             <dd>
-              {student.program || '—'} · {student.gradeLevel || 'Grade not set'}
+              {student.program || '—'}, {student.gradeLevel || 'Grade not set'}
             </dd>
           </div>
           <div>
@@ -390,7 +390,7 @@ function CaseDetailPanel({ caseId, onUpdated }) {
             <div className="selected-app" style={{ paddingTop: 0 }}>
               <div>
                 <p className="eyebrow">
-                  Case #{detail.id} · Enrollment #{enrollmentId} · Version {detail.version}
+                  Case #{detail.id}, Enrollment #{enrollmentId}, Version {detail.version}
                 </p>
                 <h2>
                   {detail.name} <CaseStatusBadge status={detail.status} />
@@ -642,7 +642,7 @@ export function AtRiskReports() {
   return (
     <div className="guidance-workspace">
       <header className="page-heading">
-        <p className="eyebrow">Guidance office · At-risk monitoring</p>
+        <p className="eyebrow">Guidance office, At-risk monitoring</p>
         <h1>Reports</h1>
         <p>
           Identify students with incomplete grades, failing grades, overdue credentials, or first-week absence flags and open confidential counseling cases.
@@ -778,7 +778,7 @@ export function AtRiskReports() {
                       <td>
                         <strong>{row.name}</strong>
                         <small>
-                          {row.studentNumber} · {row.section || 'No section'}
+                          {row.studentNumber}, {row.section || 'No section'}
                         </small>
                       </td>
                       <td>
@@ -879,7 +879,7 @@ export function GuidanceRecords() {
   return (
     <div className="guidance-workspace">
       <header className="page-heading">
-        <p className="eyebrow">Guidance office · Confidential records</p>
+        <p className="eyebrow">Guidance office, Confidential records</p>
         <h1>Guidance Records</h1>
         <p>
           Track confidential counseling cases, log intervention notes, update case status, and export official case summaries.

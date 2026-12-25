@@ -102,7 +102,7 @@ describe('Honor roll screen', () => {
     honors.updatePolicy.mockResolvedValue({ ...draft, version: 2 });
     await chooseScope();
     fireEvent.click(screen.getByRole('tab', { name: 'Honor policies' }));
-    const row = (await screen.findByText('#5 · Grade 11')).closest('tr');
+    const row = (await screen.findByText('#5, Grade 11')).closest('tr');
     fireEvent.click(within(row).getByRole('button', { name: 'Edit' }));
     expect(await screen.findByText(/These rules compute 91.00, category “With Honors”/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Minimum subject grade'), { target: { value: '80' } });
@@ -122,7 +122,7 @@ describe('Honor roll screen', () => {
     await chooseScope();
     fireEvent.click(screen.getByRole('tab', { name: 'Honor policies' }));
     expect(screen.queryByRole('button', { name: 'New draft' })).not.toBeInTheDocument();
-    const row = (await screen.findByText('#5 · Grade 11')).closest('tr');
+    const row = (await screen.findByText('#5, Grade 11')).closest('tr');
     fireEvent.click(within(row).getByRole('button', { name: 'View' }));
     expect(await screen.findByLabelText('INC', { exact: true })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument();

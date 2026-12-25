@@ -41,7 +41,7 @@
 .withdrawals-step {
   border: 1px solid var(--border);
   border-radius: 4px;
-  background: #fff;
+  background: var(--surface);
   padding: 16px;
 }
 
@@ -75,7 +75,7 @@
 
 .withdrawals-release-box {
   padding: 14px 18px;
-  background: #f5f7f9;
+  background: var(--wash);
   border: 1px solid var(--border);
   margin: 0 0 20px;
   line-height: 1.55;
@@ -92,7 +92,7 @@
   gap: 18px 28px;
   padding: 14px 18px;
   margin: 0 0 18px;
-  background: var(--brand-mist);
+  background: var(--wash);
   border: 1px solid var(--border);
   border-radius: 4px;
 }
@@ -114,16 +114,16 @@
   width: 100%;
   min-height: 92px;
   resize: vertical;
-  border: 1px solid #8b9da9;
+  border: 1px solid var(--control-line);
   padding: 11px;
   border-radius: 3px;
   font: inherit;
   margin-bottom: 16px;
-  color: var(--brand-charcoal);
+  color: var(--ink);
 }
 
 .withdrawals-action-box {
-  background: #f8fbfd;
+  background: var(--wash);
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 18px 20px;
@@ -139,7 +139,7 @@
 }
 
 .withdrawals-selected-enrollment {
-  background: var(--brand-mist);
+  background: var(--wash);
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 14px 16px;

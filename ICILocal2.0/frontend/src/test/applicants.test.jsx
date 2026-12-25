@@ -101,13 +101,13 @@ describe('Applicants list', () => {
     const ana = await tableRow('Santos, Ana');
     expect(screen.getByRole('table', { name: 'Applicants' })).toBeInTheDocument();
     expect(screen.getAllByRole('columnheader').map(cell => cell.textContent)).toEqual(['Applicant', 'Documents', 'Voucher', 'Status', 'Updated', 'Next step']);
-    expect(within(ana).getByText('STEM · Iligan Main · LRN 123456789012')).toBeInTheDocument();
+    expect(within(ana).getByText('STEM, Iligan Main, LRN 123456789012')).toBeInTheDocument();
     expect(within(ana).getByRole('meter', { name: 'Documents for Ana Santos' })).toHaveAttribute('aria-valuetext', '1 of 4 documents');
     expect(within(ana).getByText('1 of 4')).toBeInTheDocument();
     expect(within(ana).getByText('Submitted')).toBeInTheDocument();
     expect(within(ana).getByRole('link', { name: 'Review & pre-enlist: Ana Santos' })).toHaveAttribute('href', '/enrollment/applicants/10');
     const ben = await tableRow('Cruz, Ben');
-    expect(within(ben).getByText('STEM · Iligan Main · No LRN')).toBeInTheDocument();
+    expect(within(ben).getByText('STEM, Iligan Main, No LRN')).toBeInTheDocument();
     expect(within(ben).getByRole('link', { name: 'Record attendance: Ben Cruz' })).toHaveAttribute('href', '/enrollment/applicants/11');
     expect(within(await tableRow('Lim, Cara')).getByRole('link', { name: 'Resolve duplicate: Cara Lim' })).toBeInTheDocument();
     expect(within(await tableRow('Uy, Dan')).getByRole('link', { name: 'Open checklist: Dan Uy' })).toHaveAttribute('href', '/enrollment/queue?applicationId=13&tab=requirements');
@@ -216,8 +216,8 @@ describe('Applicants list', () => {
       row(22, 'Mia', 'Ong'),
     ];
     show();
-    expect(within(await tableRow('Reyes, Lia')).getByText('QVR · Verified')).toBeInTheDocument();
-    expect(within(await tableRow('Tan, Noel')).getByText('REGULAR · Cashiering')).toBeInTheDocument();
+    expect(within(await tableRow('Reyes, Lia')).getByText('QVR, Verified')).toBeInTheDocument();
+    expect(within(await tableRow('Tan, Noel')).getByText('REGULAR, Cashiering')).toBeInTheDocument();
     expect(within(await tableRow('Ong, Mia')).getAllByRole('cell')[2]).toHaveTextContent('—');
   });
 
@@ -248,12 +248,12 @@ describe('Applicant drawer', () => {
     fireEvent.click(name);
     const drawer = await screen.findByRole('dialog', { name: 'Ana Santos' });
     expect(where()).toBe('/enrollment/queue?status=submitted&applicationId=10&tab=summary');
-    expect(within(drawer).getByText('APP-10 · LRN 123456789012')).toBeInTheDocument();
+    expect(within(drawer).getByText('APP-10, LRN 123456789012')).toBeInTheDocument();
     expect(within(drawer).getByRole('tab', { name: 'Summary' })).toHaveAttribute('aria-selected', 'true');
     const panel = await within(drawer).findByRole('tabpanel', { name: 'Summary' });
     await within(panel).findByText('Status');
     const facts = Object.fromEntries([...panel.querySelectorAll('dl > div')].map(item => [item.querySelector('dt').textContent, item.querySelector('dd').textContent]));
-    expect(facts).toMatchObject({ Status: 'Submitted', Category: 'New', Program: 'STEM', Campus: 'Iligan Main', Term: '2026-2027 / Semester 1', Documents: '1 of 4', Voucher: 'QVR · Pending', Phone: '09170000001', Email: 'ana@example.invalid' });
+    expect(facts).toMatchObject({ Status: 'Submitted', Category: 'New', Program: 'STEM', Campus: 'Iligan Main', Term: '2026-2027 / Semester 1', Documents: '1 of 4', Voucher: 'QVR, Pending', Phone: '09170000001', Email: 'ana@example.invalid' });
     expect(facts.Submitted).toContain('2026');
     expect(facts).not.toHaveProperty('Section');
     expect(within(drawer).getByRole('link', { name: 'Review & pre-enlist' })).toHaveAttribute('href', '/enrollment/applicants/10');
@@ -332,7 +332,7 @@ describe('Applicant drawer', () => {
   it('opens from anywhere in the row, but leaves the next-step link to itself', async () => {
     show();
     const ana = await tableRow('Santos, Ana');
-    fireEvent.click(within(ana).getByText('STEM · Iligan Main · LRN 123456789012'));
+    fireEvent.click(within(ana).getByText('STEM, Iligan Main, LRN 123456789012'));
     const drawer = await screen.findByRole('dialog', { name: 'Ana Santos' });
     expect(ana).toHaveAttribute('aria-current', 'true');
     act(() => { drawer.dispatchEvent(new Event('cancel', { cancelable: true })); });

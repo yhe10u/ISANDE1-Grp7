@@ -47,7 +47,7 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
-  box-shadow: 0 1px 3px rgba(27, 42, 51, 0.05);
+  box-shadow: 0 1px 3px rgba(56, 55, 55, 0.05);
 }
 
 .rd-chip-row {
@@ -82,7 +82,7 @@
   min-height: 38px;
   margin: 0;
   padding: 7px 10px;
-  border: 1px solid #b9ceda;
+  border: 1px solid var(--control-line);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink);
@@ -174,7 +174,7 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ink-2);
-  background: var(--canvas);
+  background: var(--wash);
   white-space: nowrap;
 }
 
@@ -183,7 +183,7 @@
 }
 
 .rd-table tbody tr.is-overlap td {
-  background: #fff9eb;
+  background: var(--attention-soft);
 }
 
 .rd-primary {
@@ -233,20 +233,20 @@
 }
 
 .rd-tabs button:hover {
-  background: var(--canvas);
+  background: var(--wash);
   color: var(--ink);
 }
 
 .rd-tabs button[aria-selected='true'] {
-  background: var(--blue-100);
-  color: var(--ici-blue);
+  background: var(--brand-100);
+  color: var(--brand);
 }
 
 .rd-overlap-banner {
   padding: 10px 14px;
   border-radius: var(--radius-control);
   border: 1px solid var(--border);
-  background: #f5f7f9;
+  background: var(--wash);
   color: var(--ink);
   font-size: 13px;
   line-height: 19px;
@@ -320,7 +320,7 @@
   margin: 0;
   padding: 12px;
   border-radius: var(--radius-control);
-  background: var(--canvas);
+  background: var(--wash);
 }
 
 .rd-kv dt {
@@ -357,12 +357,12 @@
 }
 
 .rd-subject-card:hover {
-  background: var(--canvas);
+  background: var(--wash);
 }
 
 .rd-subject-card.is-selected {
-  border-color: var(--ici-blue);
-  background: var(--blue-50);
+  border-color: var(--brand);
+  background: var(--brand-50);
 }
 
 .rd-history-list {
@@ -376,7 +376,7 @@
 .rd-history-list li {
   padding: 10px 12px;
   border-radius: var(--radius-control);
-  background: var(--canvas);
+  background: var(--wash);
   font-size: 13px;
 }
 

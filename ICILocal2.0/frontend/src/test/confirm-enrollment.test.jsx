@@ -137,7 +137,7 @@ describe('Confirm enrollment dialog (ICI2-99)', () => {
       voucherState: { code: 'QVR', applicable: true, status: 'verified', verified: true, confirmationNote: 'Voucher certificate verified by registrar.' },
     });
     const { dialog } = await openFromRow();
-    expect(within(dialog).getByText('QVR · Verified')).toBeInTheDocument();
+    expect(within(dialog).getByText('QVR, Verified')).toBeInTheDocument();
     expect(within(dialog).getByText('Voucher certificate verified by registrar.')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Confirm enrollment' })).toBeEnabled();
     cleanup();
@@ -148,7 +148,7 @@ describe('Confirm enrollment dialog (ICI2-99)', () => {
       voucherState: { code: 'ESC', applicable: true, status: 'invalid', verified: false, confirmationNote: 'Voucher certificate marked invalid — resolve before confirming enrollment.' },
     });
     const second = await openFromRow();
-    expect(within(second.dialog).getByText('ESC · Invalid')).toBeInTheDocument();
+    expect(within(second.dialog).getByText('ESC, Invalid')).toBeInTheDocument();
     expect(within(second.dialog).getByText('Resolve the invalid voucher certificate before confirming enrollment.')).toBeInTheDocument();
     expect(within(second.dialog).getByRole('button', { name: 'Confirm enrollment' })).toBeDisabled();
   });

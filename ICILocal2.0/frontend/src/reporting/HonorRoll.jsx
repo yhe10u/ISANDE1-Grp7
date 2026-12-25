@@ -82,7 +82,7 @@ function ScopePicker({ options, programs, scope, onChange }) {
   const yearName = useMemo(() => Object.fromEntries((options?.academicYears ?? []).map(year => [String(year.id), year.label])), [options]);
   const periodLabel = period => {
     const term = termName[String(period.termId)];
-    return term ? `${period.code} · ${term.name} ${yearName[String(term.academicYearId)] ?? ''}`.trim() : period.code;
+    return term ? `${period.code}, ${term.name} ${yearName[String(term.academicYearId)] ?? ''}`.trim() : period.code;
   };
   const set = (key, value) => onChange({ ...scope, [key]: value });
   return <section className="panel ac-filters" aria-label="Honor roll scope">
@@ -183,7 +183,7 @@ function PolicyEditor({ policy, scope, subjects, canConfigure, canApprove, onSav
   const editable = canConfigure && status === 'draft';
   const subjectName = id => {
     const subject = subjects.find(item => String(item.id) === String(id));
-    return subject ? `${subject.code} · ${subject.name}` : `Subject #${id}`;
+    return subject ? `${subject.code}, ${subject.name}` : `Subject #${id}`;
   };
 
   const update = (key, value) => setForm(current => ({ ...current, [key]: value }));
@@ -241,7 +241,7 @@ function PolicyEditor({ policy, scope, subjects, canConfigure, canApprove, onSav
     <header>
       <div>
         <h2 id="policy-editor-title">{policy ? `Honor policy #${policy.id}` : 'New honor policy draft'}</h2>
-        <p className="ac-muted">{policy ? <>Version {policy.version} · last changed {formatTime(policy.updated_at)}</> : 'Drafts can be edited until a principal approves them.'}</p>
+        <p className="ac-muted">{policy ? <>Version {policy.version}, last changed {formatTime(policy.updated_at)}</> : 'Drafts can be edited until a principal approves them.'}</p>
       </div>
       <div className="rs-actions"><StatusChip tone={tone}>{label}</StatusChip><Button variant="secondary" onClick={onClose}>Close</Button></div>
     </header>
@@ -254,7 +254,7 @@ function PolicyEditor({ policy, scope, subjects, canConfigure, canApprove, onSav
           <label>Subject {index + 1}<select value={row.subjectId} onChange={event => setSubjects(form.subjects.map((item, at) => (at === index ? { ...item, subjectId: event.target.value } : item)))}>
             <option value="">Choose a subject</option>
             {row.subjectId && !subjects.some(item => String(item.id) === row.subjectId) && <option value={row.subjectId}>{subjectName(row.subjectId)}</option>}
-            {subjects.map(item => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
+            {subjects.map(item => <option key={item.id} value={item.id}>{item.code}, {item.name}</option>)}
           </select></label>
           <label>Weight<input type="number" min="0.0001" max="1000" step="any" value={row.weight} onChange={event => setSubjects(form.subjects.map((item, at) => (at === index ? { ...item, weight: event.target.value } : item)))} /></label>
           <Button variant="secondary" onClick={() => removeSubject(index)} disabled={form.subjects.length === 1} aria-label={`Remove subject ${index + 1}`}>Remove</Button>
@@ -364,7 +364,7 @@ function PoliciesView({ scope, complete, subjects, canConfigure, canApprove }) {
         <tbody>{list.items.map(item => {
           const [tone, label] = statusChip[item.status] ?? ['neutral', item.status];
           return <tr key={item.id}>
-            <td data-label="Policy"><strong>#{item.id} · Grade {item.grade_level}</strong><small>Version {item.version} · changed {formatTime(item.updated_at)}</small></td>
+            <td data-label="Policy"><strong>#{item.id}, Grade {item.grade_level}</strong><small>Version {item.version}, changed {formatTime(item.updated_at)}</small></td>
             <td data-label="Status"><StatusChip tone={tone}>{label}</StatusChip></td>
             <td data-label="Approval">{item.approval_reference ? <><strong>{item.approval_reference}</strong><small>{formatTime(item.approved_at)}</small></> : '—'}</td>
             <td data-label="Actions"><div className="ac-actions"><Button variant="secondary" onClick={() => { setNotice(''); setOpen(item); }}>{item.status === 'draft' && canConfigure ? 'Edit' : 'View'}</Button></div></td>
