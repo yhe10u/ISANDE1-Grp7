@@ -57,6 +57,38 @@ export async function loadPortalCaptcha(signal) {
   }
 }
 
+function appendFiles(formData, attachedFiles) {
+  for (const [code, file] of Object.entries(attachedFiles)) {
+    if (file) {
+      formData.append('documentCodes', code);
+      formData.append('files', file);
+    }
+  }
+}
+
+export async function openApplicationCorrection(input) {
+  try {
+    const response = await api.post('/public/enrollment/corrections/open', input);
+    return response.data;
+  } catch (error) {
+    unwrapError(error);
+  }
+}
+
+export async function submitApplicationCorrection({ applicationNumber, code }, details, attachedFiles) {
+  const formData = new FormData();
+  formData.append('correction', JSON.stringify({ applicationNumber, code, details }));
+  appendFiles(formData, attachedFiles);
+  try {
+    const response = await api.post('/public/enrollment/corrections/submit', formData, {
+      headers: { 'Content-Type': undefined },
+    });
+    return response.data;
+  } catch (error) {
+    unwrapError(error);
+  }
+}
+
 export async function submitEnrollmentApplication(payload, attachedFiles = {}) {
   const formData = new FormData();
   formData.append('application', JSON.stringify(payload));
@@ -66,12 +98,7 @@ export async function submitEnrollmentApplication(payload, attachedFiles = {}) {
   if (payload?.captchaAnswer) {
     formData.append('captchaAnswer', payload.captchaAnswer);
   }
-  for (const [code, file] of Object.entries(attachedFiles)) {
-    if (file) {
-      formData.append('documentCodes', code);
-      formData.append('files', file);
-    }
-  }
+  appendFiles(formData, attachedFiles);
   try {
     const response = await api.post('/public/enrollment/submissions', formData, {
       headers: { 'Content-Type': undefined },

@@ -16,10 +16,11 @@ import ph.edu.ici.auth.StaffIdentity;
 /**
  * In-app notification inbox and outbound email dispatch for ICI Local (ICI2-119 / B10).
  *
- * Covers the three operational alert categories:
+ * Covers the operational alert categories:
  * - missing_requirement: missing/invalid admission or voucher credentials
  * - approval: subject grade approvals, grade correction decisions, withdrawal clearances
  * - grade_deadline: grading period submission deadlines set by Registrar
+ * - application_correction: a correction that an applicant sent
  */
 @Service
 public class NotificationService {
@@ -228,6 +229,22 @@ public class NotificationService {
             }
         } catch (Exception ex) {
             LOG.warn("Missing-requirement notification failed for application {}: {}", applicationId, ex.getMessage());
+        }
+    }
+
+    /** Names the application only: the old and new details stay in the Corrections tab. */
+    public void notifyApplicationCorrected(long applicationId, long correctionId) {
+        try {
+            var app = db.queryForMap(
+                "SELECT application_number, campus_id, first_name, last_name FROM applications WHERE id = :id",
+                Map.of("id", applicationId)
+            );
+            String message = "A correction was sent for " + app.get("first_name") + " " + app.get("last_name")
+                + " (" + app.get("application_number") + "). Check the application again.";
+            notifyCampusRole(((Number) app.get("campus_id")).longValue(), "ROLE_REGISTRAR", "application_correction", "Application corrected", message,
+                "/enrollment/queue?applicationId=" + applicationId + "&tab=corrections", "application_corrections", Long.toString(correctionId));
+        } catch (Exception ex) {
+            LOG.warn("Correction notification failed for application {}: {}", applicationId, ex.getMessage());
         }
     }
 

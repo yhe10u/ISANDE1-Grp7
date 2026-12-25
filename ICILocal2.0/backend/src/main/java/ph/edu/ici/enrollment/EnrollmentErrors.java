@@ -7,7 +7,7 @@ import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 
 @Order(Ordered.HIGHEST_PRECEDENCE)
-@RestControllerAdvice(assignableTypes={EnrollmentController.class,IntakeController.class,DuplicateController.class})
+@RestControllerAdvice(assignableTypes={EnrollmentController.class,IntakeController.class,DuplicateController.class,ApplicationCorrectionController.class})
 public class EnrollmentErrors {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ProblemDetail> integrity(DataIntegrityViolationException exception){

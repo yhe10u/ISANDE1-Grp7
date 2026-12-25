@@ -252,6 +252,36 @@
   color: var(--ink);
 }
 
+.submission-fixed-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.submission-fixed {
+  margin: 0;
+}
+
+.submission-review-box > h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.submission-correction-message {
+  margin: 0.4rem 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.submission-left-out {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.submission-left-out p {
+  margin: 0;
+}
+
 .submission-required {
   color: var(--blocked);
   margin-left: 0.15rem;
