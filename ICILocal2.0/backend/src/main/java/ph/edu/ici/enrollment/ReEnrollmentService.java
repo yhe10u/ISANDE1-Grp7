@@ -319,6 +319,7 @@ public class ReEnrollmentService {
               (a.profile-'uploadedDocuments'-'submissionChannel')
                 ||jsonb_build_object('gradeLevel',picked.level,'guardians',coalesce(guardian.list,a.profile->'guardians','[]'),
                     'reenrolledFrom',jsonb_build_object('enrollmentId',e.id,'termId',e.term_id))
+                ||CASE WHEN btrim(coalesce(st.sex,''))='' THEN '{}' ELSE jsonb_build_object('sex',st.sex) END
                 ||CASE WHEN btrim(coalesce(st.suffix,''))='' THEN '{}' ELSE jsonb_build_object('suffix',st.suffix) END
                 ||CASE WHEN EXISTS(SELECT 1 FROM jsonb_each_text(CASE WHEN jsonb_typeof(st.address)='object' THEN st.address ELSE '{}' END) v WHERE btrim(coalesce(v.value,''))<>'')
                     THEN jsonb_build_object('address',st.address) ELSE '{}' END

@@ -61,7 +61,9 @@ public class StudentService {
             FROM applications a
             LEFT JOIN application_requirements ar ON ar.application_id=a.id AND ar.requirement_code='VOUCHER'
             WHERE a.student_id=:id
-            ORDER BY a.status IN ('rejected','withdrawn'), a.submitted_at DESC NULLS LAST, a.id DESC LIMIT 1
+            ORDER BY a.status IN ('rejected','withdrawn'),
+              EXISTS(SELECT 1 FROM enrollments e WHERE e.application_id=a.id AND e.status='provisional'), -- a held place is not the current term yet
+              a.submitted_at DESC NULLS LAST, a.id DESC LIMIT 1
             """,Map.of("id",id));
         String voucherCode=(String)row.get("voucher_code");
         String recordedStatus=latestVoucher.isEmpty()?null:(String)latestVoucher.getFirst().get("voucher_status");

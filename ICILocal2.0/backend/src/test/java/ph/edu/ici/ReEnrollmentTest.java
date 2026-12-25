@@ -244,9 +244,9 @@ class ReEnrollmentTest {
         long old=section(second,stem,"RE 11-B","Grade 11",9),clazz=classOf(old),to=section(next,stem,"RE 12-B","12",9);
         var student=passed("Oldname",old,clazz);
         db.update("""
-            UPDATE applications SET previous_school='Old School',profile='{"gradeLevel":"Grade 11","track":"ACADEMIC","district":"Tibanga","suffix":"Sr.","address":{"city":"Old"},"submissionChannel":"student_portal",
+            UPDATE applications SET previous_school='Old School',profile='{"gradeLevel":"Grade 11","track":"ACADEMIC","district":"Tibanga","sex":"Male","suffix":"Sr.","address":{"city":"Old"},"submissionChannel":"student_portal",
               "uploadedDocuments":[{"code":"PSA"}],"guardians":[{"fullName":"Wrong Guardian","relationship":"mother","phone":"1","primaryContact":true}]}' WHERE id=?""",student.application());
-        db.update("UPDATE students SET last_name='Corrected',suffix='Jr.',phone='0000',email='stale@example.invalid',address='{\"city\":\"New City\",\"street\":null}',voucher_code='REGULAR' WHERE id=?",student.student());
+        db.update("UPDATE students SET last_name='Corrected',sex='Female',suffix='Jr.',phone='0000',email='stale@example.invalid',address='{\"city\":\"New City\",\"street\":null}',voucher_code='REGULAR' WHERE id=?",student.student());
         db.update("INSERT INTO guardians(student_id,full_name,relationship,phone,is_primary) VALUES (?,'Other Contact','aunt','0919',false),(?,'Right Guardian','mother','0918',true)",student.student(),student.student());
         Map moved=moveOne(second,next,student,to);
         assertThat(moved).containsEntry("result","moved").containsEntry("section","RE 12-B");
@@ -255,7 +255,7 @@ class ReEnrollmentTest {
         assertThat(row).containsEntry("status","pre_enlisted").containsEntry("category","continuing").containsEntry("student_id",student.student()).containsEntry("term_id",next).containsEntry("program_id",stem)
             .containsEntry("last_name","Corrected").containsEntry("contact_phone","0917-000-0001").containsEntry("email","family@example.invalid").containsEntry("voucher_code","QVR").containsEntry("previous_school","Old School").containsEntry("created_by",actor);
         Map profile;try{profile=json.readValue((String)row.get("text"),Map.class);}catch(Exception e){throw new AssertionError(e);}
-        assertThat(profile).containsEntry("gradeLevel","Grade 12").containsEntry("district","Tibanga").containsEntry("suffix","Jr.").doesNotContainKeys("uploadedDocuments","submissionChannel");
+        assertThat(profile).containsEntry("gradeLevel","Grade 12").containsEntry("district","Tibanga").containsEntry("sex","Female").containsEntry("suffix","Jr.").doesNotContainKeys("uploadedDocuments","submissionChannel");
         assertThat((Map)profile.get("address")).containsEntry("city","New City");
         assertThat((Map)profile.get("reenrolledFrom")).isEqualTo(Map.of("enrollmentId",(int)student.enrollment(),"termId",(int)second));
         assertThat((List<Map>)profile.get("guardians")).extracting(g->g.get("fullName")).as("the corrected guardians, main contact first").containsExactly("Right Guardian","Other Contact");
@@ -269,6 +269,16 @@ class ReEnrollmentTest {
         assertThat(enrollment).containsEntry("status","provisional").containsEntry("section_id",to).containsEntry("confirmed_at",null);
         assertThat(db.queryForObject("SELECT count(*) FROM audit_logs WHERE actor_id=? AND operation='INSERT' AND table_name IN ('applications','enrollments','application_requirements') AND (new_data->>'id'=? OR new_data->>'application_id'=?)",Integer.class,actor,Long.toString(app),Long.toString(app))).isEqualTo(6);
         assertThat(db.queryForObject("SELECT status FROM enrollments WHERE id=?",String.class,student.enrollment())).as("the old term is not changed").isEqualTo("enrolled");
+    }
+    @Test void aPlaceHeldForANewYearDoesNotHideThisYearsVoucherCertificate(){
+        long old=section(second,stem,"RE 11-V","Grade 11",9),clazz=classOf(old);var student=passed("Voucherholder",old,clazz);
+        Map moved=moveOne(second,next,student,null);assertThat(moved).containsEntry("result","moved_without_section");
+        String number=db.queryForObject("SELECT application_number FROM applications WHERE id=?",String.class,student.application());
+        assertThat((Map)call(HttpMethod.GET,"/api/academic/history/students/"+student.student(),null,token).getBody().get("credentials"))
+            .containsEntry("applicationNumber",number).containsEntry("voucherStatus","verified");
+        assertThat(call(HttpMethod.GET,"/api/students/"+student.student(),null,token).getBody()).containsEntry("voucher_status","verified");
+        window(next);assertThat(results(arrive(DAY,moved.get("applicationId"))).getFirst()).containsEntry("result","confirmed");
+        assertThat(call(HttpMethod.GET,"/api/students/"+student.student(),null,token).getBody()).as("the new year needs a new certificate").containsEntry("voucher_status","pending");
     }
     @Test void guardiansOfTheOldApplicationAreKeptWhenTheStudentRecordHasNone(){
         var student=enrolled("Nocontacts",first,null,"{\"gradeLevel\":\"11\",\"guardians\":[{\"fullName\":\"Only Contact\"}]}");

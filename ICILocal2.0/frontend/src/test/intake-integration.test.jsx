@@ -105,6 +105,11 @@ it('says what the application gave when the linked student record differs, with 
  expect(screen.getByRole('link',{name:'Academic History, Details'})).toHaveAttribute('href','/academic/registrar-records?studentId=7&tab=details');
  expect(valueOf('Suffix')).toHaveTextContent('Not provided');
 });
+it('does not present copied values as an answer of the family when staff moved the student to a new term',async()=>{
+ linkTo({sex:'Female'},{sex:'Male',suffix:'Jr.',reenrolledFrom:{enrollmentId:4,termId:2}});
+ showDetails();await waitFor(()=>expect(valueOf('Sex')).toHaveTextContent('Female'));
+ expect(given()).not.toBeInTheDocument();
+});
 it('does not point out spelling of the same values, blanks, or a suffix that acceptance leaves out',async()=>{
  linkTo({last_name:'Dela Cruz Jr.',sex:'Female',address:{street:'Purok 1',barangay:'Tibanga',city:'Iligan',province:'Lanao del Norte',postalCode:'9200'},guardians:[{full_name:'Maria  Santos',relationship:'Mother',phone:'+63 991 234 5678'}]},
   {suffix:'JR',sex:'female',address:{street:'purok 1',barangay:'Tibanga ',city:'Iligan',province:null},guardians:[{fullName:'Maria Santos',relationship:'mother',phone:'09912345678'}]});

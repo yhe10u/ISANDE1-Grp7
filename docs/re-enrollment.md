@@ -34,7 +34,7 @@ The system does not decide on promotion. It lists the facts, and the registrar d
 
 | From | Details |
 | --- | --- |
-| Student record | Name, birth date, LRN, suffix, address, guardians. The last three come from the old application only when the student record has none. |
+| Student record | Name, birth date, LRN, sex, suffix, address, guardians. The last four come from the old application only when the student record has none. |
 | Old application | Phone, email, voucher, previous school, and the other details of the form. Phone, email and voucher come from the student record only when the application has none. |
 | Set by the move | Category `continuing`, the new grade level, and `reenrolledFrom` with the old enrollment and term |
 
@@ -42,7 +42,7 @@ Document checks are copied with who checked them and when, and a note that names
 
 Students who have no enrollment in any term, for example imported records, cannot be listed. The screen shows how many there are. Students who already have an open application are being enrolled and are not counted.
 
-Until it is confirmed, a held place does not replace the student's current term: Academic History describes the latest confirmed term, and Official Documents leaves the held term unticked.
+Until it is confirmed, a held place does not replace the student's current term: Academic History describes the latest confirmed term and its documents, and Official Documents leaves the held term unticked.
 
 ## Confirm arrivals
 
