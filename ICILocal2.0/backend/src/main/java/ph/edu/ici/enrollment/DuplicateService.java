@@ -113,7 +113,7 @@ public class DuplicateService {
     @Transactional public void link(long id,long studentId,int applicationVersion,int studentVersion,String reason){
         serial();var a=app(id,true);editable(a,applicationVersion);var s=linkedStudent(studentId,id);if(n(s,"version")!=studentVersion)throw error(HttpStatus.CONFLICT,"Student changed. Reload the selected record.");
         if(a.get("student_id")!=null&&n(a,"student_id")!=studentId)throw error(HttpStatus.CONFLICT,"A student identity is already linked; do not overwrite it.");
-        if(!Objects.equals(a.get("birth_date"),s.get("birth_date"))||!sameLrn(a,s)&&!sameNameDob(a,s)||a.get("lrn")!=null&&s.get("lrn")!=null&&!sameLrn(a,s))throw error(HttpStatus.CONFLICT,"Student DOB and identity identifiers must match. Correct the source record before linking.");
+        if(!Objects.equals(a.get("birth_date"),s.get("birth_date"))||!sameLrn(a,s)&&!sameNameDob(a,s)||a.get("lrn")!=null&&s.get("lrn")!=null&&!sameLrn(a,s))throw error(HttpStatus.CONFLICT,"Student DOB and identity identifiers must match. If the student record is wrong, correct it in Academic History, Details, before linking.");
         var cases=db.queryForList("SELECT d.* FROM duplicate_cases d LEFT JOIN applications m ON m.id=d.matched_application_id WHERE d.application_id=:id AND d.status='open' AND (d.matched_student_id=:student OR m.student_id=:student) FOR UPDATE OF d",Map.of("id",id,"student",studentId));
         for(var c:cases)caseRow(n(c,"id"),false);
         actor();db.update("UPDATE applications SET student_id=:student,version=version+1 WHERE id=:id",Map.of("id",id,"student",studentId));
@@ -131,7 +131,7 @@ public class DuplicateService {
         }
         if("distinct".equals(action)){
             var matched=c.get("matched_student_id")!=null?student(n(c,"matched_student_id"),false):app(n(c,"matched_application_id"),false);
-            if(sameLrn(a,matched))throw error(HttpStatus.CONFLICT,"Distinct people cannot share a permanent LRN. Correct the identifier or retain the canonical record.");
+            if(sameLrn(a,matched))throw error(HttpStatus.CONFLICT,"Distinct people cannot share a permanent LRN. If a student record or its application has the wrong LRN, correct it in Academic History, Details. Otherwise retain the canonical record.");
             decision(id,"distinct",reason);
             if(c.get("matched_application_id")!=null){long other=n(c,"matched_application_id");var reverse=db.queryForList("SELECT id FROM duplicate_cases WHERE application_id=:other AND matched_application_id=:id AND status='open'",Map.of("other",other,"id",appId));for(var r:reverse)decision(n(r,"id"),"distinct",reason);
                 if(reverse.isEmpty()&&!Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM duplicate_cases WHERE application_id=:other AND matched_application_id=:id)",Map.of("other",other,"id",appId),Boolean.class)))db.update("INSERT INTO duplicate_cases(application_id,matched_application_id,evidence,status,resolved_by,resolved_at,reason) VALUES(:other,:id,'{\"type\":\"RECIPROCAL_REVIEW\"}','distinct',:actor,current_timestamp,:reason)",Map.of("other",other,"id",appId,"actor",identity().userId(),"reason",reason.trim()));standing(other);}

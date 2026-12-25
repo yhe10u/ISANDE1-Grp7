@@ -75,6 +75,29 @@ class OfficialDocumentTest {
         db.update("UPDATE grades SET value=96,version=version+1 WHERE id=?",grade);
         assertThat(pdf("/generations/"+id+"/pdf",null,HttpMethod.GET).getBody()).isEqualTo(pdf.getBody());
     }
+    ResponseEntity<Map> students(HttpMethod method,String path,Object body){return rest.exchange("/api/students/"+student+path,method,new HttpEntity<>(body,headers(token)),Map.class);}
+    Map correct(Map<String,Object> changes){
+        var current=students(HttpMethod.GET,"",null).getBody();var p=new HashMap<String,Object>();
+        p.put("version",current.get("version"));p.put("firstName",current.get("first_name"));p.put("middleName",current.get("middle_name"));p.put("lastName",current.get("last_name"));p.put("suffix",current.get("suffix"));p.put("birthDate",current.get("birth_date"));p.put("address",Map.of());p.put("guardians",List.of());p.putAll(changes);
+        var r=students(HttpMethod.PUT,"/details",p);assertThat(r.getStatusCode()).as(r.toString()).isEqualTo(HttpStatus.OK);return r.getBody();
+    }
+    List<Map> outdated(){return (List<Map>)students(HttpMethod.GET,"/changes",null).getBody().get("documentsWithOldDetails");}
+    @Test void aCorrectionNeverChangesAnIssuedDocumentAndListsItAsOutdated()throws Exception{
+        var policy=approve(create("TOR",false));db.update("UPDATE students SET middle_name=' ' WHERE id=?",student);
+        String id=call(HttpMethod.POST,"/issue",selection(policy),token).getBody().get("id").toString();byte[] original=pdf("/generations/"+id+"/pdf",null,HttpMethod.GET).getBody();
+        db.update("UPDATE students SET middle_name=NULL WHERE id=?",student);
+        assertThat(outdated()).as("just issued, and blank is the same as nothing").isEmpty();
+        correct(Map.of("phone","09180000000"));assertThat(outdated()).as("a phone number is not printed").isEmpty();
+
+        correct(Map.of("suffix","Jr.","reason","Checked the PSA birth certificate"));
+        assertThat(outdated()).hasSize(1).first().satisfies(document->assertThat(document).containsEntry("id",id).containsEntry("documentType","TOR"));
+        assertThat(pdf("/generations/"+id+"/pdf",null,HttpMethod.GET).getBody()).isEqualTo(original);
+        try(var doc=Loader.loadPDF(pdf("/preview",selection(policy),HttpMethod.POST).getBody())){assertThat(new PDFTextStripper().getText(doc)).contains("Dela Cruz, Peña Jr.");}
+
+        correct(new HashMap<>(Map.of("birthDate","2009-01-02","reason","Checked"))); assertThat(outdated()).hasSize(1);
+        var undo=new HashMap<String,Object>(Map.of("birthDate","2009-01-01","reason","Checked"));undo.put("suffix",null);correct(undo);
+        assertThat(outdated()).as("the printed details are right again").isEmpty();
+    }
     @Test void form137NeedsValidSpecialOrderBeforeIssuingPdf() throws Exception {
         var policy = approve(create("FORM137", true));
         var input = selection(policy);

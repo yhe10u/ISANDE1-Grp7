@@ -88,6 +88,23 @@ describe('Enrollment Records', () => {
     expect(link).toHaveAttribute('href', '/academic/registrar-records?studentId=77');
   });
 
+  it('shows the guardians on the student record, not the ones first submitted', async () => {
+    const usual = apiRequest.getMockImplementation();
+    apiRequest.mockImplementation(async path => path === '/api/students/77'
+      ? { id: 77, guardians: [{ id: 1, full_name: 'Corrected Guardian', relationship: 'aunt', phone: '0918', is_primary: true }] } : usual(path));
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'View record for Ana Santos' }));
+    expect(await screen.findByText('Corrected Guardian')).toBeInTheDocument();
+    expect(screen.queryByText('Maria Santos')).not.toBeInTheDocument();
+  });
+
+  it('falls back to the application and says so when the student record cannot be opened', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'View record for Ana Santos' }));
+    expect(await screen.findByText('Maria Santos')).toBeInTheDocument();
+    expect(screen.getByText(/student record could not be opened/)).toBeInTheDocument();
+  });
+
   it('says so when a record has no linked student, instead of offering a dead link', async () => {
     apiRequest.mockImplementation(async path => {
       if (path === '/api/enrollment/reference-data') return reference;

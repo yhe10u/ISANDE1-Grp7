@@ -301,6 +301,7 @@ class EnrollmentWorkflowTest {
         var input=intakeInput();
         input.putAll(Map.of("sex","female","phone","09120000000","email","fictional@example.invalid",
                 "streetAddress","QA Street","province","QA Province","cityMunicipality","QA City","barangay","QA Barangay"));
+        input.putAll(Map.of("extensionName","III","previousSchool","QA High School","previousSchoolId","QA-1","previousSchoolAddress","QA School Street"));
         byte[] bytes;
         try (var pdf=new org.apache.pdfbox.pdmodel.PDDocument(); var output=new java.io.ByteArrayOutputStream()) {
             pdf.addPage(new org.apache.pdfbox.pdmodel.PDPage());
@@ -349,6 +350,77 @@ class EnrollmentWorkflowTest {
         assertThat(call(HttpMethod.GET,attachmentPath,null,foreignToken).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(call(HttpMethod.GET,attachmentPath,null,null).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(call(HttpMethod.GET,"/api/applications/"+app+"/requirements/PSA/attachment",null).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+
+        // Accepting the online application keeps everything the family gave.
+        var student=accept(id);
+        assertThat(student).containsEntry("suffix","III").containsEntry("previous_school_id","QA-1").containsEntry("previous_school_address","QA School Street");
+        assertThat((Map)student.get("address")).containsEntry("street","QA Street").containsEntry("barangay","QA Barangay").containsEntry("city","QA City").containsEntry("province","QA Province");
+    }
+    Map accept(long id){
+        var reviewed=call(HttpMethod.POST,"/api/intake/applications/"+id+"/review",Map.of("version",intakeDetail(id).get("version")));assertThat(reviewed.getStatusCode()).describedAs(reviewed.toString()).isEqualTo(HttpStatus.OK);
+        return call(HttpMethod.GET,"/api/students/"+reviewed.getBody().get("studentId"),null).getBody();
+    }
+    void profile(long id,String more){db.update("UPDATE applications SET profile=profile||CAST(? AS jsonb) WHERE id=?",more,id);}
+    static final String FAMILY="{\"suffix\":\"Jr.\",\"address\":{\"street\":\"Purok 1\",\"barangay\":\"Tibanga\",\"city\":\"Iligan\",\"province\":\"Lanao del Norte\"},\"previousSchoolId\":\"SCH-1\",\"previousSchoolAddress\":\"Iligan City\"}";
+    @Test void acceptingDropsAnUnusableSuffix(){
+        var input=intakeInput();input.put("lastName","Dela Cruz Jr.");long repeated=intake(input);profile(repeated,FAMILY);
+        assertThat(accept(repeated)).as("already in the last name").containsEntry("suffix",null).containsEntry("last_name","Dela Cruz Jr.");
+        long unknown=intake(intakeInput());profile(unknown,"{\"suffix\":\"N/A\"}");assertThat(accept(unknown)).containsEntry("suffix",null);
+    }
+    @Test void acceptingForAnExistingStudentFillsOnlyBlankAddressAndTheSameSchool(){
+        var input=intakeInput();long student=master(input);db.update("UPDATE students SET previous_school_name='Test High School' WHERE id=?",student);
+        input.put("category","continuing");input.put("previousSchool","test high school ");input.put("lrn",String.format("%012d",System.nanoTime()%1000000000000L));
+        long id=intake(input);profile(id,FAMILY);link(id,student);
+        var filled=accept(id);
+        assertThat(filled).as("a suffix or LRN needs a person's decision").containsEntry("suffix",null).containsEntry("lrn",null)
+            .containsEntry("previous_school_id","SCH-1").containsEntry("previous_school_address","Iligan City").containsEntry("version",1);
+        assertThat((Map)filled.get("address")).containsEntry("street","Purok 1");
+        assertThat(filled.get("correction_reason").toString()).startsWith("Filled from application APP-");
+
+        var second=intakeInput();long other=master(second);
+        db.update("UPDATE students SET previous_school_name='Another School',address='{\"city\":\"Bugo\"}' WHERE id=?",other);
+        second.put("category","continuing");second.put("previousSchool","Test High School");long next=intake(second);profile(next,FAMILY);link(next,other);
+        var kept=accept(next);
+        assertThat(kept).containsEntry("previous_school_id",null).containsEntry("previous_school_address",null).containsEntry("version",0);
+        assertThat((Map)kept.get("address")).containsEntry("city","Bugo").doesNotContainKey("street");
+    }
+    void link(long id,long student){
+        var r=call(HttpMethod.POST,"/api/intake/applications/"+id+"/link-student",Map.of("studentId",student,"studentVersion",0,"version",intakeDetail(id).get("version"),"reason","Checked permanent record"));
+        assertThat(r.getStatusCode()).describedAs(r.toString()).isEqualTo(HttpStatus.OK);
+    }
+    @Test void correctingAWrongLrnLetsItsRightfulOwnerIn(){
+        var wrong=intakeInput();wrong.put("lrn",String.format("%012d",System.nanoTime()%1000000000000L));long first=intake(wrong);var student=accept(first);
+        var owner=intakeInput();owner.put("lrn",wrong.get("lrn"));long second=intake(owner),caseId=firstCase(second);
+        assertThat(call(HttpMethod.POST,"/api/duplicate-cases/"+caseId+"/resolve",resolveInput(second,caseId,"distinct")).getBody().get("detail").toString()).contains("Academic History, Details");
+
+        var details=new HashMap<String,Object>();
+        details.put("version",student.get("version"));details.put("firstName",student.get("first_name"));details.put("lastName",student.get("last_name"));details.put("birthDate",student.get("birth_date"));
+        details.put("address",Map.of());details.put("guardians",List.of());details.put("reason","The LRN belongs to another learner");
+        var corrected=call(HttpMethod.PUT,"/api/students/"+student.get("id")+"/details",details);assertThat(corrected.getStatusCode()).describedAs(corrected.toString()).isEqualTo(HttpStatus.OK);
+        assertThat(db.queryForObject("SELECT lrn FROM applications WHERE id=?",String.class,first)).isNull();
+
+        assertThat(call(HttpMethod.POST,"/api/duplicate-cases/"+caseId+"/resolve",resolveInput(second,caseId,"distinct")).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(accept(second)).containsEntry("lrn",wrong.get("lrn"));
+    }
+    @Test void aWrongLrnOnlyOnTheApplicationCanBeCorrected(){
+        // A continuing student has no LRN on record, and the application gave someone else's.
+        var wrong=intakeInput();long student=master(wrong);
+        wrong.put("category","continuing");wrong.put("lrn",String.format("%012d",System.nanoTime()%1000000000000L));long first=intake(wrong);link(first,student);var accepted=accept(first);
+        assertThat(accepted).containsEntry("lrn",null);
+        var owner=intakeInput();owner.put("lrn",wrong.get("lrn"));long second=intake(owner),caseId=firstCase(second);
+        assertThat(call(HttpMethod.POST,"/api/duplicate-cases/"+caseId+"/resolve",resolveInput(second,caseId,"distinct")).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+
+        var shown=(List<Map>)call(HttpMethod.GET,"/api/students/"+student+"/changes",null).getBody().get("applicationsWithOtherDetails");
+        assertThat(shown).hasSize(1);assertThat((List<Map>)shown.getFirst().get("fields")).containsExactly(Map.of("field","lrn","value",wrong.get("lrn")));
+
+        var details=new HashMap<String,Object>();
+        details.put("version",accepted.get("version"));details.put("firstName",accepted.get("first_name"));details.put("lastName",accepted.get("last_name"));details.put("birthDate",accepted.get("birth_date"));
+        details.put("address",Map.of());details.put("guardians",List.of());details.put("correctApplications",true);details.put("reason","The LRN belongs to another learner");
+        var corrected=call(HttpMethod.PUT,"/api/students/"+student+"/details",details);assertThat(corrected.getStatusCode()).describedAs(corrected.toString()).isEqualTo(HttpStatus.OK);
+        assertThat(db.queryForObject("SELECT lrn FROM applications WHERE id=?",String.class,first)).isNull();
+
+        assertThat(call(HttpMethod.POST,"/api/duplicate-cases/"+caseId+"/resolve",resolveInput(second,caseId,"distinct")).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(accept(second)).containsEntry("lrn",wrong.get("lrn"));
     }
     long intake(Map<String,Object> input){var r=call(HttpMethod.POST,"/api/intake/applications",input);assertThat(r.getStatusCode()).isEqualTo(HttpStatus.CREATED);return ((Number)r.getBody().get("id")).longValue();}
     @Test void intakePersistsGuardiansAndExplicitReviewFeedsEnrollmentGates(){
