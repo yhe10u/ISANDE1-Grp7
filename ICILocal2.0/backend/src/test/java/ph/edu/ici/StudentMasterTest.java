@@ -221,7 +221,7 @@ class StudentMasterTest {
         db.update("UPDATE applications SET first_name='Anaa',lrn=? WHERE id IN (?,?)",given,wrong,rejected);
         String read="SELECT first_name,lrn,contact_phone,version FROM applications WHERE id=?";
         java.util.function.Supplier<List<Map>> differing=()->(List<Map>)call(HttpMethod.GET,"/api/students/"+id+"/changes",null).getBody().get("applicationsWithOtherDetails");
-        assertThat(differing.get()).hasSize(1).first().satisfies(one->{assertThat(one.get("applicationNumber").toString()).startsWith("APP-");assertThat((List<Map>)one.get("fields")).containsExactly(Map.of("field","first_name","value","Anaa"),Map.of("field","lrn","value",given));});
+        assertThat(differing.get()).hasSize(1).first().satisfies(one->{assertThat(one.get("applicationNumber").toString()).startsWith("APP-");assertThat((List<Map>)one.get("fields")).containsExactly(Map.of("field","first_name","value","Anaa"),Map.of("field","lrn","value",given),Map.of("field","phone","value","09998887777"));});
 
         // The application may hold the right LRN, so an unrelated correction leaves it alone.
         var phoned=corrected(student,Map.of("phone","09180000000"));
@@ -232,12 +232,37 @@ class StudentMasterTest {
 
         var matched=corrected(phoned,Map.of("correctApplications",true,"reason","Checked the PSA birth certificate"));
         assertThat(matched).containsEntry("first_name","Ana").containsEntry("lrn",null).containsEntry("version",2);
-        assertThat(db.queryForMap(read,wrong)).containsEntry("first_name","Ana").containsEntry("lrn",null).containsEntry("contact_phone","09998887777").containsEntry("version",1);
+        assertThat(db.queryForMap(read,wrong)).containsEntry("first_name","Ana").containsEntry("lrn",null).containsEntry("contact_phone","09180000000").containsEntry("version",1);
         assertThat(db.queryForMap(read,rejected)).containsEntry("first_name","Anaa").containsEntry("version",0);
         assertThat(differing.get()).isEmpty();
         assertThat(history(id).getFirst()).containsEntry("applicationsCorrected",true).containsEntry("reason","Checked the PSA birth certificate").containsEntry("fields",List.of());
         assertThat(history(id).get(1)).containsEntry("applicationsCorrected",false);
         assertThat(corrected(matched,Map.of("correctApplications",true))).as("nothing left to correct").containsEntry("version",2);
+    }
+    @Test void aDifferentPhoneOrEmailOnTheNewestApplicationIsShownAndMatchedOnlyWhenAsked(){
+        // The record had another contact than the linked application, so a later correction does not reach the application by itself.
+        var student=create(input());Object id=student.get("id");long older=linkedApplication(id,"enrolled","09991112222"),newest=linkedApplication(id,"enrolled","09998887777");
+        db.update("UPDATE applications SET submitted_at=submitted_at-interval '1 year' WHERE id=?",older);
+        db.update("UPDATE applications SET email='Family@Example.invalid' WHERE id=?",newest);
+        var corrected=corrected(student,Map.of("phone","09180000000","email","family@example.invalid"));
+        String read="SELECT contact_phone,email,version FROM applications WHERE id=?";
+        assertThat(db.queryForMap(read,newest)).containsEntry("contact_phone","09998887777").containsEntry("version",0);
+        var differing=(List<Map>)call(HttpMethod.GET,"/api/students/"+id+"/changes",null).getBody().get("applicationsWithOtherDetails");
+        assertThat(differing).as("the older application keeps the phone of its time").hasSize(1);
+        assertThat(((Number)differing.getFirst().get("id")).longValue()).isEqualTo(newest);
+        assertThat((List<Map>)differing.getFirst().get("fields")).containsExactly(Map.of("field","phone","value","09998887777"));
+
+        corrected(corrected,Map.of("correctApplications",true,"reason","The family gave a new number"));
+        assertThat(db.queryForMap(read,newest)).containsEntry("contact_phone","09180000000").containsEntry("version",1);
+        assertThat(db.queryForMap(read,older)).containsEntry("contact_phone","09991112222");
+        assertThat(history(id).getFirst()).containsEntry("applicationsCorrected",true).containsEntry("reason","The family gave a new number");
+        assertThat((List<Map>)call(HttpMethod.GET,"/api/students/"+id+"/changes",null).getBody().get("applicationsWithOtherDetails")).isEmpty();
+    }
+    @Test void theSamePhoneWrittenAnotherWayIsNotADifference(){
+        var student=create(input());Object id=student.get("id");linkedApplication(id,"enrolled","+63 917 123 4567");
+        assertThat((List<Map>)call(HttpMethod.GET,"/api/students/"+id+"/changes",null).getBody().get("applicationsWithOtherDetails")).isEmpty();
+        corrected(student,Map.of("phone",""));
+        assertThat((List<Map>)call(HttpMethod.GET,"/api/students/"+id+"/changes",null).getBody().get("applicationsWithOtherDetails")).as("a blank record is not a correction").isEmpty();
     }
     @Test void aCorrectionWaitsForAnApplicationThatIsBeingProcessed()throws Exception{
         // Confirmation locks the application and then the student. A correction must queue at the application and not hold the student.
