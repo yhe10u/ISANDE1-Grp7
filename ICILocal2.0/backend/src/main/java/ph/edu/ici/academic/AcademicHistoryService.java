@@ -166,7 +166,8 @@ public class AcademicHistoryService {
         studentRecord.put("voucherCode",studentVoucher);
         studentRecord.put("voucherStatus",voucherStatus);
         var incompleteCases=db.queryForList("""
-            SELECT ic.id,ic.status,ic.resolved_at AS "resolvedAt",g.id AS "gradeId",g.mark,g.value,g.state,
+            SELECT ic.id,ic.status,ic.resolved_at AS "resolvedAt",g.id AS "gradeId",
+                   CASE WHEN g.state<>'draft' THEN g.mark END AS mark,CASE WHEN g.state<>'draft' THEN g.value END AS value,g.state,
                    sub.code AS "subjectCode",gp.code AS period,e.id AS "enrollmentId"
             FROM incomplete_cases ic JOIN grades g ON g.id=ic.grade_id
             JOIN enrollments e ON e.id=g.enrollment_id JOIN class_offerings co ON co.id=g.class_id

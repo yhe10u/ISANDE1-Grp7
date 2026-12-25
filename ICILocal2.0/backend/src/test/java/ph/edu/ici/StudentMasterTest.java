@@ -47,7 +47,9 @@ class StudentMasterTest {
         var p=input();var student=create(p);String path="/api/students/"+student.get("id");p.put("version",0);p.put("phone","09999999999");p.put("guardians",List.of(Map.of("fullName","New Guardian","relationship","father","primaryContact",true)));
         assertThat(call(HttpMethod.PUT,path,p).getStatusCode()).isEqualTo(HttpStatus.OK);assertThat(call(HttpMethod.PUT,path,p).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         var read=call(HttpMethod.GET,path,null).getBody();assertThat(read.get("phone")).isEqualTo("09999999999");assertThat(((Map)((List)read.get("guardians")).getFirst()).get("full_name")).isEqualTo("New Guardian");
-        assertThat(call(HttpMethod.DELETE,path+"?version=0",null).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);assertThat(call(HttpMethod.DELETE,path+"?version=1",null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);assertThat(call(HttpMethod.GET,path,null).getBody().get("active")).isEqualTo(false);
+        assertThat(call(HttpMethod.POST,path+"/archive",standing(0)).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);assertThat(call(HttpMethod.POST,path+"/archive",standing(1)).getBody()).containsEntry("active",false).containsEntry("version",2);
+        assertThat(call(HttpMethod.DELETE,path+"?version=2",null).getStatusCode().is4xxClientError()).as("the reasonless route is gone").isTrue();
+        p.put("version",2);p.put("active",true);assertThat(call(HttpMethod.PUT,path,p).getStatusCode()).as("an edit cannot restore a record without a reason").isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(db.queryForObject("SELECT count(*) FROM audit_logs WHERE table_name='students' AND operation='UPDATE' AND actor_id=?",Integer.class,user)).isEqualTo(2);
     }
     @Test void directoryFiltersPaginationAndCampusIsolation(){
@@ -137,10 +139,59 @@ class StudentMasterTest {
         assertThat(items.get(2)).containsEntry("reason","Checked the PSA birth certificate").containsEntry("actor","Registrar").containsEntry("guardiansChanged",false);
         assertThat((List<Map>)items.get(2).get("fields")).extracting(field->field.get("field")).containsExactly("first_name","suffix");
         assertThat(((List<Map>)items.get(2).get("fields")).getFirst()).containsEntry("from","Ana").containsEntry("to","Anna");
-        // A change outside the personal details is named without its value, and an archived student can still be corrected.
-        assertThat(call(HttpMethod.DELETE,"/api/students/"+id+"?version=3",null).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
-        assertThat((List<Map>)history(id).getFirst().get("fields")).containsExactly(Map.of("field","active"));
+        // Archiving shows its reason, and an archived student can still be corrected.
+        assertThat(call(HttpMethod.POST,"/api/students/"+id+"/archive",standing(3)).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(history(id).getFirst()).containsEntry("reason","Graduated");
+        assertThat((List<Map>)history(id).getFirst().get("fields")).containsExactly(Map.of("field","active","from",true,"to",false));
         assertThat(corrected(call(HttpMethod.GET,"/api/students/"+id,null).getBody(),Map.of("phone","09190000000"))).containsEntry("active",false);
+    }
+    Map<String,Object> standing(int version){return Map.of("version",version,"reason"," Graduated ");}
+    @Test void archivingAndRestoringNeedAReasonAndTheRightState(){
+        var student=create(input());String path="/api/students/"+student.get("id");
+        assertThat(call(HttpMethod.POST,path+"/archive",Map.of("version",0,"reason"," ")).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(call(HttpMethod.POST,path+"/restore",standing(0)).getStatusCode()).as("already active").isEqualTo(HttpStatus.CONFLICT);
+        assertThat(call(HttpMethod.POST,path+"/archive",standing(0)).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(call(HttpMethod.POST,path+"/archive",standing(1)).getStatusCode()).as("already archived").isEqualTo(HttpStatus.CONFLICT);
+        assertThat(call(HttpMethod.POST,path+"/restore",Map.of("version",1,"reason","Archived by mistake")).getBody()).containsEntry("active",true).containsEntry("version",2);
+        assertThat(history(student.get("id"))).extracting(item->item.get("reason")).containsExactly("Archived by mistake","Graduated");
+        db.update("UPDATE students SET campus_id=? WHERE id=?",otherCampus,student.get("id"));
+        assertThat(call(HttpMethod.POST,path+"/archive",standing(2)).getStatusCode()).as("another campus").isEqualTo(HttpStatus.NOT_FOUND);
+    }
+    @Test void aStudentStillInUseCannotBeArchived(){
+        var student=create(input());Object id=student.get("id");String path="/api/students/"+id+"/archive";
+        long application=linkedApplication(id,"under_review","09171234567");long term=db.queryForObject("SELECT term_id FROM applications WHERE id=?",Long.class,application);
+        db.update("UPDATE academic_years SET ends_on=current_date+60 WHERE id=(SELECT academic_year_id FROM academic_terms WHERE id=?)",term);
+        db.update("UPDATE academic_terms SET ends_on=current_date+30 WHERE id=?",term);
+        long section=db.queryForObject("INSERT INTO sections(campus_id,term_id,program_id,name,grade_level,capacity) SELECT campus_id,term_id,program_id,?,'Grade 11',30 FROM applications WHERE id=? RETURNING id",Long.class,"Sec "+UUID.randomUUID(),application);
+        long enrollment=db.queryForObject("INSERT INTO enrollments(student_id,application_id,campus_id,term_id,program_id,section_id,status) SELECT student_id,id,campus_id,term_id,program_id,?,'provisional' FROM applications WHERE id=? RETURNING id",Long.class,section,application);
+        assertThat(call(HttpMethod.POST,path,standing(0)).getBody().get("detail").toString()).contains("holds a place in","Returning Students");
+        assertThat(call(HttpMethod.GET,"/api/students/"+id,null).getBody()).containsEntry("active",true).containsEntry("version",0);
+        db.update("UPDATE academic_terms SET ends_on=current_date-2 WHERE id=?",term);
+        assertThat(call(HttpMethod.POST,path,standing(0)).getStatusCode()).as("the term has ended").isEqualTo(HttpStatus.OK);
+        assertThat(db.queryForObject("SELECT status FROM enrollments WHERE id=?",String.class,enrollment)).isEqualTo("provisional");
+    }
+    @Test void anOpenApplicationWithoutAPlaceDoesNotStopArchiving(){
+        var student=create(input());Object id=student.get("id");long application=linkedApplication(id,"pre_enlisted","09171234567");
+        long term=db.queryForObject("SELECT term_id FROM applications WHERE id=?",Long.class,application); // still running today
+        db.update("UPDATE academic_years SET ends_on=current_date+60 WHERE id=(SELECT academic_year_id FROM academic_terms WHERE id=?)",term);
+        db.update("UPDATE academic_terms SET ends_on=current_date+30 WHERE id=?",term);
+        assertThat(call(HttpMethod.POST,"/api/students/"+id+"/archive",standing(0)).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(call(HttpMethod.GET,"/api/applications/"+application+"/enrollment",null).toString()).contains("Restore the record under Academic History");
+    }
+    @Test void anArchivedStudentCannotBePlacedInASection(){
+        var student=create(input());Object id=student.get("id");long application=linkedApplication(id,"enrolled","09171234567"); // its term ended in October 2026
+        db.update("UPDATE academic_terms SET ends_on=current_date-1 WHERE id=(SELECT term_id FROM applications WHERE id=?) AND ends_on>=current_date",application);
+        db.update("UPDATE applications SET profile=profile||'{\"gradeLevel\":\"11\"}' WHERE id=?",application);
+        long section=db.queryForObject("INSERT INTO sections(campus_id,term_id,program_id,name,grade_level,capacity) SELECT campus_id,term_id,program_id,?,'11',30 FROM applications WHERE id=? RETURNING id",Long.class,"Sec "+UUID.randomUUID(),application);
+        db.update("INSERT INTO application_requirements(application_id,requirement_code,status) SELECT ?,code,'submitted' FROM requirement_types WHERE mandatory ON CONFLICT DO NOTHING",application);
+        db.update("INSERT INTO orientation_attendance(application_id,attendance_date,status,recorded_by) VALUES(?,current_date,'present',?)",application,user);
+        long enrollment=db.queryForObject("INSERT INTO enrollments(student_id,application_id,campus_id,term_id,program_id,status,confirmed_at,confirmed_by,attendance_verified_at,attendance_verified_by) SELECT student_id,id,campus_id,term_id,program_id,'enrolled',now(),?,now(),? FROM applications WHERE id=? RETURNING id",Long.class,user,user,application);
+        assertThat(call(HttpMethod.POST,"/api/students/"+id+"/archive",standing(0)).getStatusCode()).isEqualTo(HttpStatus.OK);
+        var body=Map.of("sectionId",section,"version",0);
+        var refused=call(HttpMethod.PUT,"/api/enrollments/"+enrollment+"/section",body);
+        assertThat(refused.getStatusCode()).as(refused.toString()).isEqualTo(HttpStatus.CONFLICT);assertThat(refused.getBody().get("detail").toString()).contains("archived");
+        assertThat(call(HttpMethod.POST,"/api/students/"+id+"/restore",standing(1)).getStatusCode()).isEqualTo(HttpStatus.OK);
+        var placed=call(HttpMethod.PUT,"/api/enrollments/"+enrollment+"/section",body);assertThat(placed.getStatusCode()).as(placed.toString()).isEqualTo(HttpStatus.OK);
     }
     @Test void savingWithoutAnyChangeWritesNothing(){
         var student=create(input());Object id=student.get("id");int students=audits("students",id),guardians=audits("guardians",id);

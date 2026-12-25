@@ -23,7 +23,7 @@
 
 | ID | Requirement |
 | --- | --- |
-| **FR-NOTIF-01** | Every missing/invalid requirement update, approval decision (subject grade approval, grade correction review, withdrawal clearance transition), and grade deadline update persists a notification row in `notifications` and dispatches an email. |
+| **FR-NOTIF-01** | Every missing/invalid requirement update, approval decision (subject grade approval, returned grades, grade correction review, withdrawal clearance transition), and grade deadline update persists a notification row in `notifications` and dispatches an email. |
 | **FR-NOTIF-02** | Authenticated staff access their personal notification inbox via the top-bar **Notification Bell** (`GET /api/notifications`), filter between `All` and `Unread`, open linked records directly, and mark single (`POST /api/notifications/{id}/read`) or all (`POST /api/notifications/read-all`) alerts as read. |
 | **FR-NOTIF-03** | Users can only read or update notifications addressed to their own `recipient_user_id`. |
 | **NFR-NOTIF-01 (Fault Isolation)** | Email or notification delivery failures are recorded (`email_status = 'failed'`, `email_error`) and logged, and **never** roll back the underlying enrollment, grading, or withdrawal transaction. |
@@ -37,6 +37,7 @@
 | --- | --- | --- | --- |
 | `missing_requirement` | `RequirementService.update()` sets status to `missing` or `invalid` | Active campus `ROLE_REGISTRAR` users (in-app + email) + applicant email if recorded (email) | `/enrollment/requirements?applicationId={id}` |
 | `approval` | `GradingWindowService.approve()` approves a class offering | Assigned subject teacher (`class_offerings.teacher_id`, in-app + email) | `/academic/grade-entry` |
+| `approval` | `GradingWindowService.returnToTeacher()` returns a class's submitted grades. Shown as "Grades returned". The message leaves out the reason, because it can name a student | Assigned subject teacher (in-app + email) | `/academic/grade-entry?classId={id}&academicYearId={id}&termId={id}&gradingPeriodId={id}` |
 | `approval` | `GradeResolutionService.reviewCorrection()` approves or rejects a correction | Requesting teacher (`grade_corrections.requested_by`, in-app + email) | `/academic/progress-reports` |
 | `approval` | `WithdrawalService.decide()` advances or rejects a withdrawal clearance | Next clearance office (`ROLE_PRINCIPAL` → `ROLE_CASHIER_REF`) or `ROLE_REGISTRAR` on completion/rejection (in-app + email) | `/academic/withdrawal-approvals` or `/cashiering/clearances` |
 | `grade_deadline` | `GradingWindowService.deadline()` sets/updates a grading window deadline | All active subject teachers assigned to the section (in-app + email) | `/academic/grade-entry` |

@@ -198,7 +198,7 @@ JOIN import_rows ir ON ir.id=r.import_row_id JOIN import_batches b ON b.id=ir.ba
 WHERE r.student_id=? AND r.voided_at IS NULL ORDER BY y.starts_on, t.starts_on, s.code, gp.sequence;
 ```
 
-  Legacy rows have no `state`; the renderer shows them as already-final history **with `source = legacy_import` visible**, and keeps its rule that a non-numeric mark (INC/NG/DRP) is not certifiable. A view was deliberately not added: `FoundationAuthenticationTest` requires every public table or view to carry audit metadata columns.
+  Legacy rows have no `state`; the renderer shows them as already-final history **with `source = legacy_import` visible**, and applies the same rule as live grades: an INC is not certifiable, and a final NG or DRP prints as the mark (see official-documents-api.md). A view was deliberately not added: `FoundationAuthenticationTest` requires every public table or view to carry audit metadata columns.
 - **Rule for ICI2-35 issuance (decided; the renderer is not changed in ICI2-38):** official issuance **fails closed only when the same student, term, subject and grading period has both a live grade (`grades`) and a live legacy record**. Any other overlap — the student also has a live enrollment in that term, or live grades for other subjects or periods of the term — is a **warning** on the document verification, not a blocker. Import time only warns (below).
 - **ICI2-40 reconciliation** can join on `import_row_id`/`batch_id` and compare `value`/`mark` per cell.
 

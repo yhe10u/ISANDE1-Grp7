@@ -180,6 +180,7 @@ public class EnrollmentService {
         state.put("confirmationNote",note);
         return state;
     }
+    private static final String ARCHIVED="The linked student is archived. Restore the record under Academic History, Details.";
     private List<String> blockers(Map<String,Object> app,boolean complete,boolean present,String voucherStatus){
         boolean active=app.get("student_id")==null||Boolean.TRUE.equals(db.queryForObject("SELECT active FROM students WHERE id=:id",Map.of("id",app.get("student_id")),Boolean.class));
         boolean duplicate=Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM duplicate_cases WHERE (application_id=:id OR matched_application_id=:id) AND status='open')",Map.of("id",app.get("id")),Boolean.class));
@@ -189,7 +190,7 @@ public class EnrollmentService {
         List<String> result=new ArrayList<>();
         if(!"pre_enlisted".equals(app.get("status")))result.add("Application must be Pre-Enlisted.");
         if(app.get("student_id")==null)result.add("Link a verified student master record through intake first.");
-        else if(!active)result.add("The linked student is archived.");
+        else if(!active)result.add(ARCHIVED);
         if(!complete)result.add("Submit every mandatory credential.");
         if(!present)result.add("Record present orientation / first-week attendance.");
         if(duplicate)result.add("Resolve open duplicate cases first.");
@@ -273,7 +274,7 @@ public class EnrollmentService {
         if(!blockers.isEmpty())throw error(HttpStatus.CONFLICT,String.join(" ",blockers));
         // Lock the master identity so archive operations cannot race confirmation.
         var student=db.queryForList("SELECT active FROM students WHERE id=:id FOR UPDATE",Map.of("id",app.get("student_id"))).getFirst();
-        if(!Boolean.TRUE.equals(student.get("active")))throw error(HttpStatus.CONFLICT,"The linked student is archived.");
+        if(!Boolean.TRUE.equals(student.get("active")))throw error(HttpStatus.CONFLICT,ARCHIVED);
         actor();var params=new HashMap<String,Object>(app);params.put("actor",identity().userId());
         var existing=db.queryForList("SELECT id,status FROM enrollments WHERE application_id=:id FOR UPDATE",params);
         if(existing.isEmpty())db.update("""
@@ -372,6 +373,8 @@ public class EnrollmentService {
         List<Blocker> result=new ArrayList<>();
         long id=number(enrollment,"id");
         if(target!=null){
+            if(!Boolean.TRUE.equals(db.queryForObject("SELECT active FROM students WHERE id=:id",Map.of("id",enrollment.get("student_id")),Boolean.class)))
+                result.add(new Blocker("STUDENT_INACTIVE",HttpStatus.CONFLICT,ARCHIVED));
             if(number(target,"campus_id")!=number(enrollment,"campus_id")||number(target,"term_id")!=number(enrollment,"term_id")||number(target,"program_id")!=number(enrollment,"program_id"))
                 result.add(new Blocker("SECTION_INCOMPATIBLE",HttpStatus.CONFLICT,"Section must match the enrollment's campus, term and program."));
             else{

@@ -225,7 +225,7 @@ Business endpoints require `Authorization: Bearer <accessToken>`. Detailed reque
 | --- | --- | --- |
 | Authentication | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout` | [Authentication](docs/authentication.md) |
 | Academic setup | `/api/setup/subjects` and calendar resources under `/api/setup` | [Setup API](docs/setup-api.md) |
-| Students | `GET/POST /api/students`, `GET/PUT/DELETE /api/students/{id}`, `PUT /api/students/{id}/details`, `GET /api/students/{id}/changes`, `GET /api/students/reference-data` | [Student master API](docs/student-master-api.md) |
+| Students | `GET/POST /api/students`, `GET/PUT /api/students/{id}`, `POST /api/students/{id}/archive`, `POST /api/students/{id}/restore`, `PUT /api/students/{id}/details`, `GET /api/students/{id}/changes`, `GET /api/students/reference-data` | [Student master API](docs/student-master-api.md) |
 | Requirements | `GET /api/requirement-types`, `GET /api/applications/{id}/requirements`, `PUT /api/applications/{id}/requirements/{code}` | [Requirement tracking](docs/requirement-tracking-api.md) |
 | Requirement history | `GET /api/applications/{id}/requirements/audit` | [Audit contract](docs/requirement-tracking-api.md) |
 

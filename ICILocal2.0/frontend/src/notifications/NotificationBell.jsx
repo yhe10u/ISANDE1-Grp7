@@ -17,6 +17,9 @@ const EVENT_META = {
   grade_deadline: { label: 'Grade deadline', tone: 'attention' },
 };
 
+/** Returned grades travel as an approval event, but they are not good news. */
+const REFERENCE_META = { grade_returns: { label: 'Grades returned', tone: 'attention' } };
+
 const EMAIL_META = {
   sent: 'Email sent',
   logged: 'Email queued',
@@ -218,7 +221,7 @@ export default function NotificationBell() {
           {items.length > 0 && (
             <ul className="notif-list">
               {items.map(item => {
-                const meta = EVENT_META[item.eventType] ?? { label: 'Alert', tone: 'info' };
+                const meta = REFERENCE_META[item.referenceType] ?? EVENT_META[item.eventType] ?? { label: 'Alert', tone: 'info' };
                 const emailLabel = EMAIL_META[item.emailStatus];
                 return (
                   <li key={item.id} className={item.read ? 'notif-item' : 'notif-item is-unread'}>

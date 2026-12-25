@@ -273,6 +273,32 @@ public class NotificationService {
         }
     }
 
+    /** The reason can name a student, so it stays in Grade Entry and out of the email. */
+    public void notifyGradesReturned(long gradingPeriodId, long classId) {
+        try {
+            var row = db.queryForMap("""
+                SELECT co.teacher_id, u.email, s.campus_id, s.name AS section_name, co.term_id, t.academic_year_id,
+                       sub.code AS subject_code, sub.name AS subject_name, gp.code AS period_code
+                FROM class_offerings co
+                JOIN users u ON u.id = co.teacher_id
+                JOIN sections s ON s.id = co.section_id
+                JOIN subjects sub ON sub.id = co.subject_id
+                JOIN academic_terms t ON t.id = co.term_id
+                JOIN grading_periods gp ON gp.id = :periodId
+                WHERE co.id = :classId
+                """, Map.of("classId", classId, "periodId", gradingPeriodId));
+            String title = "Grades returned: " + row.get("subject_code") + " (" + row.get("period_code") + ")";
+            String message = "The Registrar returned the " + row.get("period_code") + " grades of " + row.get("subject_name") + " in "
+                + row.get("section_name") + ". Open Grade Entry to read the reason, correct the grades and submit them again.";
+            dispatch(((Number) row.get("teacher_id")).longValue(), (String) row.get("email"), ((Number) row.get("campus_id")).longValue(), "approval", title, message,
+                "/academic/grade-entry?classId=" + classId + "&academicYearId=" + row.get("academic_year_id") + "&termId=" + row.get("term_id")
+                    + "&gradingPeriodId=" + gradingPeriodId,
+                "grade_returns", classId + ":" + gradingPeriodId);
+        } catch (Exception ex) {
+            LOG.warn("Returned-grades notification failed for class {}: {}", classId, ex.getMessage());
+        }
+    }
+
     public void notifyGradeCorrectionReviewed(long correctionId, long requestedByUserId, long campusId, String decision, String reason) {
         try {
             boolean approved = "approve".equals(decision) || "applied".equals(decision);

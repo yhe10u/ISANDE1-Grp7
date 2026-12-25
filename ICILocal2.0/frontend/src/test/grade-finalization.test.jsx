@@ -13,6 +13,7 @@ vi.mock('../academic/gradeFinalizationApi.js', async importOriginal => ({
   approveSubjectOffering: vi.fn(),
   lockGradingSubmissions: vi.fn(),
   reopenGradingSubmissions: vi.fn(),
+  returnSubjectGrades: vi.fn(),
   finalizeGradingScope: vi.fn(),
 }));
 
@@ -112,6 +113,39 @@ function renderPage(selectedScope = partialScope) {
 describe('Grade Finalization revamp (ICI2-102)', () => {
   it('keeps the route Registrar-only', () => {
     expect(pages.find(page => page.path === '/academic/finalize-grades').allowedRoles).toEqual(['registrar']);
+  });
+
+  it('returns a subject to its teacher with a reason, and keeps the reason when refused', async () => {
+    const offerings = partialScope.offerings.map(item => ({ ...item, canReturn: item.id === 'b' }));
+    renderPage({ ...partialScope, offerings });
+    fireEvent.click(await screen.findByRole('button', { name: 'Return Oral Communication to the teacher' }));
+    expect(screen.queryByRole('button', { name: 'Return Physics to the teacher' })).not.toBeInTheDocument();
+    const dialog = screen.getByRole('dialog', { name: 'Return grades to the teacher?' });
+    const confirm = within(dialog).getByRole('button', { name: 'Return grades' });
+    expect(confirm).toBeDisabled();
+    const reason = within(dialog).getByRole('textbox');
+    fireEvent.change(reason, { target: { value: ' Two grades are switched ' } });
+    api.returnSubjectGrades.mockRejectedValueOnce(Object.assign(new Error('Grading status changed. Refresh and try again.'), { status: 409 }));
+    fireEvent.click(confirm);
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Refresh and try again');
+    api.getGradingScope.mockResolvedValue({ ...partialScope, version: 4, offerings });
+    api.returnSubjectGrades.mockRejectedValueOnce(Object.assign(new Error('Grading controls changed.'), { status: 409 }));
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    await waitFor(() => expect(within(dialog).getByRole('alert')).toHaveTextContent('check the subject again'));
+    expect(api.returnSubjectGrades).toHaveBeenLastCalledWith('scope-1', 'b', 'Two grades are switched', 3);
+    expect(reason).toHaveValue(' Two grades are switched ');
+    await waitFor(() => expect(confirm).toBeEnabled());
+    api.returnSubjectGrades.mockResolvedValue({ ...partialScope, offerings: offerings.map(item => item.id === 'b' ? { ...item, readinessState: 'Returned to teacher', canReturn: false } : item) });
+    fireEvent.click(confirm);
+    expect(await screen.findByText('Returned to teacher')).toBeInTheDocument();
+    expect(api.returnSubjectGrades).toHaveBeenLastCalledWith('scope-1', 'b', 'Two grades are switched', 4);
+    expect(screen.getByText('Oral Communication grades returned to Angela Lim, who was notified.')).toBeInTheDocument();
+  });
+
+  it('reads a returned class as returned until the teacher submits again', () => {
+    expect(api.deriveReadinessState({ totalRecords: 2, submittedRecords: 0, returned: true })).toBe('Returned to teacher');
+    expect(api.deriveReadinessState({ totalRecords: 2, submittedRecords: 2, returned: false })).toBe('Needs approval');
   });
 
   it('renders the scope bar, summary tiles, and readiness-by-subject states', async () => {

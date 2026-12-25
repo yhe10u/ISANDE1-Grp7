@@ -59,6 +59,9 @@ const today = () => new Date().toLocaleDateString('en-CA');
 const shortPhone = phone => phone && phone.replace(/[^0-9]/g, '').length < 7;
 const phoneMessage = 'Enter a valid contact number (at least 7 digits).';
 
+export const changeStudentStanding = (student, archive, reason) => apiRequest(`${studentPath(student.id)}/${archive ? 'archive' : 'restore'}`,
+  { method: 'POST', body: JSON.stringify({ version: student.version, reason }) });
+
 /** Messages by field name, with the same limits as the application forms. Old gaps do not block an unrelated correction. */
 export function detailsErrors({ form, input, before, identityChanged }, reason) {
   const errors = {};

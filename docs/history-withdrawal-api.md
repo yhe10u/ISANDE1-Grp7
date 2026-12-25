@@ -74,7 +74,7 @@ The decision route now delegates to the same lock/state service. It preserves it
 
 V15 also installs a PostgreSQL guard on document request approval/issuance, so future formatters cannot silently bypass an incomplete/rejected withdrawal. Historical approved/issued records are preserved. Withdrawal insertion and document approval/issuance share a permanent-student row lock. If insertion wins, a concurrent approval waits and then fails; if approval wins, it predates the new request and remains valid history. The document guard takes only the student lock and performs non-locking enrollment/withdrawal reads, avoiding reverse acquisition of workflow locks. These two writes require READ COMMITTED isolation (the application default); stricter snapshot isolation is rejected rather than risk a stale clearance snapshot. The two-order direct-SQL concurrency test exercises this temporal boundary on disposable PostgreSQL.
 
-Mutation locks follow application → enrollment → section → withdrawal → clearances, matching enrollment assignment and its database guard. Existing adviser decisions use the same hierarchy. Office decision, request state, terminal standing and immutable audit changes commit together. Concurrent decisions with the same expected versions have one winner and one conflict.
+Mutation locks follow application → enrollment → sections (the home section and those of the student's classes, by id) → withdrawal → clearances, matching enrollment assignment and its database guard. Existing adviser decisions use the same hierarchy. Office decision, request state, terminal standing and immutable audit changes commit together. Concurrent decisions with the same expected versions have one winner and one conflict.
 
 ## Delivery scope
 

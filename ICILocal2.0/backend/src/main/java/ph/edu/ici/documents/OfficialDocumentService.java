@@ -19,6 +19,8 @@ import static ph.edu.ici.documents.OfficialDocumentController.*;
 /** Registrar-configured academic record formatter; no national template or approval is presumed. */
 @Service
 public class OfficialDocumentService {
+    /** Marks that can be final, with the meaning printed under the term. */
+    private static final SortedMap<String,String> FINAL_MARKS=Collections.unmodifiableSortedMap(new TreeMap<>(Map.of("DRP","dropped","NG","no grade")));
     private final JdbcTemplate db; private final AccessPolicy access; private final ObjectMapper json;
     public OfficialDocumentService(JdbcTemplate db,AccessPolicy access,ObjectMapper json){this.db=db;this.access=access;this.json=json;}
     private ResponseStatusException bad(String s){return new ResponseStatusException(HttpStatus.BAD_REQUEST,s);}
@@ -125,7 +127,7 @@ public class OfficialDocumentService {
         if(num(policy,"version")!=selection.policyVersion())throw conflict("Policy changed. Reload it before generating a document.");
         var studentRows=db.queryForList("SELECT id,student_number,lrn,first_name,middle_name,last_name,suffix,birth_date,sex FROM students WHERE id=?",selection.studentId());
         if(studentRows.isEmpty())throw absent();
-        var reasons=new ArrayList<String>();var terms=new ArrayList<Map<String,Object>>();
+        var reasons=new ArrayList<String>();var notices=new ArrayList<String>();var terms=new ArrayList<Map<String,Object>>();
         if(policy.get("approved_at")==null)reasons.add("TEMPLATE_POLICY_UNAPPROVED: Registrar approval of this template and SO policy is required.");
         int totalRows=0;
         for(long id:selection.enrollmentIds().stream().sorted().toList()){
@@ -152,7 +154,10 @@ public class OfficialDocumentService {
                 WHERE cm.enrollment_id=? ORDER BY sub.code,co.id,gp.sequence,gp.id
                 """,id);
             totalRows+=grades.size();term.put("grades",grades);
-            if(grades.stream().anyMatch(g->!"finalized".equals(g.get("state"))||g.get("value")==null||g.get("mark")!=null))reasons.add("UNRESOLVED_GRADES: Every selected grade must be finalized and numeric for enrollment "+id+".");
+            // A final DRP or NG is the true record and prints as a mark. An INC is not final until it is completed.
+            if(grades.stream().anyMatch(g->!"finalized".equals(g.get("state"))||g.get("value")==null&&!finalMark(g)))reasons.add("UNRESOLVED_GRADES: Every selected grade must be finalized, and every INC completed, for enrollment "+id+".");
+            grades.stream().filter(g->"finalized".equals(g.get("state"))&&finalMark(g))
+                .forEach(g->notices.add(g.get("mark")+" ("+FINAL_MARKS.get(g.get("mark"))+") for "+g.get("name")+", "+g.get("period")+", enrollment "+id+"."));
             long pending=db.queryForObject("SELECT count(*) FROM grade_corrections gc JOIN grades g ON g.id=gc.grade_id WHERE g.enrollment_id=? AND gc.status IN ('pending','approved')",Long.class,id);
             long inc=db.queryForObject("SELECT count(*) FROM incomplete_cases ic JOIN grades g ON g.id=ic.grade_id WHERE g.enrollment_id=? AND ic.status<>'resolved'",Long.class,id);
             if(pending>0||inc>0)reasons.add("PENDING_GRADE_REVIEW: Resolve correction and INC cases for enrollment "+id+".");
@@ -166,7 +171,7 @@ public class OfficialDocumentService {
         }
         terms.sort(Comparator.comparing(term -> term.get("starts_on").toString()));
         if(db.queryForObject("SELECT EXISTS(SELECT 1 FROM withdrawals w JOIN enrollments e ON e.id=w.enrollment_id WHERE e.student_id=? AND w.status<>'completed')",Boolean.class,selection.studentId()))reasons.add("WITHDRAWAL_CLEARANCE: Every student withdrawal must be completed before release.");
-        var result=new LinkedHashMap<String,Object>();result.put("student",studentRows.getFirst());result.put("policy",policy);result.put("terms",terms);result.put("eligible",reasons.isEmpty());result.put("reasons",reasons);result.put("scope","Only the explicitly selected enrollment terms are included; no unapproved final rating is computed.");return result;
+        var result=new LinkedHashMap<String,Object>();result.put("student",studentRows.getFirst());result.put("policy",policy);result.put("terms",terms);result.put("eligible",reasons.isEmpty());result.put("reasons",reasons);result.put("notices",notices);result.put("scope","Only the explicitly selected enrollment terms are included; no unapproved final rating is computed.");return result;
     }
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ) public Map<String,Object> verify(Selection input){return snapshot(input);}
     @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ) public byte[] preview(Selection input){return render(snapshot(input),null,true);}
@@ -229,11 +234,14 @@ public class OfficialDocumentService {
             String heading = Objects.toString(term.get("grade_level"), "Grade level not recorded") + " | "
                     + term.get("academic_year") + " / " + term.get("name");
             var so = (Map<String,Object>) term.get("specialOrder");
-            var notes = List.of(term.get("program") + " | " + term.get("campus") + " | Enrollment "
+            var notes = new ArrayList<>(List.of(term.get("program") + " | " + term.get("campus") + " | Enrollment "
                             + term.get("enrollmentId") + " (" + term.get("enrollmentStatus") + ")",
                     so.isEmpty() ? "Special Order: not required or not recorded"
-                            : "Special Order: " + so.get("number") + " | " + so.get("issued_on") + " | " + so.get("issuing_authority"));
+                            : "Special Order: " + so.get("number") + " | " + so.get("issued_on") + " | " + so.get("issuing_authority")));
             var grades = (List<Map<String,Object>>) term.get("grades");
+            String legend = FINAL_MARKS.entrySet().stream().filter(mark -> grades.stream().anyMatch(grade -> mark.getKey().equals(grade.get("mark"))))
+                    .map(mark -> mark.getKey() + " = " + mark.getValue()).collect(Collectors.joining(", "));
+            if (!legend.isEmpty()) notes.add(legend);
             var periods = new TreeMap<Integer,String>();
             for (var grade : grades) periods.put(((Number) grade.get("sequence")).intValue(), grade.get("period").toString());
             if (form137 && !periods.isEmpty() && periods.size() <= 4) {
@@ -269,6 +277,10 @@ public class OfficialDocumentService {
         String title = form137 ? "FORM137 - Academic Record" : "TOR - Academic Record";
         return OfficialDocumentPdf.render(title, campusCode, draft, introduction, tables,
                 snapshot.get("scope").toString(), policy.get("signatories").toString());
+    }
+
+    private static boolean finalMark(Map<String,Object> grade) {
+        return grade.get("mark") != null && FINAL_MARKS.containsKey(grade.get("mark"));
     }
 
     private static String recordedMark(Map<String,Object> grade) {

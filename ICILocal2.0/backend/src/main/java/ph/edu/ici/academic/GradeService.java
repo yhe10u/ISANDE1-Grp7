@@ -107,6 +107,10 @@ public class GradeService {
         else if(!students.isEmpty()&&students.stream().allMatch(row->Set.of("submitted","finalized").contains(row.get("state"))))state="submitted";
         var result=new LinkedHashMap<String,Object>();
         result.put("class",offering);result.put("period",period);result.put("state",state);result.put("students",students);
+        result.put("returned",db.queryForList("""
+            SELECT r.reason,r.returned_at AS "returnedAt",u.full_name AS "returnedBy" FROM grade_returns r JOIN users u ON u.id=r.returned_by
+            WHERE r.class_id=:class AND r.grading_period_id=:period AND r.resubmitted_at IS NULL
+            """,Map.of("class",classId,"period",number(period,"id"))).stream().findFirst().orElse(null));
         return result;
     }
 
@@ -207,6 +211,17 @@ public class GradeService {
               AND e.id=g.enrollment_id AND e.status IN ('provisional','enrolled')
             """,new MapSqlParameterSource().addValue("class",id).addValue("period",input.gradingPeriodId())
                 .addValue("actor",identity().userId()));
+        var submitted=Map.of("class",id,"period",input.gradingPeriodId(),"actor",identity().userId());
+        db.update("UPDATE grade_returns SET resubmitted_at=clock_timestamp() WHERE class_id=:class AND grading_period_id=:period AND resubmitted_at IS NULL",submitted);
+        // A returned INC that the teacher replaced is settled. Left open, its case would block the student's documents for good.
+        db.update("""
+            WITH settled AS (
+                UPDATE incomplete_cases ic SET status='resolved',resolved_at=clock_timestamp(),resolved_by=:actor,version=ic.version+1
+                FROM grades g WHERE g.id=ic.grade_id AND g.class_id=:class AND g.grading_period_id=:period AND g.state='submitted'
+                  AND g.mark IS DISTINCT FROM 'INC' AND ic.status<>'resolved' RETURNING ic.id)
+            INSERT INTO incomplete_follow_ups(case_id,note,method,author_id)
+            SELECT id,'The teacher replaced the INC when submitting the returned grades again.','System note',:actor FROM settled
+            """,submitted);
         var latestPeriod=period(id,input.termId(),input.gradingPeriodId());
         requireOpen(latestPeriod);
         return view(offering,latestPeriod,id);

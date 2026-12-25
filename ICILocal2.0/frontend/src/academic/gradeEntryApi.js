@@ -29,7 +29,7 @@ export async function loadGradingPeriods(classId, filters) {
   return (result.periods || []).map(period => ({ id: period.id, label: period.code, status: period.status }));
 }
 
-function formatDeadline(value) {
+export function formatDeadline(value) {
   if (!value) return 'Not set';
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
@@ -50,6 +50,7 @@ function toGradebook(result) {
     students,
     grades,
     submission: ['submitted', 'finalized'].includes(result.state) ? 'submitted' : 'draft',
+    returned: result.returned ?? null,
   };
 }
 

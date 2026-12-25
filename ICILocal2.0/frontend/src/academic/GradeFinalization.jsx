@@ -8,6 +8,7 @@ import {
   listGradingScopes,
   lockGradingSubmissions,
   reopenGradingSubmissions,
+  returnSubjectGrades,
   updateGradingDeadline,
 } from './gradeFinalizationApi.js';
 import './grade-finalization.css';
@@ -56,15 +57,20 @@ export default function GradeFinalization() {
   const [deadlineInput, setDeadlineInput] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [switching, setSwitching] = useState(false); // another scope is loading: what is shown belongs to the old one, and the load would clear a typed deadline
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  // Confirm dialogs: 'lock' | 'reopen' | 'finalize' | null
+  // Confirm dialogs: 'lock' | 'reopen' | 'return' | 'finalize' | null
   const [dialogMode, setDialogMode] = useState(null);
   const [reopenReason, setReopenReason] = useState('');
+  const [returning, setReturning] = useState(null); // the subject whose grades go back, with the scope and version the Registrar was looking at
+  const [returnReason, setReturnReason] = useState('');
+  const [dialogError, setDialogError] = useState('');
 
   async function refresh(preferredId = selectedId) {
     setError('');
+    setSwitching(true);
     try {
       const result = await listGradingScopes();
       setScopes(result.items);
@@ -81,6 +87,7 @@ export default function GradeFinalization() {
       setError(requestError.message || 'Grading scopes could not be loaded.');
     } finally {
       setLoading(false);
+      setSwitching(false);
     }
   }
 
@@ -214,6 +221,33 @@ export default function GradeFinalization() {
     }
   }
 
+  async function handleConfirmReturn() {
+    if (!scope || !returning || !returnReason.trim()) return;
+    setBusy(true);
+    setError('');
+    setDialogError('');
+    setNotice('');
+    try {
+      const updated = await returnSubjectGrades(returning.scopeId, returning.id, returnReason.trim(), returning.version);
+      applyUpdatedScope(updated);
+      setDialogMode(null);
+      setNotice(`${returning.subject} grades returned to ${returning.teacher}, who was notified.`);
+    } catch (requestError) {
+      // The dialog stays open, so the typed reason is kept. A conflict can mean that the page is out of date.
+      let message = requestError.message || 'The grades could not be returned.';
+      const latest = requestError.status === 409 ? await getGradingScope(returning.scopeId).catch(() => null) : null;
+      if (latest) {
+        applyUpdatedScope(latest);
+        const current = latest.offerings.find(item => item.id === returning.id);
+        if (latest.version !== returning.version) message = 'The grades or controls changed. Close this, check the subject again, then return it.';
+        setReturning({ ...returning, version: latest.version, canReturn: Boolean(current?.canReturn) });
+      }
+      setDialogError(message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleConfirmFinalize() {
     if (!scope) return;
     setBusy(true);
@@ -240,6 +274,7 @@ export default function GradeFinalization() {
     [scope]
   );
 
+  const blocked = busy || switching;
   const isFinalized = Boolean(scope?.finalizedAt);
   const isLocked = Boolean(scope?.status === 'locked' || scope?.lockedAt || scope?.finalizedAt);
   const approvedCount = offerings.filter(item => item.readinessState === 'Approved').length;
@@ -355,6 +390,7 @@ export default function GradeFinalization() {
               <div>
                 <h2 id="readiness-heading">Readiness by subject</h2>
                 <p>{scopeLabel}</p>
+                {isLocked && !isFinalized && submittedGrades > 0 && <p>To return grades to a teacher, reopen submissions first.</p>}
               </div>
               <StatusChip tone={blockingCount === 0 ? 'success' : 'attention'}>
                 {!activeOfferings.length ? 'No active subject rosters' : blockingCount === 0
@@ -407,11 +443,27 @@ export default function GradeFinalization() {
                               <Button
                                 variant="secondary"
                                 className="gf-inline-approve"
-                                disabled={busy}
+                                disabled={blocked}
                                 aria-label={`Approve ${offering.subject}`}
                                 onClick={() => handleApproveOffering(offering)}
                               >
                                 Approve
+                              </Button>
+                            )}
+                            {offering.canReturn && (
+                              <Button
+                                variant="secondary"
+                                className="gf-inline-approve"
+                                disabled={blocked}
+                                aria-label={`Return ${offering.subject} to the teacher`}
+                                onClick={() => {
+                                  setReturning({ ...offering, scopeId: scope.id, scopeLabel, version: scope.version });
+                                  setReturnReason('');
+                                  setDialogError('');
+                                  setDialogMode('return');
+                                }}
+                              >
+                                Return
                               </Button>
                             )}
                           </div>
@@ -444,7 +496,7 @@ export default function GradeFinalization() {
                     type="datetime-local"
                     required
                     value={deadlineInput}
-                    disabled={busy || isLocked}
+                    disabled={blocked || isLocked}
                     onChange={event => setDeadlineInput(event.target.value)}
                   />
                 </label>
@@ -455,7 +507,7 @@ export default function GradeFinalization() {
                       : 'Reopen submissions in Step 2 to adjust the deadline.'}
                   </p>
                 )}
-                <Button type="submit" variant="secondary" disabled={busy || isLocked || !deadlineInput}>
+                <Button type="submit" variant="secondary" disabled={blocked || isLocked || !deadlineInput}>
                   {busy ? 'Saving…' : 'Save deadline'}
                 </Button>
               </form>
@@ -488,13 +540,13 @@ export default function GradeFinalization() {
               </div>
               <div className="gf-step-actions">
                 {!isLocked ? (
-                  <Button variant="secondary" disabled={busy} onClick={() => setDialogMode('lock')}>
+                  <Button variant="secondary" disabled={blocked} onClick={() => setDialogMode('lock')}>
                     Lock submissions
                   </Button>
                 ) : !isFinalized ? (
                   <Button
                     variant="secondary"
-                    disabled={busy}
+                    disabled={blocked}
                     onClick={() => {
                       setReopenReason('');
                       setDialogMode('reopen');
@@ -545,7 +597,7 @@ export default function GradeFinalization() {
               <div className="gf-step-actions">
                 <Button
                   variant="primary"
-                  disabled={busy || !canFinalize}
+                  disabled={blocked || !canFinalize}
                   onClick={() => setDialogMode('finalize')}
                 >
                   {isFinalized ? 'Finalized' : 'Finalize grades'}
@@ -559,7 +611,7 @@ export default function GradeFinalization() {
             <div className="gf-card-head">
               <div>
                 <h2 id="finalization-history-title">Finalization history</h2>
-                <p>Deadline changes, subject approvals, lock/reopen events, and finalization records.</p>
+                <p>Deadline changes, subject approvals, returned grades, lock/reopen events, and finalization records.</p>
               </div>
             </div>
             {scope.history?.length ? (
@@ -642,6 +694,43 @@ export default function GradeFinalization() {
             />
           </label>
         </div>
+      </Dialog>
+
+      {/* Return to teacher Dialog (requires reason) */}
+      <Dialog
+        open={dialogMode === 'return' && Boolean(scope && returning)}
+        onClose={() => !busy && setDialogMode(null)}
+        title="Return grades to the teacher?"
+        actions={
+          <>
+            <Button variant="secondary" disabled={busy} onClick={() => setDialogMode(null)}>
+              Cancel
+            </Button>
+            <Button variant="primary" disabled={busy || !returning?.canReturn || !returnReason.trim()} onClick={handleConfirmReturn}>
+              {busy ? 'Returning…' : 'Return grades'}
+            </Button>
+          </>
+        }
+      >
+        <p>
+          All submitted <strong>{returning?.subject}</strong> grades for <strong>{returning?.scopeLabel}</strong> go back to{' '}
+          {returning?.teacher} as a draft. The grades are kept. The teacher corrects them and submits again, and then you
+          approve the subject again.
+        </p>
+        <div className="gf-dialog-field">
+          <label className="gf-field" htmlFor="return-reason">
+            What should the teacher correct?
+            <textarea
+              id="return-reason"
+              required
+              maxLength={2000}
+              value={returnReason}
+              disabled={busy}
+              onChange={event => setReturnReason(event.target.value)}
+            />
+          </label>
+        </div>
+        {dialogError && <p className="notice notice-error" role="alert">{dialogError}</p>}
       </Dialog>
 
       {/* Confirm Finalize Dialog */}

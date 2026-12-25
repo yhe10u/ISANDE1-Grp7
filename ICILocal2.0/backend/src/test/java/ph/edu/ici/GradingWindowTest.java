@@ -119,6 +119,113 @@ class GradingWindowTest {
         assertThat(db.queryForObject("SELECT count(*) FROM audit_logs WHERE table_name='section_grading_windows' AND actor_id=? AND new_data->>'section_id'=?",Integer.class,registrar,Long.toString(section))).isEqualTo(2);
     }
 
+    String returnPath(){return windowPath()+"/classes/"+classId+"/return";}
+    Map<String,Object> readiness(Map body){return ((List<Map<String,Object>>)body.get("classes")).stream().filter(row->((Number)row.get("classId")).longValue()==classId).findFirst().orElseThrow();}
+    List<String> actions(Map body){return ((List<Map<String,Object>>)body.get("history")).stream().map(row->(String)row.get("action")).toList();}
+    @Test void returnedGradesGoBackToTheTeacherWithTheReasonAndNeedANewApproval(){
+        assertThat(call(HttpMethod.POST,returnPath(),change(0),registrarToken).getBody().get("detail").toString()).contains("no submitted grades");
+        submitAll();
+        long caseId=db.queryForObject("SELECT ic.id FROM incomplete_cases ic JOIN grades g ON g.id=ic.grade_id WHERE g.enrollment_id=?",Long.class,e2);
+        db.update("UPDATE incomplete_cases SET proposed_value=80,proposed_by=?,proposed_at=now(),proposed_grade_version=0 WHERE id=?",teacher,caseId);
+        assertThat(call(HttpMethod.POST,returnPath(),change(0),teacherToken).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(call(HttpMethod.POST,returnPath(),Map.of("version",0,"reason"," "),registrarToken).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(call(HttpMethod.POST,windowPath()+"/classes/0/return",change(0),registrarToken).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(call(HttpMethod.POST,windowPath()+"/classes/"+classId+"/approve",change(0),registrarToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        int version=((Number)window(call(HttpMethod.GET,windowPath()+"/window",null,registrarToken)).get("version")).intValue();
+        assertThat(call(HttpMethod.POST,returnPath(),change(version+5),registrarToken).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+
+        var returned=call(HttpMethod.POST,returnPath(),change(version),registrarToken);
+        assertThat(returned.getStatusCode()).as(returned.toString()).isEqualTo(HttpStatus.OK);
+        assertThat(readiness(returned.getBody())).containsEntry("submitted",0).containsEntry("approved",false).containsEntry("returned",true);
+        assertThat(actions(returned.getBody())).contains("Returned to the teacher: Test Subject");
+        var open=db.queryForMap("SELECT status,proposed_value FROM incomplete_cases WHERE id=?",caseId);assertThat(open.get("status")).isNotEqualTo("resolved");assertThat(open.get("proposed_value")).isNull();
+        assertThat(db.queryForObject("SELECT count(*) FROM notifications WHERE recipient_user_id=? AND reference_type='grade_returns'",Integer.class,teacher)).isEqualTo(1);
+        var sheet=call(HttpMethod.GET,gradesPath(period1),null,teacherToken).getBody();
+        assertThat(sheet).containsEntry("state","draft");assertThat((Map)sheet.get("returned")).containsEntry("reason",change(0).get("reason"));
+        assertThat(((Number)student(sheet,e1).get("value")).doubleValue()).as("the values stay").isEqualTo(85);
+
+        int v2=((Number)student(sheet,e2).get("version")).intValue();
+        assertThat(call(HttpMethod.PUT,base()+"/grades",draft(period1,entry(e2,82,null,v2)),teacherToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        var again=call(HttpMethod.POST,base()+"/grades/submit",submitBody(period1),teacherToken);
+        assertThat(again.getStatusCode()).as(again.toString()).isEqualTo(HttpStatus.OK);assertThat(again.getBody().get("returned")).isNull();
+        assertThat(db.queryForObject("SELECT status FROM incomplete_cases WHERE id=?",String.class,caseId)).as("the INC was replaced").isEqualTo("resolved");
+        var after=call(HttpMethod.GET,windowPath()+"/window",null,registrarToken).getBody();
+        assertThat(readiness(after)).containsEntry("submitted",3).containsEntry("approved",false).containsEntry("returned",false).containsEntry("unresolvedIncomplete",0);
+        assertThat(actions(after)).contains("Submitted again: Test Subject");
+    }
+    @Test void whatTheTeacherTypesOverAReturnedIncStaysHiddenUntilItIsSubmitted(){
+        submitAll();
+        long caseId=db.queryForObject("SELECT ic.id FROM incomplete_cases ic JOIN grades g ON g.id=ic.grade_id WHERE g.enrollment_id=?",Long.class,e2);String path="/api/academic/incomplete-cases/"+caseId;
+        assertThat(call(HttpMethod.POST,returnPath(),change(0),registrarToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(call(HttpMethod.PUT,base()+"/grades",draft(period1,entry(e2,82,null,2)),teacherToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        var shown=call(HttpMethod.GET,path,null,registrarToken).getBody();
+        assertThat(shown).containsEntry("currentMark","Returned to the teacher").containsEntry("value",null).containsEntry("canComplete",false);
+        long student=db.queryForObject("SELECT student_id FROM enrollments WHERE id=?",Long.class,e2);
+        var history=call(HttpMethod.GET,"/api/academic/history/students/"+student,null,registrarToken);assertThat(history.getStatusCode()).as(history.toString()).isEqualTo(HttpStatus.OK);
+        assertThat(((List<Map<String,Object>>)history.getBody().get("incompleteCases")).getFirst()).containsEntry("value",null).containsEntry("state","draft");
+        int version=((Number)shown.get("version")).intValue();
+        var noted=call(HttpMethod.POST,path+"/follow-ups",Map.of("version",version,"note","Called the teacher","method","Phone"),registrarToken);assertThat(noted.getStatusCode()).as(noted.toString()).isEqualTo(HttpStatus.OK);
+        var proposal=call(HttpMethod.POST,path+"/proposals",Map.of("version",version+1,"gradeVersion",3,"grade",80,"note","Fictional"),teacherToken);
+        assertThat(proposal.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);assertThat(proposal.getBody().get("detail").toString()).contains("Grade Entry");
+    }
+    @Test void aWithdrawalWaitsForGradesThatWereReturned(){
+        submitAll();long cashier=staff("ROLE_CASHIER_REF");String cashierToken=login(cashier);
+        assertThat(call(HttpMethod.POST,returnPath(),change(0),registrarToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        long withdrawal=db.queryForObject("INSERT INTO withdrawals(enrollment_id,reason,status) VALUES(?,'Fictional move','approved') RETURNING id",Long.class,e1);
+        db.update("INSERT INTO withdrawal_clearances(withdrawal_id,office,status,acted_by,acted_at) VALUES(?,'adviser','cleared',?,now()),(?,'principal','cleared',?,now())",withdrawal,registrar,withdrawal,registrar);
+        db.update("INSERT INTO withdrawal_clearances(withdrawal_id,office) VALUES(?,'cashier')",withdrawal);
+        String path="/api/academic/withdrawals/"+withdrawal+"/clearances/cashier";var body=Map.of("version",0,"withdrawalVersion",0,"decision","cleared","notes","Fictional");
+        var waiting=call(HttpMethod.PUT,path,body,cashierToken);
+        assertThat(waiting.getStatusCode()).as(waiting.toString()).isEqualTo(HttpStatus.CONFLICT);assertThat(waiting.getBody().get("detail").toString()).contains("submit them again");
+        assertThat(call(HttpMethod.POST,base()+"/grades/submit",submitBody(period1),teacherToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        var cleared=call(HttpMethod.PUT,path,body,cashierToken);assertThat(cleared.getStatusCode()).as(cleared.toString()).isEqualTo(HttpStatus.OK);
+        assertThat(db.queryForObject("SELECT state FROM grades WHERE enrollment_id=? AND grading_period_id=?",String.class,e1,period1)).isEqualTo("submitted");
+    }
+    @Test void aWithdrawalWaitsForAReturnThatIsBeingSavedInAnotherSection()throws Exception{
+        long other=db.queryForObject("INSERT INTO sections(campus_id,term_id,program_id,name,grade_level,capacity) VALUES (?,?,?,?,'11',30) RETURNING id",Long.class,campus,term,program,"Other "+suffix());
+        long elsewhere=db.queryForObject("INSERT INTO class_offerings(section_id,term_id,subject_id,teacher_id) VALUES (?,?,?,?) RETURNING id",Long.class,other,term,subject,teacher);
+        db.update("INSERT INTO class_memberships(class_id,enrollment_id,section_id,term_id) VALUES (?,?,?,?)",elsewhere,e1,other,term);
+        db.update("INSERT INTO grades(class_id,enrollment_id,term_id,grading_period_id,value,state) VALUES (?,?,?,?,85,'submitted')",elsewhere,e1,term,period1);
+        String cashierToken=login(staff("ROLE_CASHIER_REF"));
+        long withdrawal=db.queryForObject("INSERT INTO withdrawals(enrollment_id,reason,status) VALUES(?,'Fictional move','approved') RETURNING id",Long.class,e1);
+        db.update("INSERT INTO withdrawal_clearances(withdrawal_id,office,status,acted_by,acted_at) VALUES(?,'adviser','cleared',?,now()),(?,'principal','cleared',?,now())",withdrawal,registrar,withdrawal,registrar);
+        db.update("INSERT INTO withdrawal_clearances(withdrawal_id,office) VALUES(?,'cashier')",withdrawal);
+        CompletableFuture<ResponseEntity<Map>> clearing;
+        try(var saving=db.getDataSource().getConnection();var sql=saving.createStatement()){   // a return that has not been saved yet
+            saving.setAutoCommit(false);
+            sql.execute("SELECT id FROM sections WHERE id="+other+" FOR UPDATE");
+            sql.execute("UPDATE grades SET state='draft',version=version+1 WHERE class_id="+elsewhere);
+            sql.execute("INSERT INTO grade_returns(class_id,grading_period_id,reason,grade_count,returned_by) VALUES("+elsewhere+","+period1+",'Fictional',1,"+registrar+")");
+            clearing=CompletableFuture.supplyAsync(()->call(HttpMethod.PUT,"/api/academic/withdrawals/"+withdrawal+"/clearances/cashier",Map.of("version",0,"withdrawalVersion",0,"decision","cleared","notes","Fictional"),cashierToken));
+            var waiting=clearing;assertThatThrownBy(()->waiting.get(1500,TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+            saving.commit();
+        }
+        assertThat(clearing.get(20,TimeUnit.SECONDS).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(db.queryForObject("SELECT status FROM enrollments WHERE id=?",String.class,e1)).isEqualTo("provisional");
+    }
+    @Test void aReturnedIncThatStaysIncKeepsItsOneCase(){
+        submitAll();
+        assertThat(call(HttpMethod.POST,returnPath(),change(0),registrarToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(call(HttpMethod.POST,base()+"/grades/submit",submitBody(period1),teacherToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(db.queryForList("SELECT ic.status FROM incomplete_cases ic JOIN grades g ON g.id=ic.grade_id WHERE g.class_id=?",String.class,classId)).hasSize(1).doesNotContain("resolved");
+    }
+    @Test void gradesCannotBeReturnedWhileClosedFinalOrUnderCorrection(){
+        submitAll();
+        long grade=db.queryForObject("SELECT id FROM grades WHERE enrollment_id=? AND grading_period_id=?",Long.class,e1,period1);
+        db.update("INSERT INTO grade_corrections(grade_id,grade_version,original_value,proposed_value,justification,evidence_storage_key,requested_by) VALUES(?,0,85,90,'Fictional','test-evidence',?)",grade,teacher);
+        assertThat(call(HttpMethod.POST,returnPath(),change(0),registrarToken).getBody().get("detail").toString()).contains("pending grade corrections");
+        db.update("UPDATE grade_corrections SET status='rejected',reviewed_by=?,reviewed_at=now(),review_reason='No' WHERE grade_id=?",registrar,grade);
+        assertThat(call(HttpMethod.POST,windowPath()+"/lock",change(0),registrarToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(call(HttpMethod.POST,returnPath(),change(1),registrarToken).getBody().get("detail").toString()).contains("Reopen submissions first");
+        assertThat(call(HttpMethod.POST,windowPath()+"/reopen",change(1),registrarToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(call(HttpMethod.POST,returnPath(),change(2),registrarToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+        // The returned grade carries a decided correction, so its student stays on the class list.
+        var removal=call(HttpMethod.DELETE,"/api/academic/class-offerings/"+classId+"/members/"+e1+"?academicYearId="+year+"&termId="+term+"&discardDrafts=true",null,registrarToken);
+        assertThat(removal.getStatusCode()).as(removal.toString()).isEqualTo(HttpStatus.CONFLICT);assertThat(removal.getBody().get("detail").toString()).contains("INC or correction record");
+        db.update("UPDATE grades SET state='finalized' WHERE class_id=?",classId);db.update("UPDATE section_grading_windows SET finalized_at=now(),locked_at=now(),finalized_by=?,locked_by=? WHERE section_id=?",registrar,registrar,section);
+        assertThat(call(HttpMethod.POST,returnPath(),change(3),registrarToken).getBody().get("detail").toString()).contains("Finalized grades cannot be returned");
+    }
+
     @Test void elapsedDeadlinesAutomaticallyBlockTeacherWritesAndCannotBeExtended(){
         assertThat(call(HttpMethod.PUT,windowPath()+"/deadline",deadline(0),registrarToken).getStatusCode()).isEqualTo(HttpStatus.OK);
         db.update("UPDATE section_grading_windows SET deadline=clock_timestamp()-interval '1 second' WHERE section_id=?",section);
