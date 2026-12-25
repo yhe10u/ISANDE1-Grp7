@@ -175,7 +175,7 @@ public class NotificationEmailSender {
     }
 
     /** Credentials may only travel over an encrypted channel, or to a relay on this same machine. */
-    static boolean mayAuthenticate(boolean tlsActive, String host) {
+    public static boolean mayAuthenticate(boolean tlsActive, String host) {
         if (tlsActive) return true;
         String h = host == null ? "" : host.trim().toLowerCase(Locale.ROOT);
         return h.equals("localhost") || h.equals("127.0.0.1") || h.equals("::1") || h.equals("[::1]");

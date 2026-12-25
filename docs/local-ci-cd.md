@@ -28,7 +28,7 @@ The first run downloads the project's packages, so it needs the internet and tak
 - all backend tests against a real PostgreSQL, and the packaging
 - the frontend unit tests, schema tests and build
 - the backup and restore tests
-- the tests of these scripts
+- the tests of these scripts and of the check that keeps demo tools away from real records
 
 This takes about 5 minutes. The build that passed is kept, and that exact build is what `deploy.py` runs. A failed check names its log file.
 
