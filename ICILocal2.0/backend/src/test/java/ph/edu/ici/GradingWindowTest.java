@@ -181,6 +181,28 @@ class GradingWindowTest {
         var cleared=call(HttpMethod.PUT,path,body,cashierToken);assertThat(cleared.getStatusCode()).as(cleared.toString()).isEqualTo(HttpStatus.OK);
         assertThat(db.queryForObject("SELECT state FROM grades WHERE enrollment_id=? AND grading_period_id=?",String.class,e1,period1)).isEqualTo("submitted");
     }
+    @Test void aWithdrawalWaitsForAReturnThatIsBeingSavedInAnotherSection()throws Exception{
+        long other=db.queryForObject("INSERT INTO sections(campus_id,term_id,program_id,name,grade_level,capacity) VALUES (?,?,?,?,'11',30) RETURNING id",Long.class,campus,term,program,"Other "+suffix());
+        long elsewhere=db.queryForObject("INSERT INTO class_offerings(section_id,term_id,subject_id,teacher_id) VALUES (?,?,?,?) RETURNING id",Long.class,other,term,subject,teacher);
+        db.update("INSERT INTO class_memberships(class_id,enrollment_id,section_id,term_id) VALUES (?,?,?,?)",elsewhere,e1,other,term);
+        db.update("INSERT INTO grades(class_id,enrollment_id,term_id,grading_period_id,value,state) VALUES (?,?,?,?,85,'submitted')",elsewhere,e1,term,period1);
+        String cashierToken=login(staff("ROLE_CASHIER_REF"));
+        long withdrawal=db.queryForObject("INSERT INTO withdrawals(enrollment_id,reason,status) VALUES(?,'Fictional move','approved') RETURNING id",Long.class,e1);
+        db.update("INSERT INTO withdrawal_clearances(withdrawal_id,office,status,acted_by,acted_at) VALUES(?,'adviser','cleared',?,now()),(?,'principal','cleared',?,now())",withdrawal,registrar,withdrawal,registrar);
+        db.update("INSERT INTO withdrawal_clearances(withdrawal_id,office) VALUES(?,'cashier')",withdrawal);
+        CompletableFuture<ResponseEntity<Map>> clearing;
+        try(var saving=db.getDataSource().getConnection();var sql=saving.createStatement()){   // a return that has not been saved yet
+            saving.setAutoCommit(false);
+            sql.execute("SELECT id FROM sections WHERE id="+other+" FOR UPDATE");
+            sql.execute("UPDATE grades SET state='draft',version=version+1 WHERE class_id="+elsewhere);
+            sql.execute("INSERT INTO grade_returns(class_id,grading_period_id,reason,grade_count,returned_by) VALUES("+elsewhere+","+period1+",'Fictional',1,"+registrar+")");
+            clearing=CompletableFuture.supplyAsync(()->call(HttpMethod.PUT,"/api/academic/withdrawals/"+withdrawal+"/clearances/cashier",Map.of("version",0,"withdrawalVersion",0,"decision","cleared","notes","Fictional"),cashierToken));
+            var waiting=clearing;assertThatThrownBy(()->waiting.get(1500,TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+            saving.commit();
+        }
+        assertThat(clearing.get(20,TimeUnit.SECONDS).getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(db.queryForObject("SELECT status FROM enrollments WHERE id=?",String.class,e1)).isEqualTo("provisional");
+    }
     @Test void aReturnedIncThatStaysIncKeepsItsOneCase(){
         submitAll();
         assertThat(call(HttpMethod.POST,returnPath(),change(0),registrarToken).getStatusCode()).isEqualTo(HttpStatus.OK);

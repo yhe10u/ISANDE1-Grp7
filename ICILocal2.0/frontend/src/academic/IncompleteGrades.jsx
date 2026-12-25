@@ -180,7 +180,7 @@ export default function IncompleteGrades() {
       <section className="panel"><div className="incomplete-panel-heading"><div><h2>Case actions</h2><p>{isTeacher ? 'Record a follow-up or submit a completion proposal for registrar review.' : 'Record follow-ups, review proposals, and finalize eligible cases.'}</p></div></div><div className="panel-body">
         {detailError && <p className="notice notice-error" role="alert">{detailError}</p>}
         {detailLoading && <p role="status">Loading case details…</p>}
-        {selected?.status === 'completed' && <p className="notice">This case is completed. The final mark is {selected.currentMark}.</p>}
+        {selected?.status === 'completed' && <p className="notice">{selected.gradeState === 'draft' ? 'This case is completed, but the class was returned to the teacher. The final mark shows after the teacher submits the class again.' : `This case is completed. The final mark is ${selected.currentMark}.`}</p>}
         {isReturned && <p className="notice">{isTeacher ? 'The Registrar returned this class to you. Enter the grade in Grade Entry and submit the class again.' : 'This class was returned to the teacher. The case continues after the teacher submits the class again.'}</p>}
         {selected?.periodLocked && !isReturned && selected?.status !== 'completed' && <p className="notice notice-error">This period is locked. Finalization is unavailable here; use ICI-27 grade correction review. Formal correction evidence and approval are required.</p>}
 

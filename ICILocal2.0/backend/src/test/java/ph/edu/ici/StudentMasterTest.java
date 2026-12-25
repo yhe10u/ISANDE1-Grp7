@@ -172,6 +172,9 @@ class StudentMasterTest {
     }
     @Test void anOpenApplicationWithoutAPlaceDoesNotStopArchiving(){
         var student=create(input());Object id=student.get("id");long application=linkedApplication(id,"pre_enlisted","09171234567");
+        long term=db.queryForObject("SELECT term_id FROM applications WHERE id=?",Long.class,application); // still running today
+        db.update("UPDATE academic_years SET ends_on=current_date+60 WHERE id=(SELECT academic_year_id FROM academic_terms WHERE id=?)",term);
+        db.update("UPDATE academic_terms SET ends_on=current_date+30 WHERE id=?",term);
         assertThat(call(HttpMethod.POST,"/api/students/"+id+"/archive",standing(0)).getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(call(HttpMethod.GET,"/api/applications/"+application+"/enrollment",null).toString()).contains("Restore the record under Academic History");
     }

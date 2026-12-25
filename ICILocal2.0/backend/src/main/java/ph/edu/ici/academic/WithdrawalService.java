@@ -98,7 +98,9 @@ public class WithdrawalService {
         db.queryForList("SELECT id FROM applications WHERE id=:id FOR UPDATE",Map.of("id",app));
         var enrollment=db.queryForList("SELECT * FROM enrollments WHERE id=:id AND campus_id IN (:scope) FOR UPDATE",params);
         if(enrollment.isEmpty())throw error(HttpStatus.NOT_FOUND,"Enrollment not found.");var row=enrollment.getFirst();
-        if(row.get("section_id")!=null)db.queryForList("SELECT id FROM sections WHERE id=:id FOR UPDATE",Map.of("id",row.get("section_id")));
+        // Also the sections of classes taken elsewhere, because returning grades locks the section of the class.
+        db.queryForList("SELECT id FROM sections WHERE id=CAST(:home AS bigint) OR id IN (SELECT section_id FROM class_memberships WHERE enrollment_id=:id) ORDER BY id FOR UPDATE",
+            new MapSqlParameterSource("home",row.get("section_id")).addValue("id",enrollmentId));
         return row;
     }
     @Transactional
@@ -144,7 +146,7 @@ public class WithdrawalService {
         String previous="principal".equals(office)?"adviser":"cashier".equals(office)?"principal":null;
         if(previous!=null&&(byOffice.get(previous)==null||!"cleared".equals(byOffice.get(previous).get("status"))))throw error(HttpStatus.CONFLICT,"Complete the preceding clearance office first.");
         // A withdrawn student is off the teacher's grade sheet, so a grade still waiting there would never come back. A return locks the
-        // section that this decision has locked.
+        // section of the class, which lockEnrollment has locked.
         if("cashier".equals(office)&&"cleared".equals(input.decision())&&Boolean.TRUE.equals(db.queryForObject("""
                 SELECT EXISTS(SELECT 1 FROM grades g JOIN grade_returns r ON r.class_id=g.class_id AND r.grading_period_id=g.grading_period_id AND r.resubmitted_at IS NULL
                               WHERE g.enrollment_id=:id AND g.state='draft')
