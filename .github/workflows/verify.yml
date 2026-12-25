@@ -18,7 +18,8 @@ jobs:
           cache: maven
       - name: PostgreSQL integration tests and package
         working-directory: ICILocal2.0/backend
-        run: ./mvnw -B -ntp verify
+        # Two parts, each with its own database. In one part the tests use up the database's connections.
+        run: ./mvnw -B -ntp -DforkCount=2 -DreuseForks=true verify
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 10
